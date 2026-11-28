@@ -3117,7 +3117,10 @@ export interface components {
             defaultUnit: string;
             /** @example Hours slept per day */
             description: string | null;
-            /** @example Not Set */
+            /**
+             * @description The goal type the metric's settings hold, `cumulative` or `incremental`; "Not Set" when it has no settings or they hold none.
+             * @example cumulative
+             */
             goalType: string;
             id: components["schemas"]["Uuid"];
             /** @example false */
