@@ -1712,7 +1712,8 @@
             ]
           },
           "goalType": {
-            "example": "Not Set",
+            "description": "The goal type the metric's settings hold, `cumulative` or `incremental`; \"Not Set\" when it has no settings or they hold none.",
+            "example": "cumulative",
             "type": "string"
           },
           "id": {
