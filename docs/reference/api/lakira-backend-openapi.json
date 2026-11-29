@@ -19,7 +19,7 @@
       },
       "RefreshCookie": {
         "description": "Sets the `lakira_refresh` cookie to a new opaque refresh token. The cookie is `HttpOnly` and `SameSite=Strict`, scoped to `Path=/api/v1/auth`, with `Max-Age` set to the refresh token's lifetime. `Secure` is added in staging and production. A browser sends it to the auth routes, where `POST /auth/refresh` and `POST /auth/logout` read it; script cannot read it.",
-        "example": "lakira_refresh=dGVzdC1yZWZyZXNoLXRva2Vu; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Strict",
+        "example": "lakira_refresh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Strict",
         "required": true,
         "schema": {
           "type": "string"
@@ -338,7 +338,7 @@
           "email": {
             "example": "new-address@example.com",
             "format": "email",
-            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           }
         },
@@ -407,7 +407,7 @@
           "email": {
             "example": "invitee@example.com",
             "format": "email",
-            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
           "role": {
@@ -1070,7 +1070,7 @@
           "email": {
             "example": "user@example.com",
             "format": "email",
-            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           }
         },
@@ -1140,7 +1140,7 @@
           "email": {
             "example": "user@example.com",
             "format": "email",
-            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
           "password": {
@@ -1977,7 +1977,7 @@
           "email": {
             "example": "newuser@example.com",
             "format": "email",
-            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
           "isPublicProfile": {
@@ -3475,13 +3475,14 @@
         "description": "Revokes the refresh-token family of the `lakira_refresh` cookie, when the request carries it, and clears the cookie either way. The cookie is the only thing it revokes by: its path covers `/auth/logout`, so a browser sends it here, and a server-side client sends it itself.",
         "parameters": [
           {
-            "description": "Opaque refresh token; without it, logout revokes nothing",
+            "description": "Opaque refresh token; without it, logout revokes nothing; 86 base64url characters",
             "in": "cookie",
             "name": "lakira_refresh",
             "required": false,
             "schema": {
-              "description": "Opaque refresh token; without it, logout revokes nothing",
-              "example": "dGVzdC1yZWZyZXNoLXRva2Vu",
+              "description": "Opaque refresh token; without it, logout revokes nothing; 86 base64url characters",
+              "example": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
               "type": "string"
             }
           }
@@ -3615,13 +3616,14 @@
         "description": "Reads the `lakira_refresh` HttpOnly cookie. Rotates the refresh token (revokes old, issues new) and returns a fresh access token. If the presented token was already revoked, the entire token family is invalidated (reuse detection).",
         "parameters": [
           {
-            "description": "Opaque refresh token set by login",
+            "description": "Opaque refresh token set by login; 86 base64url characters",
             "in": "cookie",
             "name": "lakira_refresh",
             "required": true,
             "schema": {
-              "description": "Opaque refresh token set by login",
-              "example": "dGVzdC1yZWZyZXNoLXRva2Vu",
+              "description": "Opaque refresh token set by login; 86 base64url characters",
+              "example": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
               "type": "string"
             }
           }
@@ -4839,7 +4841,7 @@
     },
     "/metric-logs/stats": {
       "get": {
-        "description": "Average, minimum and maximum of the caller's logs, for one metric or all of them. With startDate and/or endDate, only logs with startDate <= loggedAt < endDate are counted. No log in scope answers zeros.",
+        "description": "Average, minimum and maximum of the caller's logs, for one metric or all of them. With startDate and/or endDate, only logs with startDate <= loggedAt < endDate are counted; an endDate at or before startDate is an empty range. No log in scope answers zeros.",
         "parameters": [
           {
             "description": "Optional metric identifier to scope the request",
@@ -4862,7 +4864,7 @@
             }
           },
           {
-            "description": "Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset; must be after startDate when both are given.",
+            "description": "Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset. At or before startDate the range is empty and counts nothing.",
             "in": "query",
             "name": "endDate",
             "required": false,
@@ -6370,11 +6372,13 @@
             }
           },
           {
-            "description": "Opaque cursor returned from the previous page",
+            "description": "The `nextCursor` of the previous page, base64url. A value this API did not issue is answered 400.",
             "in": "query",
             "name": "after",
             "required": false,
             "schema": {
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
               "type": "string"
             }
           }
@@ -6516,11 +6520,13 @@
             }
           },
           {
-            "description": "Opaque cursor returned from the previous page",
+            "description": "The `nextCursor` of the previous page, base64url. A value this API did not issue is answered 400.",
             "in": "query",
             "name": "after",
             "required": false,
             "schema": {
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
               "type": "string"
             }
           }

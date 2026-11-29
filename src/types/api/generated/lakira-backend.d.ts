@@ -503,7 +503,7 @@ export interface paths {
                 header?: never;
                 path?: never;
                 cookie?: {
-                    /** @description Opaque refresh token; without it, logout revokes nothing */
+                    /** @description Opaque refresh token; without it, logout revokes nothing; 86 base64url characters */
                     lakira_refresh?: string;
                 };
             };
@@ -623,7 +623,7 @@ export interface paths {
                 header?: never;
                 path?: never;
                 cookie: {
-                    /** @description Opaque refresh token set by login */
+                    /** @description Opaque refresh token set by login; 86 base64url characters */
                     lakira_refresh: string;
                 };
             };
@@ -1465,7 +1465,7 @@ export interface paths {
         };
         /**
          * Get aggregated statistics for metric logs
-         * @description Average, minimum and maximum of the caller's logs, for one metric or all of them. With startDate and/or endDate, only logs with startDate <= loggedAt < endDate are counted. No log in scope answers zeros.
+         * @description Average, minimum and maximum of the caller's logs, for one metric or all of them. With startDate and/or endDate, only logs with startDate <= loggedAt < endDate are counted; an endDate at or before startDate is an empty range. No log in scope answers zeros.
          */
         get: {
             parameters: {
@@ -1474,7 +1474,7 @@ export interface paths {
                     metricId?: components["schemas"]["Uuid"];
                     /** @description Count logs whose loggedAt is at or after this instant. An ISO 8601 datetime with an offset. */
                     startDate?: string;
-                    /** @description Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset; must be after startDate when both are given. */
+                    /** @description Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset. At or before startDate the range is empty and counts nothing. */
                     endDate?: string;
                 };
                 header?: never;
@@ -2316,7 +2316,7 @@ export interface paths {
                 query?: {
                     /** @description Rows per page, 1 to 100; 100 when omitted */
                     limit?: number;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page, base64url. A value this API did not issue is answered 400. */
                     after?: string;
                 };
                 header?: never;
@@ -2418,7 +2418,7 @@ export interface paths {
                 query?: {
                     /** @description Rows per page, 1 to 100; 100 when omitted */
                     limit?: number;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page, base64url. A value this API did not issue is answered 400. */
                     after?: string;
                 };
                 header?: never;
@@ -3707,7 +3707,7 @@ export interface components {
         ETag: string;
         /**
          * @description Sets the `lakira_refresh` cookie to a new opaque refresh token. The cookie is `HttpOnly` and `SameSite=Strict`, scoped to `Path=/api/v1/auth`, with `Max-Age` set to the refresh token's lifetime. `Secure` is added in staging and production. A browser sends it to the auth routes, where `POST /auth/refresh` and `POST /auth/logout` read it; script cannot read it.
-         * @example lakira_refresh=dGVzdC1yZWZyZXNoLXRva2Vu; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Strict
+         * @example lakira_refresh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Strict
          */
         RefreshCookie: string;
         /**
