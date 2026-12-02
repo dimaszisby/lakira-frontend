@@ -1,5 +1,6 @@
 // Helpers for cypress/e2e/stack/: specs that need the backend and Mailpit, run locally with
-// `npm run test:e2e:stack` and never in CI (cypress-a11y-e2e D-01).
+// `npm run test:e2e:stack`, and in CI only nightly and on dispatch, in `frontend-stack-e2e`
+// (kit stack-suites-in-ci, D-01).
 
 import type { BackendFreshness } from "./backend-image";
 import type { MailKind } from "./mailpit";
@@ -90,6 +91,17 @@ export const registerUser = (user: StackUser): void => {
     ...user,
     passwordConfirmation: user.password,
     isPublicProfile: false,
+  });
+};
+
+/**
+ * Confirms the address `registerUser` left unverified: reads the emailed token and posts it to the
+ * proxy's verify route, as the `/verify-email` page does. Inviting needs it since lakira-backend
+ * #357.
+ */
+export const verifyEmail = (user: Pick<StackUser, "email">): void => {
+  tokenFor(user.email, "verify").then((token) => {
+    cy.request("POST", "/api/proxy/auth/verify-email", { token });
   });
 };
 
