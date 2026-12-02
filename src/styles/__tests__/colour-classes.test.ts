@@ -4,8 +4,7 @@
  * Reads source and the Tailwind config from disk; nothing is rendered.
  */
 
-import { readFileSync } from "fs";
-import { globSync } from "glob";
+import { globSync, readFileSync } from "fs";
 import path from "path";
 
 /**
@@ -64,6 +63,13 @@ const NON_COLOUR = new RegExp(
 );
 
 /**
+ * Absolute paths of the files under ROOT that match `pattern`. Node's own glob: the `glob` package
+ * this used was never declared, and vanished when a lockfile refresh dropped its hoisted copy (#247).
+ */
+const filesMatching = (pattern: string): string[] =>
+  globSync(pattern, { cwd: ROOT }).map((file) => path.join(ROOT, file));
+
+/**
  * Semantic classes the token system defines in CSS — `.text-body1`,
  * `.text-nav-item` and friends. They share the `text-` prefix but are type
  * styles, not colours, which is also why `tailwindcss/no-custom-classname` is
@@ -71,7 +77,7 @@ const NON_COLOUR = new RegExp(
  */
 const readSemanticClassNames = (): Set<string> => {
   const names = new Set<string>();
-  for (const file of globSync("src/styles/**/*.css", { cwd: ROOT, absolute: true })) {
+  for (const file of filesMatching("src/styles/**/*.css")) {
     for (const match of readFileSync(file, "utf8").matchAll(/^\s*\.(?:text|bg)-([a-z0-9-]+)/gm)) {
       names.add(match[1]);
     }
@@ -121,6 +127,8 @@ describe("colour utilities resolve against the theme", () => {
     expect(declaredKeys.has("status-error-bg")).toBe(true);
     expect(declaredKeys.has("destructive")).toBe(false);
     expect(semanticClasses.has("body1")).toBe(true);
+    // The same for the file walk: a glob that matched nothing would leave no offenders.
+    expect(filesMatching("src/**/*.tsx").length).toBeGreaterThan(50);
   });
 
   it("never names a colour the theme does not define", () => {
@@ -131,7 +139,7 @@ describe("colour utilities resolve against the theme", () => {
 
     const offenders: string[] = [];
 
-    for (const file of globSync("src/**/*.tsx", { cwd: ROOT, absolute: true })) {
+    for (const file of filesMatching("src/**/*.tsx")) {
       const source = readFileSync(file, "utf8");
       for (const match of source.matchAll(pattern)) {
         const token = match[1];
