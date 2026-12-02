@@ -106,7 +106,8 @@ failure is named as one in the run, and `test:e2e:public` takes the rest. Name a
   included, and fails on any violation. Check both themes (`THEMES`). The rule set and every
   exclusion live in that one file, and each exclusion cites an ADR or a WCAG criterion.
 - **Stack helpers**, in `cypress/support/stack.ts`: `preflightStack()` first in every stack spec's
-  `before`, then `newUser()`, `registerUser()`, `signIn()` / `signInSession()` and `tokenFor()`.
+  `before`, then `newUser()`, `registerUser()`, `verifyEmail()` (needed before inviting, since
+  lakira-backend #357), `signIn()` / `signInSession()` and `tokenFor()`.
   Users are created fresh per run; no credential is stored anywhere. The helpers refuse to run
   unless the app, backend and Mailpit URLs are all local, and the preflight refuses a backend image
   behind backend `dev`: by commit when the image names one on `/health` (build it with `APP_RELEASE`), else by date (`cypress/support/backend-image.ts`; override `E2E_ALLOW_STALE_BACKEND=1`).

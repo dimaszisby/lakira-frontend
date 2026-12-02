@@ -1,4 +1,11 @@
-import { newUser, preflightStack, registerUser, signIn, tokenFor } from "../../support/stack";
+import {
+  newUser,
+  preflightStack,
+  registerUser,
+  signIn,
+  tokenFor,
+  verifyEmail,
+} from "../../support/stack";
 
 // AC-6 of cypress-a11y-e2e: the journey checked by hand for org-switcher AC-5 on 2026-09-29.
 // Needs the local stack: `npm run test:e2e:stack`.
@@ -16,6 +23,9 @@ describe("Joining and switching organizations", () => {
   before(() => {
     preflightStack();
     registerUser(owner);
+    // The backend refuses an invite from an unverified address (lakira-backend #357). The
+    // member stays unverified: accepting an invite does not need it.
+    verifyEmail(owner);
     registerUser(member);
   });
 

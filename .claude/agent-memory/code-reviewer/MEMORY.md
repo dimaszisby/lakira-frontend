@@ -17,3 +17,4 @@
 - [Fork bootstrap CI job review](project_fork-bootstrap-ci-job_review.md) — approve; replay scripts on the CI OS flavour, skip keyed on folder, tar `._*` artifacts
 - [Confirm-email-change public path review](project_confirm-email-change-public-path_review.md) — approve w/ warnings; grep word-number in sibling rule files, check ADR rejected options are distinct
 - [Revive keeps session review](project_revive-keeps-session-review.md) — approve w/ warnings; memoized "try later" vs retry link TTL, numbered doc steps go stale
+- [Stack invite verified-inviter review](project_stack-invite-verified-inviter_review.md) — approve w/ nits; check spec comments against backend router, helper lists in rules go stale
