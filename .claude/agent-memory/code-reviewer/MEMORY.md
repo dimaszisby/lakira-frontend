@@ -18,3 +18,4 @@
 - [Confirm-email-change public path review](project_confirm-email-change-public-path_review.md) — approve w/ warnings; grep word-number in sibling rule files, check ADR rejected options are distinct
 - [Revive keeps session review](project_revive-keeps-session-review.md) — approve w/ warnings; memoized "try later" vs retry link TTL, numbered doc steps go stale
 - [Stack invite verified-inviter review](project_stack-invite-verified-inviter_review.md) — approve w/ nits; check spec comments against backend router, helper lists in rules go stale
+- [Dependency audit lockfile fix review](project_dependency-audit-lockfile-fix_review.md) — approve w/ nits; script the lockfile diff, hunt phantom deps after hoisted removal
