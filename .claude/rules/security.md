@@ -10,7 +10,10 @@ paths:
 
 # Security
 
-Audit history: [`docs/internal/audits/security/`](../../docs/internal/audits/security/).
+Audit history: [`docs/internal/audits/security/`](../../docs/internal/audits/security/). The latest run's
+[control matrix](../../docs/internal/audits/security/audit-2026-11-28/control-matrix.md) grades every ASVS 5.0.0
+Level 1 and 2 requirement against this codebase, and its
+[remediation tracker](../../docs/internal/audits/security/audit-2026-11-28/remediation-tracker.md) lists what is open.
 
 ## Auth and session
 
