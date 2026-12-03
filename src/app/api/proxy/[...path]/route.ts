@@ -22,7 +22,7 @@ import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { filterErrorBody, MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
-import { readCapped } from "@/lib/read-capped";
+import { readCapped, readCappedBytes } from "@/lib/read-capped";
 
 /** The header `lakira-backend` sets on every response and tags its own errors with. */
 const REQUEST_ID_HEADER = "x-request-id";
@@ -69,6 +69,16 @@ const UNUSABLE_SESSION_BODY = { error: "The session could not be started." } as 
 
 /** Returned for a path that could reach outside the API base. Nothing is forwarded. */
 const INVALID_PATH_BODY = { error: "Invalid path" } as const;
+
+/**
+ * The largest request body forwarded: the backend's own limit, `REQUEST_BODY_LIMIT`,
+ * "1mb" by default, which body-parser reads as 1 MiB. Past it the body is not read
+ * any further and nothing is forwarded (ADR-0055).
+ */
+const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
+
+/** The backend's own answer to a body past its limit, as its contract declares it. */
+const REQUEST_TOO_LARGE_BODY = { status: "fail", message: "request entity too large" } as const;
 
 /** Long enough to recognise a probe in the log, short enough not to be a payload. */
 const MAX_LOGGED_PATH_LENGTH = 200;
@@ -143,8 +153,17 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   const hasBody = request.body !== null && !["GET", "HEAD"].includes(request.method);
 
   // A streamed body can only be consumed once, so buffer it when a retry is
-  // possible. GET and HEAD have no body and stay streamed.
-  const bufferedBody = hasBody ? await request.arrayBuffer() : null;
+  // possible. GET and HEAD have no body and stay streamed. Read through the cap,
+  // never whole (ADR-0055).
+  const bufferedBody = hasBody ? await readCappedBytes(request, MAX_REQUEST_BODY_BYTES) : null;
+  if (hasBody && bufferedBody === null) {
+    logger.warn("proxy.request_too_large", {
+      path: loggedPath,
+      method: request.method,
+      maxBytes: MAX_REQUEST_BODY_BYTES,
+    });
+    return NextResponse.json(REQUEST_TOO_LARGE_BODY, { status: 413 });
+  }
 
   const send = (bearer: string | null) => {
     const headers = new Headers(upstreamHeaders);
