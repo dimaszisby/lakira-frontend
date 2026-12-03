@@ -16,4 +16,7 @@
 - [Revive relative redirect review](project_revive-relative-redirect_review.md) — approve w/ warning; raw string into Headers loses URL-constructor encoding, check post-side-effect throws
 - [Fork bootstrap CI job review](project_fork-bootstrap-ci-job_review.md) — approve; replay scripts on the CI OS flavour, skip keyed on folder, tar `._*` artifacts
 - [Confirm-email-change public path review](project_confirm-email-change-public-path_review.md) — approve w/ warnings; grep word-number in sibling rule files, check ADR rejected options are distinct
+- [Security audit probe-phase review](project_security-audit-probe-phase_review.md) — request changes; leaks sit in neighbours of withheld findings, check "every X" claims
+- [Security audit findings-phase review](project_security-audit-findings-phase_review.md) — request changes; id-linking promotes old rows to confirmed, check CWE/AC narrowing, absence-as-block in drafts
+- [Security audit close-phase review](project_security-audit-close-phase_review.md) — approve w/ warnings; restated decisions lose qualifiers, gates table vs repo gate list
 - [Revive keeps session review](project_revive-keeps-session-review.md) — approve w/ warnings; memoized "try later" vs retry link TTL, numbered doc steps go stale

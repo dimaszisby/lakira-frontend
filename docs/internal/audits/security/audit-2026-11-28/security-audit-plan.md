@@ -1,6 +1,6 @@
 # Security audit 2026-11-28 — Plan
 
-- **Status:** In progress
+- **Status:** Done on 2026-12-04
 - **Issue:** #217
 - **Audited commit:** `2c09771c1dd8ab565e41c23f8022539146f89e8d` (`dev`, the merge of #241). Every
   `file:line` in this run is at that commit.
@@ -26,10 +26,10 @@
 | Source | Pin |
 | --- | --- |
 | OWASP ASVS 5.0.0 | `OWASP/ASVS`, tag `v5.0.0_release`, commit `5cf9b032440be53ce345ab3c130fda46ba1ce7a2`, `5.0/en/0x10-V1-…` to `0x26-V17-…` |
-| OWASP Top 10:2025 | the 2025 edition's ten categories, A01:2025 to A10:2025 |
+| OWASP Top 10:2025 | the 2025 edition's ten categories, A01:2025 to A10:2025, read at <https://top10.owasp.org/2025/> on 2026-12-03 with each category's list of mapped CWEs |
 | NIST CSF 2.0 | the six functions, GV, ID, PR, DE, RS, RC |
 | SLSA v1.0 | the build track, levels 1 to 3 |
-| Test procedures | `mukul975/Anthropic-Cybersecurity-Skills` at `54a798831d2266a3ca61ce68a7acb80b81160d57`, the ten skills named in the probe log |
+| Test procedures | `mukul975/Anthropic-Cybersecurity-Skills` at `54a798831d2266a3ca61ce68a7acb80b81160d57`, the eleven skills named in the probe log |
 | Image scanner | `aquasec/trivy:0.76.2` at `sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb` (D-02) |
 
 ## Scope
@@ -87,7 +87,8 @@ by their Level column.
   steps keep the default `persist-credentials`.
 - `Dockerfile` takes `node:24-alpine` by tag, not digest, which interacts with ADR-0018's tag check.
 - Unverified: whether state-changing requests through the proxy check `Origin`, given that
-  `lakira_token` is `SameSite=lax`.
+  `lakira_token` is `SameSite=lax`. Probed in phase 4 (P-05); the result is withheld
+  (`SECURITY.md`).
 
 ## Grades
 
@@ -119,16 +120,22 @@ says "nothing enforces it". A Met row that nothing enforces is still Met; the ga
 4. **Probes.** Against the production image built at the audited commit, run as a reverse proxy
    would reach it: `Host`, `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-For` set.
    Probes that need a backend use lakira-backend's local stack, recorded by commit. Then Trivy.
+   Done on 2026-12-02: [probe log](probe-log.md).
 5. **Findings.** `S-NN` entries, the remediation tracker, and drafts in the git directory: an
    issue for a finding that is not a security problem, a private advisory for one that is. Nothing
-   is filed without the owner's confirmation.
-6. **Close.** The gates on the audited commit, the program's pointers, and the review.
+   is filed without the owner's confirmation. Done on 2026-12-03:
+   [findings log](findings-log.md), [remediation tracker](remediation-tracker.md), and
+   [D-04](../decisions.md) for how a finding reaches the issue tracker.
+6. **Close.** The gates on the audited commit, the program's pointers, and the review. Done on
+   2026-12-04: the gates are in the [findings log](findings-log.md#gates).
 
 ## Gates, rerun on the audited commit
 
 lint, css lint, typecheck, format, unit tests, integration, build, `security:audit`,
 `security:audit:full`, `api:spec:check` and `api:types:check`. Each is recorded by name with its
-exit code in the findings log.
+exit code in the findings log. The five e2e gates, which need a browser and, for two of them, the
+local stack, are not rerun; the findings log gives each one's result from CI's runs on the audited
+commit.
 
 ## Disclosure
 

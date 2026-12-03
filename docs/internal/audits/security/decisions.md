@@ -100,3 +100,49 @@ remediation row owned by the repository owner. They are not switched on before t
 
 **Consequences.** The findings log carries repository-setting findings that the owner can close in
 minutes. The remediation tracker records when each was switched on.
+
+---
+
+## D-04 — A finding reaches the issue tracker through its severity, and a withheld one through a placeholder
+
+- **Status:** Accepted
+- **Date:** 2026-12-03
+- **Confirmed by:** the owner, for the placeholders, while phase 5 was planned (#217)
+
+**Context.** "What's next" is answered from GitHub Issues alone, ranked by their `tier:` and
+`sev:` labels (`.claude/rules/workflow.md` § What's next; the frozen register's
+[D-01](../../initiatives/frontend-debt-register/decisions.md)). The run grades findings High,
+Medium, Low or Info, which no label names. A security finding that is not fixed cannot have a
+public issue that describes it (`SECURITY.md`), so without some public issue it would never be
+ranked. The register's D-01 gives a tier to a P2 security item and none to a P1 one, which falls
+through to tier 4, below the Mediums.
+
+**Decision.**
+
+- **Severity to labels.** High is `sev:P1`, Medium `sev:P2`, Low `sev:P3`. Info takes no `sev:`
+  label.
+- **Tier.** A High or Medium security finding is `tier:3`, where `sev:P1` sorts a High ahead of
+  the Mediums. Every Low and Info finding is `tier:5`, as the register's D-01 puts P3 and
+  ungraded work.
+- **State.** `state:ready`, unless the fix waits on the owner (`state:owner`) or on lakira-backend
+  (`state:backend`).
+- **Withheld findings.** Each gets a private advisory draft, which holds the reproduction, and a
+  public placeholder issue. The placeholder names the finding's `S-NN`, its class, its severity
+  and its Top 10 category, and nothing that the run's public files do not already say. Its CWE,
+  its size and the parts of the code it touches stay in the advisory. The fix pull request
+  closes the placeholder.
+- **Grouping.** One issue per fix pull request, as the register's D-02 groups its rows. An issue
+  may carry several findings; every finding names its issue.
+
+**Options considered.**
+
+- **One umbrella issue for the withheld findings.** Rejected: four separate fixes cannot each say
+  `Closes`, and one rank cannot order a High beside three Mediums.
+- **No public issue for a withheld finding.** Rejected: it would stay invisible to "what's next"
+  unless that rule also read the tracker, a second source of rank.
+- **A High security finding in tier 4, as D-01 reads literally.** Rejected: it would rank below
+  every Medium security finding, the reverse of the severities.
+
+**Consequences.** A placeholder tells a reader that a weakness of that class exists, which the
+probe log and the matrix already say. The tracker carries the issue number of every finding once
+the owner has filed it.
