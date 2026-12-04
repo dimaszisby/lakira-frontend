@@ -23,6 +23,7 @@ const SWITCH_PATH = "auth/switch-org";
 const SWITCH_SEGMENTS = ["auth", "switch-org"];
 const FETCH_FAILED = "fetch failed";
 const REQUEST_ID_HEADER = "x-request-id";
+const CONTENT_LENGTH = "content-length";
 
 const context = (...segments: string[]) => ({ params: Promise.resolve({ path: segments }) });
 
@@ -614,7 +615,7 @@ describe("the headers a request carries to the backend", () => {
     req.headers.set(REQUEST_ID_HEADER, "chosen-by-the-browser");
     req.headers.set("host", "localhost:3000");
     req.headers.set("connection", "keep-alive");
-    req.headers.set("content-length", "0");
+    req.headers.set(CONTENT_LENGTH, "0");
     req.headers.set("accept-language", "id-ID");
 
     await GET(req, context("metrics"));
@@ -625,7 +626,7 @@ describe("the headers a request carries to the backend", () => {
     expect(sent.has(REQUEST_ID_HEADER)).toBe(false);
     expect(sent.has("host")).toBe(false);
     expect(sent.has("connection")).toBe(false);
-    expect(sent.has("content-length")).toBe(false);
+    expect(sent.has(CONTENT_LENGTH)).toBe(false);
     expect(sent.get("accept-language")).toBe("id-ID");
   });
 });
@@ -878,5 +879,141 @@ describe("a response that issues an access token", () => {
 
     expect(response.status).toBe(200);
     expect(setCookies(response)[SESSION_COOKIE_NAME]).toBeUndefined();
+  });
+});
+
+describe("a request body", () => {
+  // The backend's own limit (REQUEST_BODY_LIMIT, "1mb", which body-parser reads as 1 MiB), and
+  // the 413 envelope its contract declares for a body past it (ADR-0055).
+  const CAP = 1024 * 1024;
+  const TOO_LARGE = { status: "fail", message: "request entity too large" };
+  const SESSION = { [SESSION_COOKIE_NAME]: "a-session" };
+
+  /** A body streamed in 64 KiB chunks, so nothing declares its length. */
+  const streamOf = (bytes: Uint8Array) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let offset = 0; offset < bytes.byteLength; offset += 64 * 1024) {
+          controller.enqueue(bytes.slice(offset, offset + 64 * 1024));
+        }
+        controller.close();
+      },
+    });
+
+  const post = (
+    path: string,
+    bytes: Uint8Array,
+    { cookies = {}, declaredLength }: { cookies?: Record<string, string>; declaredLength?: number },
+  ) => {
+    const headers = new Headers({ "content-type": "application/json" });
+    if (declaredLength !== undefined) headers.set(CONTENT_LENGTH, String(declaredLength));
+    const req = new NextRequest(new URL(`http://localhost:3000/api/proxy/${path}`), {
+      method: "POST",
+      headers,
+      body: streamOf(bytes),
+      duplex: "half",
+    } as ConstructorParameters<typeof NextRequest>[1]);
+    Object.entries(cookies).forEach(([name, value]) => req.cookies.set(name, value));
+    return req;
+  };
+
+  /** The bytes `fetch` was given for its nth call, whatever type the route sent them as. */
+  const sentBytes = (call: number) => {
+    const init = (global.fetch as jest.Mock).mock.calls[call][1] as RequestInit;
+    return new Uint8Array(init.body as ArrayBuffer | Uint8Array);
+  };
+
+  it.each([
+    ["a public path", LOGIN_PATH, {}],
+    ["a protected path with a session cookie", "metrics", SESSION],
+  ])(
+    "one byte over the cap, streamed to %s, is refused with 413 and never forwarded",
+    async (_target, path, cookies) => {
+      global.fetch = jest.fn().mockResolvedValue(upstream(200)) as unknown as typeof fetch;
+
+      const response = await POST(
+        post(path, new Uint8Array(CAP + 1), { cookies }),
+        context(...path.split("/")),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual(TOO_LARGE);
+      expect(global.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  // The body sent is small, so only the declared length can refuse it.
+  it.each([
+    ["a public path", LOGIN_PATH, {}],
+    ["a protected path with a session cookie", "metrics", SESSION],
+  ])(
+    "a declared length over the cap, to %s, is refused with 413 and never forwarded",
+    async (_target, path, cookies) => {
+      global.fetch = jest.fn().mockResolvedValue(upstream(200)) as unknown as typeof fetch;
+
+      const response = await POST(
+        post(path, new TextEncoder().encode("{}"), { cookies, declaredLength: CAP + 1 }),
+        context(...path.split("/")),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual(TOO_LARGE);
+      expect(global.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("at the cap is forwarded byte for byte, bytes that are not UTF-8 included", async () => {
+    global.fetch = jest.fn().mockResolvedValue(upstream(200)) as unknown as typeof fetch;
+    const bytes = new Uint8Array(CAP).fill(0x7b);
+    bytes[0] = 0xff;
+    bytes[CAP - 1] = 0xc3;
+
+    const response = await POST(
+      post("metrics", bytes, { cookies: { [SESSION_COOKIE_NAME]: "valid" } }),
+      context("metrics"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(Buffer.from(sentBytes(0)).equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it("is sent again, the same bytes, on the retry after a refresh", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(upstream(401))
+      .mockResolvedValueOnce(upstream(200)) as unknown as typeof fetch;
+    mockRefresh.mockResolvedValue(refreshed("new-access", "new-refresh"));
+    const bytes = new TextEncoder().encode('{"name":"Steps"}');
+
+    const response = await POST(
+      post("metrics", bytes, { cookies: { [SESSION_COOKIE_NAME]: "expired" } }),
+      context("metrics"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(Buffer.from(sentBytes(0)).equals(Buffer.from(bytes))).toBe(true);
+    expect(Buffer.from(sentBytes(1)).equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it("over the cap is logged once, without the body", async () => {
+    const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    global.fetch = jest.fn() as unknown as typeof fetch;
+
+    try {
+      await POST(post(LOGIN_PATH, new Uint8Array(CAP + 1), {}), context("auth", "login"));
+
+      const lines = stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+      expect(lines).toEqual([
+        expect.objectContaining({
+          msg: "proxy.request_too_large",
+          path: LOGIN_PATH,
+          method: "POST",
+          maxBytes: CAP,
+        }),
+      ]);
+    } finally {
+      stdout.mockRestore();
+    }
   });
 });

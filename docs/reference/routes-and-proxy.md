@@ -44,8 +44,13 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    `X-Forwarded-For` itself: the rightmost entry of the one it received, which the reverse proxy
    in front of the app wrote, and only when that entry is a bare IP address
    ([ADR-0049](../explanation/decisions/adr-0049-the-proxy-forwards-the-client-address-the-reverse-proxy-reported.md)).
-4. Streams the request and response bodies (`duplex: "half"`), so uploads are not buffered. An
-   error response's body is the exception: see step 8.
+4. Reads a request body into memory, so the retry in step 6 can send it again, and forwards its
+   bytes unchanged. It reads at most 1 MiB, the backend's own `REQUEST_BODY_LIMIT`: past that, or
+   past a declared `Content-Length` over it, it answers `413` with the backend's envelope and
+   forwards nothing
+   ([ADR-0055](../explanation/decisions/adr-0055-the-proxy-caps-a-request-body-at-the-backends-limit.md)).
+   The response body is streamed, except an error response's (step 8) and a token-issuing one's
+   (see "Switching organization" and ADR-0025).
 5. Uses `redirect: "manual"` — upstream redirects are passed through, not followed.
 6. On a `401`, redeems the refresh cookie once and retries. If the backend refuses the refresh,
    clears both session cookies so the next navigation reaches the login form rather than looping

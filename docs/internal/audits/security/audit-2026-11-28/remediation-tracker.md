@@ -21,7 +21,7 @@
 
 | S | Severity | Title | Owner | Status | Issue | Advisory |
 | --- | --- | --- | --- | --- | --- | --- |
-| S-01 | High | Resource exhaustion at the API proxy | frontend | Filed | #250 | private draft |
+| S-01 | High | Resource exhaustion at the API proxy | frontend | Fixed | #250 | private draft |
 | S-02 | Medium | Cross-site request forgery | frontend | Filed | #251 | private draft |
 | S-03 | Medium | CORS at the API proxy | frontend | Filed | #252 | private draft |
 | S-04 | Medium | Sensitive data in URLs | frontend | Filed | #253 | private draft |
