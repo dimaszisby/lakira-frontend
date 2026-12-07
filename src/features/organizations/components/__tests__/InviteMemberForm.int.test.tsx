@@ -23,6 +23,12 @@ const acknowledged = () =>
   );
 
 describe("InviteMemberForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(<InviteMemberForm />);
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   it("invites a member to the active organization and clears the field", async () => {
     const user = userEvent.setup();
     const body = jest.fn();

@@ -66,6 +66,14 @@ async function submitMetricSettingsForm(
 }
 
 describe("MetricSettingsForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(
+      <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={jest.fn()} />,
+    );
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   afterEach(async () => {
     await settleAsyncUpdates();
   });

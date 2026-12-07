@@ -75,6 +75,19 @@ const errorMessageSelectors = [
   },
 ];
 
+/* Every form declares method="post" in its markup, whatever the state of the
+ * page's scripts; Next renders the page for such a POST without reading it
+ * (ADR-0058). A child element's `method` does not count: `:has` sees only the
+ * form's own attributes. src/__tests__/eslint-form-method.test.ts fails if a
+ * component directory loses it. */
+const formMethodSelectors = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='form']:not(:has(JSXAttribute[name.name='method'][value.value='post']))",
+    message: 'Give every <form> method="post". See ADR-0058.',
+  },
+];
+
 const config = [
   // What to ignore
   {
@@ -370,6 +383,7 @@ const config = [
         "error",
         ...memoComponentSelectors,
         ...errorMessageSelectors,
+        ...formMethodSelectors,
         { selector: `Literal[value=${OPACITY_TINT_PATTERN}]`, message: TINT_MESSAGE },
         { selector: `TemplateElement[value.raw=${OPACITY_TINT_PATTERN}]`, message: TINT_MESSAGE },
         {

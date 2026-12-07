@@ -25,6 +25,12 @@ const METRIC_CATEGORIES_API = "/api/proxy/metric-categories";
 const NAME_TAKEN = "A category with this name already exists";
 
 describe("MetricCategoryForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(<MetricCategoryForm onClose={jest.fn()} initialCategory={null} />);
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   it("creates a category and closes modal on success", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();

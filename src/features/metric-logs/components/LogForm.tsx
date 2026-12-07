@@ -156,6 +156,7 @@ const MetricLogForm = ({ onClose, metricId, initialLog }: Props) => {
   return (
     <Modal open onClose={handleCloseClick} title={formTitle}>
       <form
+        method="post"
         noValidate
         className="mx-auto w-full p-4 lg:p-6"
         onSubmit={handleFormSubmit}

@@ -137,6 +137,7 @@ const MetricCategoryForm = ({ onClose, initialCategory, titleAs }: Props) => {
   return (
     <Modal open onClose={handleCloseClick} title={formTitle} titleAs={titleAs}>
       <form
+        method="post"
         noValidate
         className="mx-auto p-4 lg:p-6"
         onSubmit={handleFormSubmit}

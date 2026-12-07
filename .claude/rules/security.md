@@ -90,6 +90,7 @@ Sentry runs on the **server only** and is off unless `SENTRY_DSN` is set ([ADR-0
 - **The app renders no raw HTML, and lint enforces it.** `react/no-danger` is an error, so `dangerouslySetInnerHTML` does not compile past CI, and no sanitiser is installed: `dompurify` was removed on 2026-10-07 because nothing used it ([ADR-0028](../../docs/explanation/decisions/adr-0028-raw-html-is-banned-by-lint.md)). An exception needs a disable comment with its reason, a sanitiser added back as a dependency, and a decision record. That holds for strings that "come from our own backend" too. The rule sees JSX only, so never assign `innerHTML` through a ref either.
 - Error text rendered to users goes through `sanitizeErrorMessage` (`src/lib/sanitizeErrorMessage.ts`) — backend errors can carry paths and internals.
 - Never interpolate user input into a URL without encoding it.
+- **Every `<form>` carries `method="post"`, and lint enforces it.** A `no-restricted-syntax` selector fails a `<form>` without it wherever a component is written; React Hook Form's `handleSubmit` still handles every submission once the page has hydrated, and Next renders a page for any other `POST` without reading the body ([ADR-0058](../../docs/explanation/decisions/adr-0058-every-form-posts.md)). A form that must use `GET`, such as a search box, needs a disable comment with its reason, and its fields must hold nothing sensitive.
 - `security/detect-object-injection` is disabled because it is noisy on frontend code. That means dynamic property access is unchecked — be deliberate about it on anything derived from user input.
 
 ## Secrets
@@ -114,3 +115,4 @@ Use the built-in `/security-review` for a full pass. When reviewing by hand, the
 6. Does a new `logger.error` call pass user input, a token, or a URL with its query string? It is forwarded to Sentry.
 7. Does a new route handler that changes state for a session call `isCrossOriginUnsafeRequest` first?
 8. Does a route handler that relays a backend response's headers remove `Access-Control-*`?
+9. Does a new `<form>` carry `method="post"`, or a disable comment with its reason?
