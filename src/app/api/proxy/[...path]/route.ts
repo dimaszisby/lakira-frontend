@@ -267,6 +267,14 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // re-issued below against this origin instead.
   responseHeaders.delete("set-cookie");
 
+  // The backend's CORS policy is written for the backend's origin. The browser
+  // reaches the proxy same-origin and needs no policy, so this origin sets
+  // none. Removed by prefix, so a header the backend adds later is covered
+  // too (ADR-0057).
+  [...responseHeaders.keys()]
+    .filter((name) => name.startsWith("access-control-"))
+    .forEach((name) => responseHeaders.delete(name));
+
   // Four operations answer with the access token in the body. It is stored
   // here, in the same response that carries the refresh cookie, and removed
   // from what the browser receives: no client code ever holds it (ADR-0025).

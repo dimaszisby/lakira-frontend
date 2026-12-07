@@ -8,7 +8,7 @@ import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
 import { refreshAccessToken } from "@/lib/auth-refresh";
 import { MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 
-import { GET, POST } from "../route";
+import { GET, OPTIONS, POST } from "../route";
 
 jest.mock("@/lib/env", () => ({ getApiBaseUrl: () => "http://backend.test/api/v1" }));
 jest.mock("@/lib/auth-refresh", () => ({
@@ -1185,5 +1185,78 @@ describe("a state-changing request from another origin", () => {
     } finally {
       stdout.mockRestore();
     }
+  });
+});
+
+describe("the headers a response carries to the browser", () => {
+  const SESSION = { [SESSION_COOKIE_NAME]: "valid" };
+  const OTHER_ORIGIN = "https://other.example.test";
+
+  /** The headers a CORS policy written for the backend's own origin would set. */
+  const CORS_HEADERS = {
+    "access-control-allow-origin": OTHER_ORIGIN,
+    "access-control-allow-credentials": "true",
+    "access-control-expose-headers": REQUEST_ID_HEADER,
+    "access-control-max-age": "600",
+  };
+
+  const corsHeaderNames = (response: Response) =>
+    [...response.headers.keys()].filter((name) => name.startsWith("access-control-"));
+
+  const relaying = (status: number, body: string | null, headers: Record<string, string>) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response(body, { status, headers })) as unknown as typeof fetch;
+  };
+
+  it("carries none of the backend's CORS headers on a success", async () => {
+    relaying(200, JSON.stringify({ status: "success", data: USER }), {
+      "content-type": "application/json",
+      ...CORS_HEADERS,
+    });
+
+    const response = await GET(request("auth/profile", SESSION), context("auth", "profile"));
+
+    expect(response.status).toBe(200);
+    expect(corsHeaderNames(response)).toEqual([]);
+  });
+
+  it("carries none of them on an error whose body is filtered", async () => {
+    relaying(404, JSON.stringify({ status: "fail", message: "Not found" }), {
+      "content-type": "application/json",
+      ...CORS_HEADERS,
+    });
+
+    const response = await GET(request("metrics/missing", SESSION), context("metrics", "missing"));
+
+    expect(response.status).toBe(404);
+    expect(corsHeaderNames(response)).toEqual([]);
+  });
+
+  it("carries none of them on a relayed preflight", async () => {
+    relaying(204, null, {
+      ...CORS_HEADERS,
+      "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE",
+      "access-control-allow-headers": "content-type,authorization",
+    });
+
+    const response = await OPTIONS(request(LOGIN_PATH, {}, "OPTIONS"), context("auth", "login"));
+
+    expect(response.status).toBe(204);
+    expect(corsHeaderNames(response)).toEqual([]);
+  });
+
+  it("still carries the headers that are not CORS headers", async () => {
+    relaying(200, JSON.stringify({ status: "success", data: USER }), {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      [REQUEST_ID_HEADER]: "req-1",
+      ...CORS_HEADERS,
+    });
+
+    const response = await GET(request("auth/profile", SESSION), context("auth", "profile"));
+
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get(REQUEST_ID_HEADER)).toBe("req-1");
   });
 });

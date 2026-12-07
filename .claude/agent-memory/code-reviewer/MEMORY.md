@@ -24,3 +24,4 @@
 - [Dependency audit lockfile fix review](project_dependency-audit-lockfile-fix_review.md) — approve w/ nits; script the lockfile diff, hunt phantom deps after hoisted removal
 - [Proxy request-body cap review](project_proxy-request-body-cap_review.md) — approve w/ warnings; embargoed-fix prose leaks the precondition, declared-length test must use a small real body
 - [Cross-origin unsafe requests review](project_cross-origin-unsafe-requests_review.md) — approve w/ warnings; mutate each normalization step vs tests, doc sentences on old behaviour
+- [Proxy CORS headers review](project_proxy-cors-headers_review.md) — approve w/ suggestions; sibling header families, early-return paths, "now/no longer" wording under embargo
