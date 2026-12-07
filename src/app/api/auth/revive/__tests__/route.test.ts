@@ -37,6 +37,8 @@ const refreshed = (token: string, refreshToken: string | null) =>
   ({ status: "refreshed", token, refreshToken }) as const;
 
 const DASHBOARD = "/dashboard";
+const NO_STORE = "no-store";
+const CACHE_CONTROL = "cache-control";
 const CARRIED_COOKIE = "the-cookie";
 
 const request = (
@@ -123,7 +125,7 @@ describe("GET /api/auth/revive", () => {
 
       const response = await GET(request("/metrics"));
 
-      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
       expect(response.headers.get("retry-after")).toBe("5");
       expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     });
@@ -158,13 +160,18 @@ describe("GET /api/auth/revive", () => {
     });
   });
 
-  it("clears the session when no refresh cookie was sent at all", async () => {
+  // A request that carried no refresh cookie has had nothing tested, so it ends nothing: it goes
+  // to the login form with both cookies as they were (ADR-0056). `/login` reads an unusable
+  // access token as no session, so this cannot loop.
+  it("sends a request with no refresh cookie to the login form and clears nothing", async () => {
     mockRefresh.mockResolvedValue(REJECTED);
 
     const response = await GET(request(DASHBOARD, ""));
 
-    expect(mockRefresh).toHaveBeenCalledWith(undefined, null);
-    expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe("/login?returnUrl=%2Fdashboard");
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
   });
 
   /**
@@ -230,7 +237,7 @@ describe("GET /api/auth/revive", () => {
   it("is never cached", async () => {
     mockRefresh.mockResolvedValue(refreshed(makeToken(900), null));
     const response = await GET(request(DASHBOARD));
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
   });
 
   it("sends the refresh the address the reverse proxy reported (ADR-0050)", async () => {

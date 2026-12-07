@@ -23,6 +23,11 @@ import { getApiBaseUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { filterErrorBody, MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 import { readCapped, readCappedBytes } from "@/lib/read-capped";
+import {
+  CROSS_ORIGIN_BODY,
+  isCrossOriginUnsafeRequest,
+  isFromAnotherSite,
+} from "@/lib/request-origin";
 
 /** The header `lakira-backend` sets on every response and tags its own errors with. */
 const REQUEST_ID_HEADER = "x-request-id";
@@ -114,6 +119,13 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
       method: request.method,
     });
     return NextResponse.json(INVALID_PATH_BODY, { status: 400 });
+  }
+
+  // Before the session check, so a sign-in is judged too, and before the body
+  // is read (ADR-0056).
+  if (isCrossOriginUnsafeRequest(request.method, request.headers)) {
+    logger.warn("proxy.cross_origin", { path: loggedPath, method: request.method });
+    return NextResponse.json(CROSS_ORIGIN_BODY, { status: 403 });
   }
 
   request.nextUrl.searchParams.forEach((value, key) => {
@@ -362,6 +374,14 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // 401'd, and `/login` bounced back to the dashboard because a cookie existed.
   // Clearing here means the next navigation reaches the login form.
   if (isSessionEnded) {
+    // A request from another site never carries the refresh cookie, so its
+    // failed refresh tested nothing: the same 401, with both cookies kept
+    // (ADR-0056). The app's own next request can still refresh.
+    if (isFromAnotherSite(request.headers)) {
+      logger.info("proxy.session.kept", { path: loggedPath });
+      return NextResponse.json(SESSION_EXPIRED_BODY, { status: 401 });
+    }
+
     logger.info("proxy.session.cleared", { path: loggedPath });
 
     // Replace the upstream body, not just the cookies. Having just ended the

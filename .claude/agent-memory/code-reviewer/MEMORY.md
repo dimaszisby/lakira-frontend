@@ -23,3 +23,4 @@
 - [Stack invite verified-inviter review](project_stack-invite-verified-inviter_review.md) — approve w/ nits; check spec comments against backend router, helper lists in rules go stale
 - [Dependency audit lockfile fix review](project_dependency-audit-lockfile-fix_review.md) — approve w/ nits; script the lockfile diff, hunt phantom deps after hoisted removal
 - [Proxy request-body cap review](project_proxy-request-body-cap_review.md) — approve w/ warnings; embargoed-fix prose leaks the precondition, declared-length test must use a small real body
+- [Cross-origin unsafe requests review](project_cross-origin-unsafe-requests_review.md) — approve w/ warnings; mutate each normalization step vs tests, doc sentences on old behaviour

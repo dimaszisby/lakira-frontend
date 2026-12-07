@@ -31,7 +31,7 @@ const redirectTo = (path: string) => {
   const { pathname, search, hash } = new URL(path, PLACEHOLDER_ORIGIN);
   return new NextResponse(null, {
     status: 307,
-    headers: { Location: `${pathname}${search}${hash}` },
+    headers: { Location: `${pathname}${search}${hash}`, "Cache-Control": "no-store" },
   });
 };
 
@@ -115,6 +115,14 @@ export async function GET(request: NextRequest) {
   const returnUrl = request.nextUrl.searchParams.get("returnUrl");
   const refreshToken = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
 
+  // No refresh cookie arrived, so nothing was tested and nothing is ended: the
+  // login form, with both cookies as they were (ADR-0056). `/login` reads an
+  // unusable access token as no session, so this terminates too.
+  if (!refreshToken) {
+    logger.info("auth.revive.failed", { hadRefreshToken: false });
+    return redirectTo(authRoutes.login(returnUrl));
+  }
+
   const refreshed = await refreshAccessToken(refreshToken, clientAddress(request.headers));
 
   if (refreshed.status === "unavailable") {
@@ -128,13 +136,12 @@ export async function GET(request: NextRequest) {
   // exit is a usable session, `/login`, which the middleware does not gate, or
   // the page above, which redirects nowhere.
   if (refreshed.status === "rejected" || !isSessionTokenUsable(refreshed.token)) {
-    logger.info("auth.revive.failed", { hadRefreshToken: Boolean(refreshToken) });
+    logger.info("auth.revive.failed", { hadRefreshToken: true });
 
     const response = redirectTo(authRoutes.login(returnUrl));
     // `authRoutes` rejects anything that is not a safe relative path, so a
     // `returnUrl` of `//evil.test` becomes a plain `/login`.
     clearSessionCookies(response.cookies);
-    response.headers.set("Cache-Control", "no-store");
     return response;
   }
 
@@ -142,6 +149,5 @@ export async function GET(request: NextRequest) {
 
   const response = redirectTo(authRoutes.afterAuth(returnUrl));
   applyRefreshedSession(response.cookies, refreshed);
-  response.headers.set("Cache-Control", "no-store");
   return response;
 }

@@ -140,3 +140,41 @@ describe("POST /api/auth/logout", () => {
     });
   });
 });
+
+describe("POST /api/auth/logout from another origin", () => {
+  const signedIn = () => {
+    const spy = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+    global.fetch = spy as unknown as typeof fetch;
+    withCookies({ [SESSION_COOKIE_NAME]: "access", [REFRESH_COOKIE_NAME]: "refresh" });
+    return spy;
+  };
+
+  it.each([
+    ["Sec-Fetch-Site cross-site", { "sec-fetch-site": "cross-site" }],
+    ["Sec-Fetch-Site same-site", { "sec-fetch-site": "same-site" }],
+    ["a foreign Origin", { host: "app.test", origin: "https://other.test" }],
+  ])(
+    "is refused on %s: 403, no call to the backend, both cookies kept",
+    async (_label, headers) => {
+      const spy = signedIn();
+
+      const response = await POST(logoutRequest(headers));
+
+      expect(response.status).toBe(403);
+      expect(spy).not.toHaveBeenCalled();
+      expect(response.headers.getSetCookie()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["Sec-Fetch-Site same-origin", { "sec-fetch-site": "same-origin" }],
+    ["an Origin whose host is the request's own", { host: "app.test", origin: "http://app.test" }],
+  ])("still signs out a request with %s", async (_label, headers) => {
+    signedIn();
+
+    const response = await POST(logoutRequest(headers));
+
+    expect(response.status).toBe(200);
+    expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+});

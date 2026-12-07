@@ -55,7 +55,10 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 6. On a `401`, redeems the refresh cookie once and retries. If the backend refuses the refresh,
    clears both session cookies so the next navigation reaches the login form rather than looping
    on a dead token. If it cannot answer (unreachable, 5xx or 429), answers `502` and keeps both
-   cookies, so a backend restart does not end the session (#220).
+   cookies, so a backend restart does not end the session (#220). A request whose
+   `Sec-Fetch-Site` names another site never carries the `Strict` refresh cookie, so its failed
+   refresh gets the same `401` with both cookies kept
+   ([ADR-0056](../explanation/decisions/adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)).
 7. Strips the backend's `Set-Cookie`, but first captures `lakira_refresh` out of it and re-issues
    it scoped to this origin's `/api`. Login runs as `POST /api/proxy/auth/login`, so this is the
    only point that cookie passes through — dropping it wholesale, as the proxy used to, is what
@@ -66,6 +69,17 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    JSON object, or is larger, is replaced with an empty one and logged as
    `proxy.error_body_dropped` (`src/lib/proxy-error-body.ts`;
    [ADR-0034](../explanation/decisions/adr-0034-the-proxy-forwards-only-the-error-keys-the-frontend-reads.md)).
+
+**A state-changing request from another origin is refused.** A `POST`, `PUT`, `PATCH` or
+`DELETE` whose `Sec-Fetch-Site` is anything but `same-origin` or `none`, or, without that header,
+whose `Origin` names a host other than the request's `Host`, gets a `403`
+(`{ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }`) before the session check and
+before any of the body is read; nothing is forwarded. A request with neither header, which no
+browser sends on these methods, is forwarded. `POST /api/auth/logout` applies the same check
+(`isCrossOriginUnsafeRequest`, `src/lib/request-origin.ts`;
+[ADR-0056](../explanation/decisions/adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)).
+The order is: an invalid path `400`, then this `403`, then the session `401`, then the body cap
+`413`.
 
 **Auth enforcement denies by default.** A request with no token gets a `401` without reaching the
 backend, unless its full path is one of the public auth entry points in `PUBLIC_API_PATHS`
@@ -104,7 +118,9 @@ scoped to `/api` and a page navigation therefore does not carry it, which leaves
 unable to read it, let alone redeem it — so the request is redirected to `/api/auth/revive`
 instead, which sits under that path and can. That route rotates the token, writes both cookies and
 continues to `returnUrl`; when the backend refuses the refresh token it clears both cookies and
-falls through to `/login`. When the backend cannot answer (unreachable, 5xx or 429) it keeps both
+falls through to `/login`. A request that carried no refresh cookie goes to `/login` with both
+cookies left as they were, since nothing was tested (ADR-0056); `/login` reads an unusable access
+token as no session. When the backend cannot answer (unreachable, 5xx or 429) it keeps both
 cookies and answers 503 with a page linking back to itself (#220): a redirect would come straight
 back through the gate. Every exit is a usable session, the login form or that page, so the redirect
 terminates.
