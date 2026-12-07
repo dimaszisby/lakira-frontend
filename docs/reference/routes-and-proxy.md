@@ -62,7 +62,10 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 7. Strips the backend's `Set-Cookie`, but first captures `lakira_refresh` out of it and re-issues
    it scoped to this origin's `/api`. Login runs as `POST /api/proxy/auth/login`, so this is the
    only point that cookie passes through — dropping it wholesale, as the proxy used to, is what
-   ended every session when its 15-minute access token expired.
+   ended every session when its 15-minute access token expired. It also removes every
+   `Access-Control-*` header: the backend's CORS policy is written for the backend's origin, and
+   the browser reaches the proxy same-origin, so this origin sets none
+   ([ADR-0057](../explanation/decisions/adr-0057-the-proxy-relays-no-cors-policy.md)).
 8. On a status of `400` or above, reads the body, up to 64 KiB, and rebuilds it from the keys
    `normalizeApiError` reads: `status`, `message`, `error`, `code`, `errors[{ field, message }]`
    and `issues[{ message }]`. Everything else, `stack` included, is dropped. A body that is not a
