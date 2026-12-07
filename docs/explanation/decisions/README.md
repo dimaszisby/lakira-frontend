@@ -81,6 +81,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0053](./adr-0053-confirm-email-change-is-a-public-proxy-path.md)                                  | `auth/confirm-email-change` is proxied without a session                      | Accepted       | 2026-11-27 | #234 (no kit)                       |
 | [ADR-0054](./adr-0054-a-refresh-the-backend-cannot-answer-keeps-the-session.md)                        | A refresh the backend cannot answer keeps the session                         | Accepted       | 2026-11-27 | #220 (no kit)                       |
 | [ADR-0055](./adr-0055-the-proxy-caps-a-request-body-at-the-backends-limit.md)                          | The proxy caps a request body at the backend's limit                          | Accepted       | 2026-12-04 | #250 (no kit)                       |
+| [ADR-0056](./adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)                       | State-changing requests must come from the app's origin                       | Accepted       | 2026-12-07 | #251 (no kit)                       |
 
 ## Where the other decisions went
 

@@ -6,6 +6,7 @@ import { clearSessionCookies } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-origin";
 
 /**
  * End the session, on the backend and on this origin.
@@ -36,8 +37,18 @@ import { logger } from "@/lib/logger";
  *
  * Sent as `/api/proxy` sends it, so the backend counts the call against this
  * user's rate-limit budget rather than this server's (ADR-0050).
+ *
+ * ## Only from the app's own pages
+ *
+ * A request from a page on another origin is refused before anything else, and
+ * the session is left as it was (ADR-0056).
  */
 export async function POST(request: Request) {
+  if (isCrossOriginUnsafeRequest(request.method, request.headers)) {
+    logger.warn("auth.logout.cross_origin");
+    return NextResponse.json(CROSS_ORIGIN_BODY, { status: 403 });
+  }
+
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
   const accessToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;

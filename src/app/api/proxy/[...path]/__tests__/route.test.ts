@@ -175,6 +175,40 @@ describe("a 401 refresh cannot rescue", () => {
     });
   });
 
+  // A request from another site never carries the Strict refresh cookie, so its failed refresh
+  // tested nothing and ends nothing (ADR-0056).
+  it.each(["cross-site", "same-site"])(
+    "keeps both cookies when Sec-Fetch-Site is %s, and still answers SESSION_EXPIRED",
+    async (site) => {
+      global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
+      const req = new NextRequest(new URL("http://localhost:3000/api/proxy/metrics"), {
+        headers: { "sec-fetch-site": site },
+      });
+      req.cookies.set(SESSION_COOKIE_NAME, "rejected");
+
+      const response = await GET(req, context("metrics"));
+
+      expect(response.status).toBe(401);
+      expect(response.headers.getSetCookie()).toEqual([]);
+      await expect(response.json()).resolves.toEqual(
+        expect.objectContaining({ code: "SESSION_EXPIRED" }),
+      );
+    },
+  );
+
+  it("still clears both cookies on the app's own request", async () => {
+    global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
+    const req = new NextRequest(new URL("http://localhost:3000/api/proxy/metrics"), {
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    req.cookies.set(SESSION_COOKIE_NAME, "rejected");
+
+    const response = await GET(req, context("metrics"));
+
+    expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(setCookies(response)[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
   it("leaves the session alone when refresh rescued it", async () => {
     mockRefresh.mockResolvedValue(refreshed("fresh", "rotated"));
     global.fetch = jest
@@ -1012,6 +1046,142 @@ describe("a request body", () => {
           maxBytes: CAP,
         }),
       ]);
+    } finally {
+      stdout.mockRestore();
+    }
+  });
+});
+
+describe("a state-changing request from another origin", () => {
+  // Refused before the session check and before any of the body is read (ADR-0056).
+  const REFUSED = { error: "Cross-origin request refused", code: "CROSS_ORIGIN" };
+  const SESSION = { [SESSION_COOKIE_NAME]: "a-session" };
+  const APP_HOST = "localhost:3000";
+  const CROSS_SITE = { "sec-fetch-site": "cross-site" };
+
+  const send = (
+    path: string,
+    headers: Record<string, string>,
+    {
+      method = "POST",
+      cookies = SESSION,
+    }: { method?: string; cookies?: Record<string, string> } = {},
+  ) => {
+    const req = new NextRequest(new URL(`http://${APP_HOST}/api/proxy/${path}`), {
+      method,
+      headers: { host: APP_HOST, "content-type": "text/plain", ...headers },
+      ...(method === "GET" ? {} : { body: "{}" }),
+    });
+    Object.entries(cookies).forEach(([name, value]) => req.cookies.set(name, value));
+    return req;
+  };
+
+  const forwarded = () => {
+    global.fetch = jest.fn().mockResolvedValue(upstream(200)) as unknown as typeof fetch;
+    return global.fetch as jest.Mock;
+  };
+
+  it.each([
+    ["Sec-Fetch-Site cross-site, with a session", "metrics", CROSS_SITE, SESSION],
+    ["Sec-Fetch-Site cross-site, to sign-in", LOGIN_PATH, CROSS_SITE, {}],
+    ["Sec-Fetch-Site same-site", "metrics", { "sec-fetch-site": "same-site" }, SESSION],
+    [
+      "a foreign Origin without Sec-Fetch-Site",
+      "metrics",
+      { origin: "https://other.test" },
+      SESSION,
+    ],
+    ["Origin null", "metrics", { origin: "null" }, SESSION],
+  ])("refuses %s with 403 and forwards nothing", async (_label, path, headers, cookies) => {
+    const fetchMock = forwarded();
+
+    const response = await POST(send(path, headers, { cookies }), context(...path.split("/")));
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual(REFUSED);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a protected path with no session with 403, not the 401 that would follow", async () => {
+    const fetchMock = forwarded();
+
+    const response = await POST(send("metrics", CROSS_SITE, { cookies: {} }), context("metrics"));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses before reading the body: 403, not the 413 a declared length over the cap gets", async () => {
+    const fetchMock = forwarded();
+
+    const response = await POST(
+      send("metrics", { ...CROSS_SITE, [CONTENT_LENGTH]: String(1024 * 1024 + 1) }),
+      context("metrics"),
+    );
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body-less cross-site POST too", async () => {
+    const fetchMock = forwarded();
+    const req = new NextRequest(new URL(`http://${APP_HOST}/api/proxy/metrics`), {
+      method: "POST",
+      headers: { host: APP_HOST, ...CROSS_SITE },
+    });
+    req.cookies.set(SESSION_COOKIE_NAME, "a-session");
+
+    const response = await POST(req, context("metrics"));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves the session cookies alone when it refuses", async () => {
+    forwarded();
+
+    const response = await POST(send("metrics", CROSS_SITE), context("metrics"));
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it.each([
+    ["Sec-Fetch-Site same-origin", { "sec-fetch-site": "same-origin" }],
+    ["an Origin whose host is the request's own", { origin: `http://${APP_HOST}` }],
+    ["neither header, as curl and test clients send", {}],
+  ])("forwards %s", async (_label, headers) => {
+    const fetchMock = forwarded();
+
+    const response = await POST(send("metrics", headers), context("metrics"));
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards a cross-site GET, which changes nothing", async () => {
+    const fetchMock = forwarded();
+
+    const response = await GET(send("metrics", CROSS_SITE, { method: "GET" }), context("metrics"));
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("is logged once, with the path and the method only", async () => {
+    const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    forwarded();
+
+    try {
+      await POST(
+        send("metrics", { ...CROSS_SITE, origin: "https://other.test" }),
+        context("metrics"),
+      );
+
+      const lines = stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+      expect(lines).toEqual([
+        expect.objectContaining({ msg: "proxy.cross_origin", path: "metrics", method: "POST" }),
+      ]);
+      expect(JSON.stringify(lines)).not.toContain("other.test");
     } finally {
       stdout.mockRestore();
     }
