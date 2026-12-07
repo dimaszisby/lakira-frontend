@@ -72,15 +72,15 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description IANA timezone (defaults to Asia/Jakarta when omitted). Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows (defaults to Asia/Jakarta when omitted). A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
-                    /** @description Absolute start ISO timestamp. Must be paired with `end` when supplied; sending only one side of the range is invalid. */
+                    /** @description Absolute start, a UTC date-time ending in `Z`: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
                     start?: string;
-                    /** @description Absolute end ISO timestamp. Must be paired with `start` (and occur after it). */
+                    /** @description Absolute end, a UTC date-time ending in `Z`, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
                     end?: string;
-                    /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Provide either this parameter or both `start` and `end`, not both; large windows may be rejected based on the bucket size. */
+                    /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Send either this parameter or `start` and `end`: a request with both is refused with 400. A range of more than `VIZ_MAX_BUCKETS` buckets of `bucket` (400 by default), whether it comes from `last`, from `start` and `end`, or from the 30d default, is refused with 400: with `bucket=1h`, a request that sends no range is 722 buckets. */
                     last?: string;
                     /** @description Maximum number of metrics to include */
                     limit?: number;
@@ -143,15 +143,15 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description IANA timezone (defaults to Asia/Jakarta when omitted). Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows (defaults to Asia/Jakarta when omitted). A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
-                    /** @description Absolute start ISO timestamp. Must be paired with `end` when supplied; sending only one side of the range is invalid. */
+                    /** @description Absolute start, a UTC date-time ending in `Z`: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
                     start?: string;
-                    /** @description Absolute end ISO timestamp. Must be paired with `start` (and occur after it). */
+                    /** @description Absolute end, a UTC date-time ending in `Z`, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
                     end?: string;
-                    /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Provide either this parameter or both `start` and `end`, not both; large windows may be rejected based on the bucket size. */
+                    /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Send either this parameter or `start` and `end`: a request with both is refused with 400. A range of more than `VIZ_MAX_BUCKETS` buckets of `bucket` (400 by default), whether it comes from `last`, from `start` and `end`, or from the 30d default, is refused with 400: with `bucket=1h`, a request that sends no range is 722 buckets. */
                     last?: string;
                 };
                 header?: {
@@ -2610,6 +2610,7 @@ export interface components {
             originalMetricId?: string | null;
         };
         /**
+         * @description With `timeFrameEnabled` true, `startDate` and `deadlineDate` are required and not null. Both dates are stored as their UTC calendar day, and `deadlineDate` must fall on a later day than `startDate` whenever both are sent; one on or before that day is refused with 400.
          * @example {
          *       "displayOptions": {
          *         "chartType": "line",
@@ -3286,7 +3287,9 @@ export interface components {
              *     }
              */
             displayOptions: {
+                /** @description Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
                 chartType?: string;
+                /** @description Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
                 color?: string;
                 priority?: number;
                 showOnDashboard?: boolean;
@@ -3330,7 +3333,7 @@ export interface components {
             originalMetricId?: string | null;
         };
         /**
-         * @description Updates must include at least one recognized field. When enabling time frames, include both startDate and deadlineDate.
+         * @description Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null.
          * @example {
          *       "deadlineDate": "2024-02-01T00:00:00Z",
          *       "goalEnabled": true,
@@ -3340,7 +3343,7 @@ export interface components {
          *       "timeFrameEnabled": true
          *     }
          */
-        UpdateMetricSettingsRequest: {
+        UpdateMetricSettingsRequest: unknown | {
             alertEnabled?: boolean;
             alertThresholds?: number | null;
             /**
@@ -3402,6 +3405,7 @@ export interface components {
             startDate?: string | null;
             timeFrameEnabled?: boolean;
         };
+        /** @description The profile only. `password` and `email` are refused with 400: they change through `POST /auth/change-password` and `POST /auth/change-email`. Any other key is ignored. */
         UpdateUserRequest: {
             /** @example false */
             isPublicProfile?: boolean;
