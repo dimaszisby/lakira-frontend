@@ -84,6 +84,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0056](./adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)                       | State-changing requests must come from the app's origin                       | Accepted       | 2026-12-07 | #251 (no kit)                       |
 | [ADR-0057](./adr-0057-the-proxy-relays-no-cors-policy.md)                                              | The proxy relays no CORS policy                                               | Accepted       | 2026-12-07 | #252 (no kit)                       |
 | [ADR-0058](./adr-0058-every-form-posts.md)                                                             | Every form posts                                                              | Accepted       | 2026-12-08 | #253 (no kit)                       |
+| [ADR-0059](./adr-0059-the-proxy-writes-its-own-forwarded-and-caching-headers.md)                       | The proxy writes its own forwarded and caching headers                        | Accepted       | 2026-12-08 | #255 (no kit)                       |
 
 ## Where the other decisions went
 

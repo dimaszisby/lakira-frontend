@@ -46,9 +46,9 @@
 | S-23 | Low | Auth calls follow redirects | frontend | Filed | #269 | — |
 | S-24 | Low | Logging gaps | frontend | Filed | #270 | — |
 | S-25 | Low | No remediation time frame below high | repo owner | Filed | #271 | — |
-| S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Filed | #255 | — |
-| S-27 | Low | Own JSON without a charset | frontend | Filed | #255 | — |
-| S-28 | Low | Forwarded host and scheme passed through | frontend | Filed | #255 | — |
+| S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Fixed | #255 | — |
+| S-27 | Low | Own JSON without a charset | frontend | Fixed | #255 | — |
+| S-28 | Low | Forwarded host and scheme passed through | frontend | Fixed | #255 | — |
 | S-29 | Info | `X-Powered-By` on pages | frontend | Filed | #254 | — |
 | S-30 | Info | `TRACE` answers a bare 500 | frontend | Filed | #254 | — |
 | S-31 | Info | No `security.txt` | frontend | Filed | #254 | — |

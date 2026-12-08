@@ -38,12 +38,15 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 2. Reads the `lakira_token` cookie. If present, sets `Authorization: Bearer <token>`; if absent,
    explicitly deletes any inbound `Authorization` header rather than forwarding it.
 3. Forwards all headers except `connection`, `content-length`, `host`, `x-request-id`,
-   `x-forwarded-for`, `x-real-ip` and `forwarded`. The backend takes an incoming request id as its
+   `x-real-ip`, `forwarded` and every `x-forwarded-*`. The backend takes an incoming request id as its
    own, so a browser may not send one; the backend mints it, and the id on the response still
    reaches the browser. The backend rate-limits by client address, so the proxy writes
    `X-Forwarded-For` itself: the rightmost entry of the one it received, which the reverse proxy
    in front of the app wrote, and only when that entry is a bare IP address
    ([ADR-0049](../explanation/decisions/adr-0049-the-proxy-forwards-the-client-address-the-reverse-proxy-reported.md)).
+   It writes `X-Forwarded-Proto` from the protocol of `resolveAppOrigin()`, which the backend's
+   HTTPS check reads, and sends no `X-Forwarded-Host`
+   ([ADR-0059](../explanation/decisions/adr-0059-the-proxy-writes-its-own-forwarded-and-caching-headers.md)).
 4. Reads a request body into memory, so the retry in step 6 can send it again, and forwards its
    bytes unchanged. It reads at most 1 MiB, the backend's own `REQUEST_BODY_LIMIT`: past that, or
    past a declared `Content-Length` over it, it answers `413` with the backend's envelope and
