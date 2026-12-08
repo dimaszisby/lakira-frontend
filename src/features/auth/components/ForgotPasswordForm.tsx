@@ -68,7 +68,7 @@ const ForgotPasswordForm = () => {
       </CardHeader>
 
       <CardContent>
-        <form noValidate onSubmit={handleFormSubmit} className="flex flex-col gap-6">
+        <form method="post" noValidate onSubmit={handleFormSubmit} className="flex flex-col gap-6">
           {serverErrorMsg ? <ErrorMessage message={serverErrorMsg} className="mb-2" /> : null}
 
           <FormField invalid={!!errors.email} error={errors.email?.message}>

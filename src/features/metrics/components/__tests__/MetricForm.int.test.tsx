@@ -107,6 +107,14 @@ async function waitForCategoryTypeaheadIdle() {
 }
 
 describe("MetricForm integration", () => {
+  it("declares the post method in its markup", async () => {
+    server.use(mockCategoryTypeahead());
+    renderWithProviders(<MetricForm initialMetric={null} onClose={jest.fn()} />);
+    await waitForCategoryTypeaheadIdle();
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   afterEach(async () => {
     await settleAsyncUpdates();
   });

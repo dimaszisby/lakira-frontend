@@ -83,6 +83,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0055](./adr-0055-the-proxy-caps-a-request-body-at-the-backends-limit.md)                          | The proxy caps a request body at the backend's limit                          | Accepted       | 2026-12-04 | #250 (no kit)                       |
 | [ADR-0056](./adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)                       | State-changing requests must come from the app's origin                       | Accepted       | 2026-12-07 | #251 (no kit)                       |
 | [ADR-0057](./adr-0057-the-proxy-relays-no-cors-policy.md)                                              | The proxy relays no CORS policy                                               | Accepted       | 2026-12-07 | #252 (no kit)                       |
+| [ADR-0058](./adr-0058-every-form-posts.md)                                                             | Every form posts                                                              | Accepted       | 2026-12-08 | #253 (no kit)                       |
 
 ## Where the other decisions went
 

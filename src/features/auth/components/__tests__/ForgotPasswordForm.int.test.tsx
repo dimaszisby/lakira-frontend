@@ -21,6 +21,12 @@ const typeEmailAndSend = async (user: ReturnType<typeof userEvent.setup>, email 
 };
 
 describe("ForgotPasswordForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(<ForgotPasswordForm />);
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   it("titles the page with its one h1", () => {
     renderWithProviders(<ForgotPasswordForm />);
 

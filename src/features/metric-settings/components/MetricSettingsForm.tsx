@@ -512,6 +512,7 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
   return (
     <Modal open onClose={handleCloseClick} title={formTitle}>
       <form
+        method="post"
         noValidate
         className={cn("mx-auto flex max-h-[80vh] w-full max-w-xl flex-col transition-transform")}
         onSubmit={handleFormSubmit}

@@ -181,6 +181,7 @@ export const MetricForm = ({ onClose, initialMetric, titleAs }: Props) => {
   return (
     <Modal title={formTitle} titleAs={titleAs} open onClose={handleCloseClick}>
       <form
+        method="post"
         noValidate
         className="mx-auto p-4 lg:p-6"
         onSubmit={handleFormSubmit}

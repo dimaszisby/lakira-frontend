@@ -33,6 +33,12 @@ const fill = async (
 };
 
 describe("ResetPasswordForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(<ResetPasswordForm token={TOKEN} />);
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   it("titles the page with its one h1, with or without a token", () => {
     const { unmount } = renderWithProviders(<ResetPasswordForm token={TOKEN} />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

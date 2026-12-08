@@ -33,6 +33,12 @@ async function settleAsyncUpdates() {
 }
 
 describe("MetricLogForm integration", () => {
+  it("declares the post method in its markup", () => {
+    renderWithProviders(<MetricLogForm metricId={metricId} onClose={jest.fn()} />);
+    // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
+    expect(document.querySelector("form")).toHaveAttribute("method", "post");
+  });
+
   afterEach(async () => {
     await settleAsyncUpdates();
   });
