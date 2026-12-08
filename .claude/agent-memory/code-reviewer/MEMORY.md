@@ -26,3 +26,4 @@
 - [Cross-origin unsafe requests review](project_cross-origin-unsafe-requests_review.md) — approve w/ warnings; mutate each normalization step vs tests, doc sentences on old behaviour
 - [Proxy CORS headers review](project_proxy-cors-headers_review.md) — approve w/ suggestions; sibling header families, early-return paths, "now/no longer" wording under embargo
 - [Forms-post-before-hydration review](project_forms-post-before-hydration_review.md) — approve w/ warnings; grep wider than lint globs, embargo prose states precondition, POST through 307s
+- [Proxy response/forwarded headers review](project_proxy-response-forwarded-headers_review.md) — approve w/ warnings; config-derived header needs throw probe + test varying the config

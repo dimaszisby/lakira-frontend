@@ -178,3 +178,29 @@ describe("POST /api/auth/logout from another origin", () => {
     expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
   });
 });
+
+describe("the content type POST /api/auth/logout declares", () => {
+  const JSON_UTF8 = "application/json; charset=utf-8";
+
+  it("names the charset on its answer", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200 }) as unknown as typeof fetch;
+    withCookies({ [SESSION_COOKIE_NAME]: "access", [REFRESH_COOKIE_NAME]: "refresh" });
+
+    const response = await POST(logoutRequest());
+
+    expect(response.headers.get("content-type")).toBe(JSON_UTF8);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("names the charset on its refusal of another site", async () => {
+    global.fetch = jest.fn() as unknown as typeof fetch;
+    withCookies({});
+
+    const response = await POST(logoutRequest({ "sec-fetch-site": "cross-site" }));
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("content-type")).toBe(JSON_UTF8);
+  });
+});

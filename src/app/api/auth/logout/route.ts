@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 
 import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
 import { clearSessionCookies } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl } from "@/lib/env";
+import { jsonResponse } from "@/lib/json-response";
 import { logger } from "@/lib/logger";
 import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-origin";
 
@@ -46,7 +46,7 @@ import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-ori
 export async function POST(request: Request) {
   if (isCrossOriginUnsafeRequest(request.method, request.headers)) {
     logger.warn("auth.logout.cross_origin");
-    return NextResponse.json(CROSS_ORIGIN_BODY, { status: 403 });
+    return jsonResponse(CROSS_ORIGIN_BODY, 403);
   }
 
   const cookieStore = await cookies();
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     logger.warn("auth.logout.upstream.unreachable", { error });
   }
 
-  const response = NextResponse.json({ ok: true });
+  const response = jsonResponse({ ok: true });
   clearSessionCookies(response.cookies);
   return response;
 }

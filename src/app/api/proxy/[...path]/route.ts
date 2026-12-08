@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE_OPTIONS,
   SESSION_MAX_AGE_SECONDS,
 } from "@/constants/app";
+import { protocolOf } from "@/lib/app-protocol";
 import { buildUpstreamUrl, isPublicApiPath, isTokenIssuingApiPath } from "@/lib/auth-paths";
 import type { RefreshResult } from "@/lib/auth-refresh";
 import {
@@ -19,7 +20,8 @@ import {
   takeIssuedToken,
 } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
-import { getApiBaseUrl } from "@/lib/env";
+import { getApiBaseUrl, resolveAppOrigin } from "@/lib/env";
+import { JSON_CONTENT_TYPE, jsonResponse, NO_STORE } from "@/lib/json-response";
 import { logger } from "@/lib/logger";
 import { filterErrorBody, MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 import { readCapped, readCappedBytes } from "@/lib/read-capped";
@@ -41,6 +43,10 @@ const REQUEST_ID_HEADER = "x-request-id";
  * So are the three that name the client. The backend rate-limits by client
  * address, and a browser could otherwise send whichever one it liked. The proxy
  * writes `X-Forwarded-For` itself, from what the reverse proxy reported (ADR-0049).
+ *
+ * Every other `X-Forwarded-*` header is dropped by prefix too (`FORWARDED_PREFIX`):
+ * the proxy states the protocol itself, from the app's configured origin, and
+ * sends no host, since the backend reads none (ADR-0059).
  */
 const FORWARDED_HEADER_BLOCKLIST = new Set([
   "connection",
@@ -51,6 +57,9 @@ const FORWARDED_HEADER_BLOCKLIST = new Set([
   "x-real-ip",
   "forwarded",
 ]);
+
+/** Every header with this prefix is the proxy's to write, never the client's. */
+const FORWARDED_PREFIX = "x-forwarded-";
 
 /**
  * The body this proxy returns for the two 401s it issues on its own behalf:
@@ -101,7 +110,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     apiBaseUrl = getApiBaseUrl();
   } catch (error) {
     console.error("[proxy] API base URL is not configured:", error);
-    return NextResponse.json({ error: "API base URL is not configured" }, { status: 500 });
+    return jsonResponse({ error: "API base URL is not configured" }, 500);
   }
 
   const params = await context.params;
@@ -118,14 +127,14 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
       path: loggedPath,
       method: request.method,
     });
-    return NextResponse.json(INVALID_PATH_BODY, { status: 400 });
+    return jsonResponse(INVALID_PATH_BODY, 400);
   }
 
   // Before the session check, so a sign-in is judged too, and before the body
   // is read (ADR-0056).
   if (isCrossOriginUnsafeRequest(request.method, request.headers)) {
     logger.warn("proxy.cross_origin", { path: loggedPath, method: request.method });
-    return NextResponse.json(CROSS_ORIGIN_BODY, { status: 403 });
+    return jsonResponse(CROSS_ORIGIN_BODY, 403);
   }
 
   request.nextUrl.searchParams.forEach((value, key) => {
@@ -141,12 +150,13 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // OpenAPI contract marks both as secured.
   if (!isPublicApiPath(rawSegments) && !token) {
     logger.warn("proxy.unauthenticated", { path: loggedPath, method: request.method });
-    return NextResponse.json(SESSION_EXPIRED_BODY, { status: 401 });
+    return jsonResponse(SESSION_EXPIRED_BODY, 401);
   }
 
   const upstreamHeaders = new Headers();
   request.headers.forEach((value, key) => {
-    if (FORWARDED_HEADER_BLOCKLIST.has(key.toLowerCase())) return;
+    const name = key.toLowerCase();
+    if (FORWARDED_HEADER_BLOCKLIST.has(name) || name.startsWith(FORWARDED_PREFIX)) return;
     upstreamHeaders.set(key, value);
   });
 
@@ -155,6 +165,11 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // shared budget again rather than a value someone chose.
   const address = clientAddress(request.headers);
   if (address) upstreamHeaders.set("X-Forwarded-For", address);
+
+  // The backend's HTTPS check reads this. It describes the browser's connection
+  // to the app, so it comes from the app's configured origin, never the client:
+  // `resolveAppOrigin()` falls back to https in production (ADR-0059).
+  upstreamHeaders.set("X-Forwarded-Proto", protocolOf(resolveAppOrigin()));
 
   if (token) {
     upstreamHeaders.set("Authorization", `Bearer ${token}`);
@@ -174,7 +189,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
       method: request.method,
       maxBytes: MAX_REQUEST_BODY_BYTES,
     });
-    return NextResponse.json(REQUEST_TOO_LARGE_BODY, { status: 413 });
+    return jsonResponse(REQUEST_TOO_LARGE_BODY, 413);
   }
 
   const send = (bearer: string | null) => {
@@ -227,7 +242,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
       method: request.method,
       error,
     });
-    const unreachable = NextResponse.json(UPSTREAM_UNREACHABLE_BODY, { status: 502 });
+    const unreachable = jsonResponse(UPSTREAM_UNREACHABLE_BODY, 502);
 
     // The refresh may have succeeded before the retry failed. The backend has
     // then already rotated the token, and dropping the new pair here would leave
@@ -275,6 +290,10 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     .filter((name) => name.startsWith("access-control-"))
     .forEach((name) => responseHeaders.delete(name));
 
+  // One user's data, or an answer about their session: nothing may store it,
+  // whatever the backend said (ADR-0059).
+  responseHeaders.set("cache-control", NO_STORE);
+
   // Four operations answer with the access token in the body. It is stored
   // here, in the same response that carries the refresh cookie, and removed
   // from what the browser receives: no client code ever holds it (ADR-0025).
@@ -292,7 +311,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
       // access token beside a refresh cookie for the new organization. Signed
       // out is the one state that is certainly consistent.
       logger.error("proxy.session.unusable_token", { path: loggedPath, status: response.status });
-      const unusable = NextResponse.json(UNUSABLE_SESSION_BODY, { status: 502 });
+      const unusable = jsonResponse(UNUSABLE_SESSION_BODY, 502);
       clearSessionCookies(unusable.cookies);
       return unusable;
     }
@@ -312,7 +331,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   if (isUnrescued && isRefreshUnavailable) {
     logger.warn("proxy.refresh_unavailable", { path: loggedPath, method: request.method });
     await response.body?.cancel().catch(() => undefined);
-    return NextResponse.json(UPSTREAM_UNREACHABLE_BODY, { status: 502 });
+    return jsonResponse(UPSTREAM_UNREACHABLE_BODY, 502);
   }
 
   const isSessionEnded = isUnrescued;
@@ -331,7 +350,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
 
     if (filtered) {
       body = filtered;
-      responseHeaders.set("content-type", "application/json");
+      responseHeaders.set("content-type", JSON_CONTENT_TYPE);
     } else {
       body = null;
       responseHeaders.delete("content-type");
@@ -387,7 +406,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     // (ADR-0056). The app's own next request can still refresh.
     if (isFromAnotherSite(request.headers)) {
       logger.info("proxy.session.kept", { path: loggedPath });
-      return NextResponse.json(SESSION_EXPIRED_BODY, { status: 401 });
+      return jsonResponse(SESSION_EXPIRED_BODY, 401);
     }
 
     logger.info("proxy.session.cleared", { path: loggedPath });
@@ -397,7 +416,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     // the backend's own wording — "Unauthorized: Invalid token" — is not a
     // sentence to put in front of a user. The `code` is what keeps the UI from
     // rendering this the same way it renders a wrong password.
-    const expired = NextResponse.json(SESSION_EXPIRED_BODY, { status: 401 });
+    const expired = jsonResponse(SESSION_EXPIRED_BODY, 401);
     clearSessionCookies(expired.cookies);
     return expired;
   }

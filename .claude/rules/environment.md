@@ -26,7 +26,7 @@ Server-only vars (no prefix) are readable in route handlers, `src/proxy.ts` (the
 |---|---|---|
 | `API_URL` | server | `api/proxy/[...path]`, `api/auth/{logout,revive,session}` — the backend base URL |
 | `NEXT_PUBLIC_API_BASE_URL` | **public** | proxy fallback; `next.config.ts` derives the CSP `connect-src` origin from it |
-| `NEXT_PUBLIC_APP_URL` | **public** | the public origin `resolveAppOrigin()` returns, first candidate; printed by `robots.ts` and `sitemap.ts`. Server-side calls to `/api/proxy` do not use it since ADR-0050 |
+| `NEXT_PUBLIC_APP_URL` | **public** | the public origin `resolveAppOrigin()` returns, first candidate; printed by `robots.ts` and `sitemap.ts`; its protocol is the proxy's `X-Forwarded-Proto` to the backend (ADR-0059), so a production image built with `http://` makes a backend that requires HTTPS refuse every call. Server-side calls to `/api/proxy` do not use it since ADR-0050 |
 | `NEXT_PUBLIC_SITE_URL` | **public** | public origin, second candidate |
 | `NEXT_PUBLIC_VERCEL_URL` | **public** | public origin, third candidate |
 | `VERCEL_URL` | server | public origin, fourth candidate (Vercel-injected) |

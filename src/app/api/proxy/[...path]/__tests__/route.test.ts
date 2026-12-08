@@ -6,17 +6,22 @@ import { NextRequest } from "next/server";
 
 import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
 import { refreshAccessToken } from "@/lib/auth-refresh";
+import { resolveAppOrigin } from "@/lib/env";
 import { MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 
 import { GET, OPTIONS, POST } from "../route";
 
-jest.mock("@/lib/env", () => ({ getApiBaseUrl: () => "http://backend.test/api/v1" }));
+jest.mock("@/lib/env", () => ({
+  getApiBaseUrl: () => "http://backend.test/api/v1",
+  resolveAppOrigin: jest.fn(() => "https://app.test"),
+}));
 jest.mock("@/lib/auth-refresh", () => ({
   ...jest.requireActual("@/lib/auth-refresh"),
   refreshAccessToken: jest.fn(),
 }));
 
 const mockRefresh = refreshAccessToken as jest.MockedFunction<typeof refreshAccessToken>;
+const mockAppOrigin = resolveAppOrigin as jest.MockedFunction<typeof resolveAppOrigin>;
 
 const LOGIN_PATH = "auth/login";
 const SWITCH_PATH = "auth/switch-org";
@@ -24,6 +29,11 @@ const SWITCH_SEGMENTS = ["auth", "switch-org"];
 const FETCH_FAILED = "fetch failed";
 const REQUEST_ID_HEADER = "x-request-id";
 const CONTENT_LENGTH = "content-length";
+const JSON_UTF8 = "application/json; charset=utf-8";
+const PROFILE_PATH = "auth/profile";
+const CONTENT_TYPE = "content-type";
+const CACHE_CONTROL = "cache-control";
+const FORWARDED_PROTO = "x-forwarded-proto";
 
 const context = (...segments: string[]) => ({ params: Promise.resolve({ path: segments }) });
 
@@ -468,7 +478,7 @@ describe("an upstream error body", () => {
     const response = await GET(request("metrics", SESSION), context("metrics"));
 
     expect(response.status).toBe(400);
-    expect(response.headers.get("content-type")).toBe("application/json");
+    expect(response.headers.get(CONTENT_TYPE)).toBe(JSON_UTF8);
     await expect(response.json()).resolves.toEqual({
       status: "fail",
       message: "Validation failed",
@@ -506,7 +516,7 @@ describe("an upstream error body", () => {
     });
 
     expect(response?.status).toBe(502);
-    expect(response?.headers.get("content-type")).toBeNull();
+    expect(response?.headers.get(CONTENT_TYPE)).toBeNull();
     await expect(response?.text()).resolves.toBe("");
     expect(lines).toContainEqual(
       expect.objectContaining({
@@ -1215,7 +1225,7 @@ describe("the headers a response carries to the browser", () => {
       ...CORS_HEADERS,
     });
 
-    const response = await GET(request("auth/profile", SESSION), context("auth", "profile"));
+    const response = await GET(request(PROFILE_PATH, SESSION), context("auth", "profile"));
 
     expect(response.status).toBe(200);
     expect(corsHeaderNames(response)).toEqual([]);
@@ -1249,14 +1259,136 @@ describe("the headers a response carries to the browser", () => {
   it("still carries the headers that are not CORS headers", async () => {
     relaying(200, JSON.stringify({ status: "success", data: USER }), {
       "content-type": "application/json",
-      "cache-control": "no-store",
+      "content-language": "id",
       [REQUEST_ID_HEADER]: "req-1",
       ...CORS_HEADERS,
     });
 
-    const response = await GET(request("auth/profile", SESSION), context("auth", "profile"));
+    const response = await GET(request(PROFILE_PATH, SESSION), context("auth", "profile"));
 
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-language")).toBe("id");
     expect(response.headers.get(REQUEST_ID_HEADER)).toBe("req-1");
+  });
+});
+
+describe("the caching and the content type a response declares", () => {
+  const SESSION = { [SESSION_COOKIE_NAME]: "valid" };
+  const NO_STORE = "private, no-store";
+
+  const relaying = (status: number, body: string, headers: Record<string, string>) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response(body, { status, headers })) as unknown as typeof fetch;
+  };
+
+  it("marks a relayed signed-in response private and unstorable, whatever the backend said", async () => {
+    relaying(200, JSON.stringify({ status: "success", data: USER }), {
+      "content-type": JSON_UTF8,
+      "cache-control": "public, max-age=60",
+    });
+
+    const response = await GET(request(PROFILE_PATH, SESSION), context("auth", "profile"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
+  });
+
+  it("marks a relayed response to a public path unstorable too", async () => {
+    relaying(200, JSON.stringify({ status: "success" }), { "content-type": JSON_UTF8 });
+
+    const response = await POST(
+      request("auth/forgot-password", {}, "POST"),
+      context("auth", "forgot-password"),
+    );
+
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
+  });
+
+  it("names the charset on a filtered error body", async () => {
+    relaying(404, JSON.stringify({ status: "fail", message: "Not found" }), {
+      "content-type": "application/json",
+    });
+
+    const response = await GET(request("metrics/missing", SESSION), context("metrics", "missing"));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get(CONTENT_TYPE)).toBe(JSON_UTF8);
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
+  });
+
+  it.each([
+    ["an invalid path", () => GET(request("x"), context(".."))],
+    ["a protected path with no session", () => GET(request("metrics"), context("metrics"))],
+    [
+      "a backend it cannot reach",
+      () => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError(FETCH_FAILED)) as typeof fetch;
+        return GET(request("metrics", SESSION), context("metrics"));
+      },
+    ],
+    [
+      "a state-changing request from another site",
+      () => {
+        const req = request(LOGIN_PATH, {}, "POST");
+        req.headers.set("sec-fetch-site", "same-site");
+        return POST(req, context("auth", "login"));
+      },
+    ],
+  ])("names the charset and forbids storing on its own answer to %s", async (_, send) => {
+    global.fetch = jest.fn() as unknown as typeof fetch;
+
+    const response = await send();
+
+    expect(response.headers.get(CONTENT_TYPE)).toBe(JSON_UTF8);
+    expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
+  });
+});
+
+describe("the forwarded headers a request carries to the backend", () => {
+  const sent = async (headers: Record<string, string>) => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(200));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const req = request("metrics", { [SESSION_COOKIE_NAME]: "valid" });
+    Object.entries(headers).forEach(([name, value]) => req.headers.set(name, value));
+
+    await GET(req, context("metrics"));
+
+    return (fetchMock.mock.calls[0][1] as RequestInit).headers as Headers;
+  };
+
+  it("passes none of the client's own, and states the protocol from the app's origin", async () => {
+    const headers = await sent({
+      "x-forwarded-host": "other.test",
+      [FORWARDED_PROTO]: "http",
+      "x-forwarded-port": "1",
+      "x-forwarded-prefix": "/elsewhere",
+    });
+
+    expect(headers.has("x-forwarded-host")).toBe(false);
+    expect(headers.has("x-forwarded-port")).toBe(false);
+    expect(headers.has("x-forwarded-prefix")).toBe(false);
+    expect(headers.get(FORWARDED_PROTO)).toBe("https");
+  });
+
+  it("states the protocol when the client sent none", async () => {
+    const headers = await sent({});
+
+    expect(headers.get(FORWARDED_PROTO)).toBe("https");
+  });
+
+  it("states http when the app's configured origin is http, whatever the client sent", async () => {
+    mockAppOrigin.mockReturnValueOnce("http://localhost:3000");
+
+    const headers = await sent({ [FORWARDED_PROTO]: "https" });
+
+    expect(headers.get(FORWARDED_PROTO)).toBe("http");
+  });
+
+  it("states https, rather than failing the request, when the configured origin does not parse", async () => {
+    mockAppOrigin.mockReturnValueOnce("https://exa mple.com");
+
+    const headers = await sent({ [FORWARDED_PROTO]: "http" });
+
+    expect(headers.get(FORWARDED_PROTO)).toBe("https");
   });
 });
