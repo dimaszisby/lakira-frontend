@@ -8,6 +8,9 @@
 The image is built from [`Dockerfile`](../../Dockerfile) and proved by `npm run docker:smoke`
 ([`scripts/image-smoke.sh`](../../scripts/image-smoke.sh)), which CI's `image` job runs on every
 pull request ([ADR-0048](../explanation/decisions/adr-0048-the-production-image-is-built-per-environment.md)).
+The same job scans the image with Trivy, failing on a high or critical advisory that has a fix, and
+saves a CycloneDX SBOM of it as the `image-sbom` artifact
+([ADR-0061](../explanation/decisions/adr-0061-ci-scans-the-production-image-and-publishes-its-sbom.md)).
 No registry holds it yet; publishing and deploying it is
 [#194](https://github.com/dimaszisby/lakira-frontend/issues/194).
 
