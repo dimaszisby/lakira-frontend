@@ -13,16 +13,17 @@ No registry holds it yet; publishing and deploying it is
 
 ## At a glance
 
-| Property     | Value                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Base         | `node:24-alpine`, the major `.nvmrc` pins (ADR-0018)                                                                             |
-| Process      | `node server.js`, Next.js standalone output, under `dumb-init` as PID 1                                                          |
-| User         | `node` (uid 1000), never root                                                                                                    |
-| Listens on   | `0.0.0.0:3000` (`HOSTNAME`, `PORT`)                                                                                              |
-| Health check | built in: `GET /` must answer 2xx; every 30 s, 3 retries                                                                         |
-| Stops on     | `SIGTERM`, within Docker's default 10 s                                                                                          |
-| Writes to    | nothing that must persist; no volume is needed. Next may write `.next/cache`, so a read-only root filesystem needs a tmpfs there |
-| Memory       | about 65 MB idle and 115 MB after a burst of 56 requests, measured locally on 2026-11-08; building it needs far more, see below  |
+| Property     | Value                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base         | `node:24-alpine`, the major `.nvmrc` pins (ADR-0018), with Alpine's fixes taken at build time (`apk upgrade`)                                                                                                     |
+| Contents     | no Node package manager: npm, npx, corepack and yarn are removed (ADR-0060)                                                                                                                                       |
+| Process      | `node server.js`, Next.js standalone output, under `dumb-init` as PID 1                                                                                                                                           |
+| User         | `node` (uid 1000), never root. Root owns the app's files and no one else can write them; the server owns `.next/cache` only (ADR-0060)                                                                            |
+| Listens on   | `0.0.0.0:3000` (`HOSTNAME`, `PORT`)                                                                                                                                                                               |
+| Health check | built in: `GET /` must answer 2xx; every 30 s, 3 retries                                                                                                                                                          |
+| Stops on     | `SIGTERM`, within Docker's default 10 s                                                                                                                                                                           |
+| Writes to    | `.next/cache` only, where `/_next/image` keeps what it resizes; nothing must persist and no volume is needed. A read-only root filesystem works with tmpfs at `/tmp` and at `/app/.next/cache`, owned by uid 1000 |
+| Memory       | about 65 MB idle and 115 MB after a burst of 56 requests, measured locally on 2026-11-08; building it needs far more, see below                                                                                   |
 
 ## One image per environment
 

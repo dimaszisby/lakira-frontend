@@ -31,7 +31,10 @@ ENV CYPRESS_INSTALL_BINARY=0 \
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN NEXT_OUTPUT=standalone npm run build
+# What ships is made unwritable by group and others here, in a stage that does not ship, so the
+# runtime's copies keep the modes without a second layer of every file (ADR-0060).
+RUN NEXT_OUTPUT=standalone npm run build \
+  && chmod -R go-w .next/standalone .next/static public
 
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
 FROM node:24-alpine AS runtime
@@ -39,14 +42,24 @@ ENV NODE_ENV=production \
   NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000
-# Node as PID 1 ignores SIGTERM unless it installs a handler; dumb-init forwards it.
-RUN apk add --no-cache dumb-init
+# Alpine's fixes are taken at build time rather than whenever the base tag is next rebuilt. Node as
+# PID 1 ignores SIGTERM unless it installs a handler; dumb-init forwards it. `node server.js` runs
+# no Node package manager, so the base image's npm, npx, corepack and yarn are removed (ADR-0060).
+RUN apk upgrade --no-cache \
+  && apk add --no-cache dumb-init \
+  && rm -rf /usr/local/lib/node_modules /opt/yarn-v* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 
-# The standalone server, plus the two folders it serves but does not copy itself.
-COPY --from=build --chown=node:node /app/.next/standalone ./
-COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY --from=build --chown=node:node /app/public ./public
+# The standalone server, plus the two folders it serves but does not copy itself. Root owns them
+# and no one else can write them, so the server cannot rewrite what it serves (ADR-0060). The one path
+# it writes is .next/cache, where /_next/image keeps what it resizes; without it, each such
+# request logs an unhandled rejection.
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+RUN install -d -o node -g node .next/cache
 
 USER node
 EXPOSE 3000
