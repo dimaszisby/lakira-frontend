@@ -29,8 +29,8 @@
 | S-06 | Low | The runtime user owns the app's files | frontend | Fixed | #256 | — |
 | S-07 | Low | Base image by tag, not digest | repo owner | Filed | #257 | — |
 | S-08 | Low | No image scan, SBOM or provenance | frontend | Filed | #258 (scan and SBOM, ADR-0061), #194 (provenance) | — |
-| S-09 | Low | No workflow-level token permissions in `test.yml` | frontend | Filed | #259 | — |
-| S-10 | Low | Checkouts keep their credentials | frontend | Filed | #259 | — |
+| S-09 | Low | No workflow-level token permissions in `test.yml` | frontend | Fixed | #259 | — |
+| S-10 | Low | Checkouts keep their credentials | frontend | Fixed | #259 | — |
 | S-11 | Low | Dependabot security updates off; no npm entry | repo owner | Filed | #260 | — |
 | S-12 | Low | Secret scanning, validity checks and push protection off | repo owner | Filed | #260 | — |
 | S-13 | Low | Code scanning not configured | repo owner | Filed | #260 | — |
