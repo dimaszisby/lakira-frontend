@@ -36,7 +36,7 @@
 | S-13 | Low | Code scanning not configured | repo owner | Filed | #260 | — |
 | S-14 | Low | Cookie names without prefixes | frontend | Fixed | #261 | — |
 | S-15 | Low | Passwords may be 6 characters | backend | Filed | #263 | — |
-| S-16 | Low | No change-password form | frontend | Filed | #262 | — |
+| S-16 | Low | No change-password form | frontend | Fixed | #262 | — |
 | S-17 | Low | No inactivity timeout | backend | Filed | #263 | — |
 | S-18 | Low | No session list | backend | Filed | #263 | — |
 | S-19 | Low | Sign-out leaves query data in memory | frontend | Filed | #264 | — |

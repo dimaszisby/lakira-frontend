@@ -1,5 +1,7 @@
 import api from "@/services/api/api";
 import { withApiErrorHandling } from "@/services/api/withApiErrorHandling";
+import type { components } from "@/types/api/generated/lakira-backend";
+import type { ChangePasswordInput } from "@/types/api/zod-user.schema";
 import type ApiResponse from "@/types/generics/ApiResponse";
 import { unwrap } from "@/types/generics/ApiResponse";
 import type { RequestOpts } from "@/types/generics/RequestOpts";
@@ -70,4 +72,31 @@ export const resetPassword = (input: ResetPasswordInput, opts?: RequestOpts) =>
   withApiErrorHandling(
     () => api.post<ApiResponse<Acknowledgement>>("/auth/reset-password", input, opts).then(unwrap),
     "resetPassword",
+  );
+
+type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];
+
+/**
+ * The form's values are the contract's request, field for field: a field the
+ * backend adds, drops or renames fails typecheck here rather than at runtime.
+ */
+type SameShape<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const formMatchesContract: SameShape<ChangePasswordInput, ChangePasswordRequest> = true;
+void formMatchesContract;
+
+/**
+ * Change the signed-in user's password.
+ *
+ * On success the backend ends every other session and sends this one a new
+ * refresh cookie, which the proxy re-issues on this origin like any other.
+ */
+export const changePassword = (input: ChangePasswordInput, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<
+          ApiResponse<Acknowledgement>
+        >("/auth/change-password", input satisfies ChangePasswordRequest, opts)
+        .then(unwrap),
+    "changePassword",
   );

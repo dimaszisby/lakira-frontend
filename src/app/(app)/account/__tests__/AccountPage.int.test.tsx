@@ -78,6 +78,17 @@ describe("AccountPage integration", () => {
     expect(screen.getByRole("heading", { name: /account/i, level: 1 })).toBeInTheDocument();
   });
 
+  // S-16 (#262): the form itself is tested in ChangePasswordForm.int.test.tsx.
+  it("offers a change-password form alongside the profile", async () => {
+    server.use(mockProfile(200, profile));
+
+    const { container } = renderWithProviders(<AccountPage />);
+
+    expect(await screen.findByRole("heading", { name: "Password" })).toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Change password" })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("offers the theme switcher alongside the profile", async () => {
     server.use(mockProfile(200, profile));
 

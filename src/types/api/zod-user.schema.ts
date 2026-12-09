@@ -66,3 +66,20 @@ export const resetPasswordSchema = z
     message: ZodMessages.user.passwordMismatch,
   });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/**
+ * Changing the password while signed in (#262). The current password is only
+ * required, not measured: its rules are the ones it was set under, and the
+ * backend is what checks it.
+ */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { message: ZodMessages.user.currentPasswordRequired }),
+    password: zPassword,
+    passwordConfirmation: zPasswordConfirmation,
+  })
+  .refine((values) => values.password === values.passwordConfirmation, {
+    path: ["passwordConfirmation"],
+    message: ZodMessages.user.passwordMismatch,
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

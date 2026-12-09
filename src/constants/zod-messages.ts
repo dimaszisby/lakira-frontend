@@ -13,6 +13,7 @@ export const ZodMessages = {
     passwordMin: "Password must be at least 6 characters",
     passwordConfirmMin: "Password confirmation must be at least 6 characters",
     passwordMismatch: "Passwords do not match",
+    currentPasswordRequired: "Enter your current password",
   },
   metric: {
     nameRequired: "Metric name is required",
