@@ -4,7 +4,11 @@
 
 import { NextRequest } from "next/server";
 
-import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
+import {
+  BACKEND_REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+} from "@/constants/app";
 import { refreshAccessToken } from "@/lib/auth-refresh";
 import { resolveAppOrigin } from "@/lib/env";
 import { MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
@@ -106,7 +110,7 @@ describe("the refresh cookie the backend issues on login", () => {
       .fn()
       .mockResolvedValue(
         upstreamJson(200, { status: "success", data: { token: usableToken(), user: USER } }, [
-          `${REFRESH_COOKIE_NAME}=from-backend; Path=/api/v1/auth/refresh; HttpOnly; SameSite=Strict`,
+          `${BACKEND_REFRESH_COOKIE_NAME}=from-backend; Path=/api/v1/auth/refresh; HttpOnly; SameSite=Strict`,
         ]),
       ) as unknown as typeof fetch;
 
@@ -125,7 +129,7 @@ describe("the refresh cookie the backend issues on login", () => {
       .fn()
       .mockResolvedValue(
         upstreamJson(200, { status: "success", data: { token: usableToken(), user: USER } }, [
-          `${REFRESH_COOKIE_NAME}=x; Path=/api/v1/auth/refresh`,
+          `${BACKEND_REFRESH_COOKIE_NAME}=x; Path=/api/v1/auth/refresh`,
         ]),
       ) as unknown as typeof fetch;
 
@@ -803,7 +807,7 @@ describe("a response that issues an access token", () => {
       .mockResolvedValueOnce(upstream(401))
       .mockResolvedValueOnce(
         upstreamJson(200, { status: "success", data: { token: issuedNewOrg } }, [
-          `${REFRESH_COOKIE_NAME}=issued-new-org; Path=/api/v1/auth/refresh; HttpOnly`,
+          `${BACKEND_REFRESH_COOKIE_NAME}=issued-new-org; Path=/api/v1/auth/refresh; HttpOnly`,
         ]),
       ) as unknown as typeof fetch;
 
@@ -861,7 +865,7 @@ describe("a response that issues an access token", () => {
       .fn()
       .mockResolvedValue(
         upstreamJson(200, { status: "success", data }, [
-          `${REFRESH_COOKIE_NAME}=new-org; Path=/api/v1/auth/refresh; HttpOnly`,
+          `${BACKEND_REFRESH_COOKIE_NAME}=new-org; Path=/api/v1/auth/refresh; HttpOnly`,
         ]),
       ) as unknown as typeof fetch;
 

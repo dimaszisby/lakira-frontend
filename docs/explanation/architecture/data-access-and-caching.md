@@ -19,7 +19,7 @@ sequenceDiagram
     H->>A: getTagById(id, { signal })
     A->>X: api.get("/tags/:id")
     X->>P: GET /api/proxy/tags/:id
-    P->>P: read lakira_token cookie
+    P->>P: read __Host-lakira_token cookie
     P->>B: GET /tags/:id + Authorization
     B-->>P: 200 { data }
     P-->>X: 200 { data }

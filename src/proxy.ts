@@ -23,7 +23,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { SESSION_COOKIE_NAME } from "@/constants/app";
+import { LEGACY_SESSION_COOKIES, SESSION_COOKIE_NAME } from "@/constants/app";
 import { isProtectedAppPath } from "@/lib/auth-paths";
 import {
   buildContentSecurityPolicy,
@@ -64,7 +64,30 @@ const passWithPolicy = (request: NextRequest): NextResponse => {
   return response;
 };
 
+/**
+ * Expire the session cookies' pre-ADR-0062 names on a request that still
+ * carries the old session cookie. Nothing reads them any more, so the user signs
+ * in once more; this only stops them lingering for their 30 days.
+ *
+ * The old refresh cookie is scoped to `/api` and never reaches a page request,
+ * so it is cleared on the old session cookie's evidence, by name and path: a
+ * clear has to repeat the path the cookie was set on, or the browser keeps it.
+ *
+ * Remove with {@link LEGACY_SESSION_COOKIES}.
+ */
+const clearLegacySessionCookies = (request: NextRequest, response: NextResponse): NextResponse => {
+  if (!request.cookies.has(LEGACY_SESSION_COOKIES[0].name)) return response;
+  for (const { name, path } of LEGACY_SESSION_COOKIES) {
+    response.cookies.set(name, "", { httpOnly: true, secure: true, path, maxAge: 0 });
+  }
+  return response;
+};
+
 export function proxy(request: NextRequest) {
+  return clearLegacySessionCookies(request, gate(request));
+}
+
+function gate(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
 
   if (!isProtectedAppPath(pathname)) {

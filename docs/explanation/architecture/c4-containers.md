@@ -29,7 +29,7 @@ graph TB
     mw --> page
     page --> rsc
     proxy --> be
-    auth -->|"sets lakira_token"| be
+    auth -->|"sets __Host-lakira_token"| be
 
     style proxy fill:#a8c28b,stroke:#7c9b63,color:#1a1a1a
     style tq fill:#e897a3,stroke:#c76576,color:#1a1a1a

@@ -62,7 +62,7 @@ See [`sync-the-openapi-spec.md`](./sync-the-openapi-spec.md).
 | Symptom                                              | Cause                                                                                                                              |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Every fetch blocked, CSP violation in console        | `NEXT_PUBLIC_API_BASE_URL` does not match the origin actually being called.                                                        |
-| `401` on every authenticated call                    | No `lakira_token` cookie. Log in again — the cookie is scoped per origin and does not carry over from staging.                     |
+| `401` on every authenticated call                    | No `__Host-lakira_token` cookie. Log in again — the cookie is scoped per origin and does not carry over from staging.              |
 | Server components render empty, no error             | An SSR fetch did not forward the cookie. Use `getServerAuthHeaders()` from `src/services/api/serverHeaders.ts`.                    |
 | `ECONNREFUSED`                                       | Backend is not running, or is on a different port.                                                                                 |
 | `403` from the API with no matching backend log line | macOS AirPlay Receiver is answering on port 5000. Use `PORT=8001`.                                                                 |

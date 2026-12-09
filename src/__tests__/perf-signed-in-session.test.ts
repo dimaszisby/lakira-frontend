@@ -16,7 +16,7 @@ import {
 } from "../../scripts/perf/signed-in-session";
 
 const SIGNED_IN = ["/dashboard", "/metrics"];
-const SESSION = "lakira_token=session-value";
+const SESSION = "__Host-lakira_token=session-value";
 const CONFIG = { lighthouse: { routes: ["/", "/login"], signedInRoutes: SIGNED_IN } };
 
 describe("routesToMeasure", () => {
@@ -60,21 +60,21 @@ describe("assertLocalUrl", () => {
 describe("sessionCookieFrom", () => {
   it("returns the session cookie's name and value without its attributes", () => {
     const setCookies = [
-      "lakira_refresh=refresh-value; Path=/api; HttpOnly; Secure; SameSite=Strict",
+      "__Secure-lakira_refresh=refresh-value; Path=/api; HttpOnly; Secure; SameSite=Strict",
       `${SESSION}; Path=/; HttpOnly; Secure; SameSite=Lax`,
     ];
     expect(sessionCookieFrom(setCookies)).toBe(SESSION);
   });
 
   it("throws when sign-in set no session cookie", () => {
-    expect(() => sessionCookieFrom(["lakira_refresh=refresh-value; Path=/api"])).toThrow(
-      /no lakira_token cookie/,
+    expect(() => sessionCookieFrom(["__Secure-lakira_refresh=refresh-value; Path=/api"])).toThrow(
+      /no __Host-lakira_token cookie/,
     );
   });
 
   it("throws when the session cookie is set empty, as a sign-out does", () => {
-    expect(() => sessionCookieFrom(["lakira_token=; Path=/; Max-Age=0"])).toThrow(
-      /no lakira_token cookie/,
+    expect(() => sessionCookieFrom(["__Host-lakira_token=; Path=/; Max-Age=0"])).toThrow(
+      /no __Host-lakira_token cookie/,
     );
   });
 });

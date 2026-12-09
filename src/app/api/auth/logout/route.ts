@@ -1,6 +1,10 @@
 import { cookies } from "next/headers";
 
-import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
+import {
+  BACKEND_REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+} from "@/constants/app";
 import { clearSessionCookies } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl } from "@/lib/env";
@@ -16,7 +20,7 @@ import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-ori
  * It used to call `POST /api/proxy/auth/logout`, which revoked the refresh
  * family upstream and then changed nothing locally: the proxy strips the
  * backend's `Set-Cookie`, and this route — the only code that deletes
- * `lakira_token` — was never reached. The app reported "Logged out
+ * the session cookie — was never reached. The app reported "Logged out
  * successfully" and pushed to `/login`, which saw the surviving cookie and
  * redirected back to the dashboard. The session outlived every attempt to end
  * it.
@@ -55,7 +59,7 @@ export async function POST(request: Request) {
 
   try {
     const headers = new Headers();
-    if (refreshToken) headers.set("cookie", `${REFRESH_COOKIE_NAME}=${refreshToken}`);
+    if (refreshToken) headers.set("cookie", `${BACKEND_REFRESH_COOKIE_NAME}=${refreshToken}`);
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
     const address = clientAddress(request.headers);
     if (address) headers.set("X-Forwarded-For", address);

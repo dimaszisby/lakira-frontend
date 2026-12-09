@@ -99,7 +99,7 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
 ### Next 16 gotchas, all from logged incidents
 
 - `params` and `searchParams` are **Promises**. Always `await` them; never destructure synchronously.
-- Server-side fetches for protected routes go through `/api/proxy/[...path]` and must forward the `lakira_token` cookie via `getServerAuthHeaders()`. An SSR prefetch without it silently 401s.
+- Server-side fetches for protected routes go through `/api/proxy/[...path]` and must forward the session cookie (`__Host-lakira_token`) via `getServerAuthHeaders()`. An SSR prefetch without it silently 401s.
 - Closing an edit modal with `router.back()` restores the cached RSC tree. Pair it with `router.refresh()` or the parent route shows stale data.
 - Client-only hooks (`useRouter`, `useState`, …) cannot live in a file that is still a server component. Split out a client child.
 - **A file loaded by convention runs only if its name and directory match the version's

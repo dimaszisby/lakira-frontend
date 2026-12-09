@@ -107,8 +107,8 @@ Files under `docs/internal/audits/security/**` are structured records. Condensin
 
 Worth knowing before auditing, so you test the right things:
 
-- The session token is an httpOnly cookie (`lakira_token`), never readable from JavaScript, and the
-  refresh token another (`lakira_refresh`, `Path=/api`).
+- The session token is an httpOnly cookie (`__Host-lakira_token`), never readable from JavaScript, and the
+  refresh token another (`__Secure-lakira_refresh`, `Path=/api`).
 - All backend traffic goes through `/api/proxy/[...path]`, which attaches the `Authorization`
   header server-side.
 - Proxy auth is **deny-by-default** (`PUBLIC_API_PATHS` in `src/lib/auth-paths.ts`). Check that
