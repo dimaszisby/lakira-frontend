@@ -25,8 +25,8 @@
 | S-02 | Medium | Cross-site request forgery | frontend | Fixed | #251 | private draft |
 | S-03 | Medium | CORS at the API proxy | frontend | Fixed | #252 | private draft |
 | S-04 | Medium | Sensitive data in URLs | frontend | Fixed | #253 | private draft |
-| S-05 | Low | Vulnerable packages in the runtime image | frontend | Filed | #256 | — |
-| S-06 | Low | The runtime user owns the app's files | frontend | Filed | #256 | — |
+| S-05 | Low | Vulnerable packages in the runtime image | frontend | Fixed | #256 | — |
+| S-06 | Low | The runtime user owns the app's files | frontend | Fixed | #256 | — |
 | S-07 | Low | Base image by tag, not digest | repo owner | Filed | #257 | — |
 | S-08 | Low | No image scan, SBOM or provenance | frontend | Filed | #258 | — |
 | S-09 | Low | No workflow-level token permissions in `test.yml` | frontend | Filed | #259 | — |

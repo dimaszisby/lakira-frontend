@@ -72,9 +72,9 @@ npx jest --config jest.integration.config.ts path/to/file.int.test.tsx
 
 ## Production image
 
-| Command                | What it does                                                                                                                                                                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run docker:smoke` | Build the production image from `Dockerfile` and smoke it: non-root, no devDependencies, Node matching `.nvmrc`, pages with a nonce, static assets, health check, clean stop. `SMOKE_IMAGE=<tag>` tests an existing image. What CI's `image` job runs. Needs Docker Engine 25+ with more than 2 GB of memory. |
+| Command                | What it does                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run docker:smoke` | Build the production image from `Dockerfile` and smoke it: non-root, no devDependencies, Node matching `.nvmrc`, pages with a nonce, static assets, health check, clean stop, no Node package manager, files the server cannot write (ADR-0060). `SMOKE_IMAGE=<tag>` tests an existing image. What CI's `image` job runs. Needs Docker Engine 25+ with more than 2 GB of memory. |
 
 ## API contract
 

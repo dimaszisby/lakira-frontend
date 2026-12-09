@@ -15,6 +15,8 @@
 #   6. The static assets a page links are served.
 #   7. Docker reports the image's own health check as healthy.
 #   8. It stops cleanly on SIGTERM.
+#   9. It carries no Node package manager: npm, npx, corepack and yarn are removed (ADR-0060).
+#  10. The user the server runs as cannot write the server's files, only .next/cache (ADR-0060).
 #
 # It needs only Docker and curl. No backend runs: the pages it requests render without one. The
 # app is published on a random localhost port, and everything is removed on exit, pass or fail.
@@ -68,7 +70,8 @@ in_image() {
 # ---------------------------------------------------------------------------
 if [[ -z "$IMAGE" ]]; then
   # Left in place afterwards on purpose: the next build reuses its layers. --pull, so a cached
-  # node:24-alpine never holds back a Node security release.
+  # node:24-alpine never holds back a Node security release. It does not refresh the cached
+  # `apk upgrade` layer, which is rebuilt only when the base changes; CI builds with no cache.
   IMAGE="lakira-frontend-image-smoke:local"
   echo "[image-smoke] building ${IMAGE} from ./Dockerfile"
   docker build --pull "${BUILD_ARGS[@]}" -t "$IMAGE" . || fail "1. image builds"
@@ -174,5 +177,44 @@ exit_code="$(docker inspect -f '{{.State.ExitCode}}' "$APP")"
 [[ "$exit_code" == "0" || "$exit_code" == "143" ]] ||
   fail "8. stops on SIGTERM" "exit code ${exit_code}; 137 means it was killed after the timeout"
 pass "8. stops on SIGTERM (exit ${exit_code})"
+
+# ---------------------------------------------------------------------------
+# 9. No Node package manager
+# ---------------------------------------------------------------------------
+# node server.js runs none of them, and the base image's npm carried the image's only vulnerable
+# Node packages (ADR-0060). apk stays, and needs root, which the server is not. node itself is the
+# positive control: if docker run fails, every tool would otherwise read as absent.
+in_image "command -v node" >/dev/null || fail "9. carries no Node package manager" "node is not on the PATH"
+for tool in npm npx corepack yarn yarnpkg; do
+  if in_image "command -v ${tool}" >/dev/null; then
+    fail "9. carries no Node package manager" "${tool} is on the PATH"
+  fi
+done
+if in_image "test -e /usr/local/lib/node_modules"; then
+  fail "9. carries no Node package manager" "/usr/local/lib/node_modules is in the image"
+fi
+pass "9. carries no Node package manager"
+
+# ---------------------------------------------------------------------------
+# 10. The server's files are not its own
+# ---------------------------------------------------------------------------
+# Run as the image's own user, which is the server's. Root owns everything under /app and nothing
+# there is group- or world-writable, so a compromised process cannot rewrite what the server
+# serves, whatever group it runs in (ADR-0060). The one exception is .next/cache, where
+# /_next/image writes; it must stay writable, or each such request logs an unhandled rejection.
+writable="$(in_image 'find /app -path /app/.next/cache -prune -o \( ! -user root -o -perm -g+w -o -perm -o+w \) -print')"
+[[ -z "$writable" ]] || fail "10. root owns the server's files" "not root's, or writable by others:
+$(head -n 10 <<<"$writable")"
+# A touch must fail for want of permission: one that fails because the path is gone proves nothing.
+for target in /app/server.js /app/.next/probe /app/public/probe; do
+  if out="$(in_image "touch ${target}" 2>&1)"; then
+    fail "10. the server cannot write its own files" "uid ${uid} wrote ${target}"
+  fi
+  grep -q "Permission denied" <<<"$out" ||
+    fail "10. the server cannot write its own files" "touch ${target} failed for another reason: ${out}"
+done
+in_image "touch /app/.next/cache/probe" ||
+  fail "10. the server can write its image cache" "uid ${uid} cannot write /app/.next/cache"
+pass "10. the server cannot write its own files, only .next/cache"
 
 echo "[image-smoke] all checks passed for ${IMAGE}"
