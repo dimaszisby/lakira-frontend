@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import SignOutControl from "@/components/layout/SignOutControl";
 import { APP_NAME } from "@/constants/app";
+import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import EmailVerificationNotice from "@/features/auth/components/EmailVerificationNotice";
 import { useAuthProfileQuery } from "@/features/auth/hooks/profile.query";
 import { handleApiError } from "@/services/api/handleApiError";
@@ -128,6 +129,8 @@ const AccountPage = () => {
           <ThemeSwitcher />
         </CardContent>
       </Card>
+
+      <ChangePasswordForm />
 
       {/* Below `lg` this is the only way to sign out; the bottom bar's Account tab leads here
           (kit `mobile-sign-out`, D-01). On desktop the sidebar has the same control. */}

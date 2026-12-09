@@ -124,6 +124,34 @@ describe("the refresh cookie the backend issues on login", () => {
     expect(cookie).toContain("HttpOnly");
   });
 
+  /**
+   * A password change ends every other session and continues this one on a new
+   * refresh cookie sent with the 200 (#262). The old one is already revoked, so
+   * a dropped cookie would sign the user out when the access token expires,
+   * which no stack spec can see inside its 15 minutes.
+   */
+  it("is re-issued from a password change, which issues no access token", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        upstreamJson(200, { status: "success", data: { message: "Password changed" } }, [
+          `${BACKEND_REFRESH_COOKIE_NAME}=after-change; Path=/api/v1/auth/refresh; HttpOnly; SameSite=Strict`,
+        ]),
+      ) as unknown as typeof fetch;
+
+    const response = await POST(
+      request("auth/change-password", { [SESSION_COOKIE_NAME]: usableToken() }, "POST"),
+      context("auth", "change-password"),
+    );
+
+    expect(response.status).toBe(200);
+    const cookie = setCookies(response)[REFRESH_COOKIE_NAME];
+    expect(cookie).toContain(`${REFRESH_COOKIE_NAME}=after-change`);
+    expect(cookie).toContain("Path=/api");
+    // The access token stays as it was: this response carries none to replace it with.
+    expect(setCookies(response)[SESSION_COOKIE_NAME]).toBeUndefined();
+  });
+
   it("does not leak the backend's own Set-Cookie header through", async () => {
     global.fetch = jest
       .fn()

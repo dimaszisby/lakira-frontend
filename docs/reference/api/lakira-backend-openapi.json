@@ -433,15 +433,19 @@
         },
         "properties": {
           "color": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
           "icon": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
           "name": {
+            "maxLength": 64,
             "minLength": 1,
+            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           }
         },
@@ -2168,15 +2172,19 @@
         },
         "properties": {
           "color": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
           "icon": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
           "name": {
+            "maxLength": 64,
             "minLength": 1,
+            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           }
         },

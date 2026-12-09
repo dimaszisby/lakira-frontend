@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 
+import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import ForgotPasswordForm from "@/features/auth/components/ForgotPasswordForm";
 import LoginForm from "@/features/auth/components/LoginForm";
 import RegisterForm from "@/features/auth/components/RegisterForm";
@@ -52,6 +53,20 @@ describe("auth forms declare their fields' purpose", () => {
   it("marks both reset-password fields as a new password", () => {
     renderWithProviders(<ResetPasswordForm token="plain-reset-token" />);
 
+    expect(screen.getByLabelText("New password")).toHaveAttribute(AUTOCOMPLETE, NEW_PASSWORD);
+    expect(screen.getByLabelText("Confirm new password")).toHaveAttribute(
+      AUTOCOMPLETE,
+      NEW_PASSWORD,
+    );
+  });
+
+  it("marks the change-password fields as the current password and two new ones", () => {
+    renderWithProviders(<ChangePasswordForm />);
+
+    expect(screen.getByLabelText("Current password")).toHaveAttribute(
+      AUTOCOMPLETE,
+      "current-password",
+    );
     expect(screen.getByLabelText("New password")).toHaveAttribute(AUTOCOMPLETE, NEW_PASSWORD);
     expect(screen.getByLabelText("Confirm new password")).toHaveAttribute(
       AUTOCOMPLETE,

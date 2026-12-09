@@ -1,3 +1,4 @@
+export { useChangePasswordMutation } from "./change-password.mutation";
 export { useForgotPasswordMutation } from "./forgot-password.mutation";
 export { useLoginUserMutation } from "./login.mutation";
 export { useLogoutUserMutation } from "./logout.mutation";
