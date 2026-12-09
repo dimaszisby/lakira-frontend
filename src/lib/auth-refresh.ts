@@ -1,4 +1,5 @@
 import {
+  BACKEND_REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
   REFRESH_MAX_AGE_SECONDS,
@@ -79,7 +80,7 @@ const performRefresh = async (
   refreshToken: string,
   address: string | null,
 ): Promise<RefreshOutcome> => {
-  const headers = new Headers({ cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}` });
+  const headers = new Headers({ cookie: `${BACKEND_REFRESH_COOKIE_NAME}=${refreshToken}` });
   // The browser's address, so the refresh counts against its user's rate-limit budget (ADR-0050).
   if (address) headers.set("X-Forwarded-For", address);
 
@@ -124,7 +125,7 @@ const performRefresh = async (
   return {
     status: "refreshed",
     token,
-    refreshToken: readSetCookie(response.headers, REFRESH_COOKIE_NAME),
+    refreshToken: readSetCookie(response.headers, BACKEND_REFRESH_COOKIE_NAME),
   };
 };
 
@@ -308,7 +309,7 @@ export const clearSessionCookies = (cookies: CookieWriter): void => {
  * is stored against this origin rather than the backend's path.
  */
 export const captureRefreshCookie = (headers: Headers): string | null =>
-  readSetCookie(headers, REFRESH_COOKIE_NAME);
+  readSetCookie(headers, BACKEND_REFRESH_COOKIE_NAME);
 
 /**
  * Take the access token out of a token-issuing response body.

@@ -21,12 +21,14 @@ The session is a **pair** of httpOnly cookies, both `secure: true`:
 
 | Cookie | SameSite | Path | Max age | Holds |
 |---|---|---|---|---|
-| `lakira_token` | `lax` | `/` | 30 days | the 15-minute access token |
-| `lakira_refresh` | `strict` | `/api` | 30 days | the refresh token, re-scoped from the backend's own path |
+| `__Host-lakira_token` | `lax` | `/` | 30 days | the 15-minute access token |
+| `__Secure-lakira_refresh` | `strict` | `/api` | 30 days | the refresh token, re-scoped from the backend's own path |
 
 The cookie's max age deliberately outlives the token inside it: expiry is decided by the `exp` claim, and the cookie has to survive long enough for the refresh flow to have something to work with.
 
-`lakira_refresh` is narrow on purpose. Only a request to `/api/*` carries it, which keeps rotation in the two places whose `Set-Cookie` actually reaches the browser — the proxy and `/api/auth/*`. Widening it to `/` would let a server component rotate the token during SSR and silently discard the new value.
+The prefixes are enforced by the browser: `__Host-` refuses a cookie that is not `Secure`, has a `Domain` or a path other than `/`, so no sibling subdomain can plant the session cookie; `__Secure-` only demands `Secure`, the most a cookie on `/api` can carry ([ADR-0062](../../docs/explanation/decisions/adr-0062-the-session-cookies-carry-host-and-secure-name-prefixes.md)). Between this server and the backend the refresh cookie keeps the backend's name, `lakira_refresh` (`BACKEND_REFRESH_COOKIE_NAME`); only the browser sees the prefixed one.
+
+`__Secure-lakira_refresh` is narrow on purpose. Only a request to `/api/*` carries it, which keeps rotation in the two places whose `Set-Cookie` actually reaches the browser — the proxy and `/api/auth/*`. Widening it to `/` would let a server component rotate the token during SSR and silently discard the new value.
 
 **Clear them together.** A surviving refresh cookie mints a new access token, so clearing one of the pair does not end a session. `clearSessionCookies` in `src/lib/auth-refresh.ts` is the only correct way to do it; a clear that omits an attribute the setter used does not match the stored cookie at all.
 

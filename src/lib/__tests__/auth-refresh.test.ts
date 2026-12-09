@@ -4,7 +4,12 @@
  * The module imports the logger, which no-ops in a browser environment.
  */
 
-import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH, SESSION_COOKIE_NAME } from "@/constants/app";
+import {
+  BACKEND_REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+  SESSION_COOKIE_NAME,
+} from "@/constants/app";
 
 import {
   applyRefreshedSession,
@@ -60,7 +65,7 @@ const FORWARDED_FOR = "x-forwarded-for";
 describe("captureRefreshCookie", () => {
   it("extracts the refresh token from a Set-Cookie list", () => {
     const headers = headersWithSetCookie([
-      `${REFRESH_COOKIE_NAME}=abc123; Path=/api/v1/auth/refresh; HttpOnly; SameSite=Strict`,
+      `${BACKEND_REFRESH_COOKIE_NAME}=abc123; Path=/api/v1/auth/refresh; HttpOnly; SameSite=Strict`,
     ]);
     expect(captureRefreshCookie(headers)).toBe("abc123");
   });
@@ -74,7 +79,9 @@ describe("captureRefreshCookie", () => {
   });
 
   it("does not match a cookie whose name merely ends with the target", () => {
-    expect(captureRefreshCookie(headersWithSetCookie([`not_${REFRESH_COOKIE_NAME}=x`]))).toBeNull();
+    expect(
+      captureRefreshCookie(headersWithSetCookie([`not_${BACKEND_REFRESH_COOKIE_NAME}=x`])),
+    ).toBeNull();
   });
 });
 
@@ -105,7 +112,7 @@ describe("refreshAccessToken", () => {
     global.fetch = jest
       .fn()
       .mockResolvedValue(
-        okResponse(token, [`${REFRESH_COOKIE_NAME}=rotated; Path=/api/v1/auth/refresh`]),
+        okResponse(token, [`${BACKEND_REFRESH_COOKIE_NAME}=rotated; Path=/api/v1/auth/refresh`]),
       ) as unknown as typeof fetch;
 
     expect(await refreshAccessToken("old")).toEqual({
@@ -121,7 +128,7 @@ describe("refreshAccessToken", () => {
     await refreshAccessToken("tok");
     const init = spy.mock.calls[0][1] as RequestInit;
     expect(init.method).toBe("POST");
-    expect(new Headers(init.headers).get("cookie")).toBe(`${REFRESH_COOKIE_NAME}=tok`);
+    expect(new Headers(init.headers).get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=tok`);
   });
 
   it("sends the browser's address, so the refresh counts against its user (ADR-0050)", async () => {
@@ -246,7 +253,10 @@ describe("refreshAccessToken coalescing", () => {
     const spy = jest.fn().mockImplementation(
       () =>
         new Promise((resolve) => {
-          setTimeout(() => resolve(okResponse(token, [`${REFRESH_COOKIE_NAME}=rotated`])), 0);
+          setTimeout(
+            () => resolve(okResponse(token, [`${BACKEND_REFRESH_COOKIE_NAME}=rotated`])),
+            0,
+          );
         }),
     );
     global.fetch = spy as unknown as typeof fetch;
@@ -294,7 +304,7 @@ describe("refreshAccessToken coalescing", () => {
     const spy = jest
       .fn()
       .mockResolvedValue(
-        okResponse(token, [`${REFRESH_COOKIE_NAME}=rotated`]),
+        okResponse(token, [`${BACKEND_REFRESH_COOKIE_NAME}=rotated`]),
       ) as unknown as typeof fetch;
     global.fetch = spy;
 

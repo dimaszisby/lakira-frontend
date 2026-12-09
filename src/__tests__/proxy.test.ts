@@ -135,3 +135,38 @@ describe("proxy (the edge session gate)", () => {
     expect(response.headers.getSetCookie()).toHaveLength(0);
   });
 });
+
+describe("proxy (the session cookies' old names, ADR-0062)", () => {
+  const withLegacy = (pathname: string, token?: string) => {
+    const req = request(pathname, token);
+    req.cookies.set("lakira_token", "old-session");
+    return req;
+  };
+
+  const expired = (response: Response) =>
+    response.headers
+      .getSetCookie()
+      .filter((cookie) => cookie.includes("Max-Age=0"))
+      .map((cookie) => cookie.split(";").map((part) => part.trim()));
+
+  it.each([
+    ["a page that passes", "/login", undefined],
+    ["a signed-in page that passes", DASHBOARD, makeToken(600)],
+    ["the revive redirect", DASHBOARD, makeToken(-60)],
+    ["the login redirect", DASHBOARD, undefined],
+  ])("expires both old cookies on %s, each on its own path", (_case, pathname, token) => {
+    const cleared = expired(proxy(withLegacy(pathname, token)));
+
+    expect(cleared).toHaveLength(2);
+    expect(cleared).toContainEqual(expect.arrayContaining(["lakira_token=", "Path=/", "Secure"]));
+    expect(cleared).toContainEqual(
+      expect.arrayContaining(["lakira_refresh=", "Path=/api", "Secure"]),
+    );
+  });
+
+  it("clears nothing when the request carries only the new cookie", () => {
+    const response = proxy(request(DASHBOARD, makeToken(600)));
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+});

@@ -87,6 +87,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0059](./adr-0059-the-proxy-writes-its-own-forwarded-and-caching-headers.md)                         | The proxy writes its own forwarded and caching headers                                         | Accepted       | 2026-12-08 | #255 (no kit)                       |
 | [ADR-0060](./adr-0060-the-runtime-image-carries-no-node-package-manager-and-cannot-rewrite-its-files.md) | The runtime image carries no Node package manager and cannot rewrite its own files             | Accepted       | 2026-12-09 | #256 (no kit)                       |
 | [ADR-0061](./adr-0061-ci-scans-the-production-image-and-publishes-its-sbom.md)                           | CI scans the production image and publishes its SBOM; provenance waits for the deploy pipeline | Accepted       | 2026-12-09 | #258 (no kit)                       |
+| [ADR-0062](./adr-0062-the-session-cookies-carry-host-and-secure-name-prefixes.md)                        | The session cookies carry `__Host-` and `__Secure-` name prefixes                              | Accepted       | 2026-12-09 | #261 (no kit)                       |
 
 ## Where the other decisions went
 

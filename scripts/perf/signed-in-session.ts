@@ -11,7 +11,7 @@
  */
 
 // The literal from src/constants/app.ts, which a Node script cannot import.
-const SESSION_COOKIE_NAME = "lakira_token";
+const SESSION_COOKIE_NAME = "__Host-lakira_token";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,7 +49,7 @@ export const assertLocalUrl = (url: string): void => {
   }
 };
 
-/** `lakira_token=<value>` from a response's `Set-Cookie` headers. */
+/** `__Host-lakira_token=<value>` from a response's `Set-Cookie` headers. */
 export const sessionCookieFrom = (setCookies: readonly string[]): string => {
   const prefix = `${SESSION_COOKIE_NAME}=`;
   const pair = setCookies

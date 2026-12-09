@@ -4,7 +4,11 @@
 
 import { cookies } from "next/headers";
 
-import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
+import {
+  BACKEND_REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+} from "@/constants/app";
 
 import { POST } from "../route";
 
@@ -68,7 +72,7 @@ describe("POST /api/auth/logout", () => {
     expect(init.method).toBe("POST");
 
     const headers = new Headers(init.headers);
-    expect(headers.get("cookie")).toBe(`${REFRESH_COOKIE_NAME}=refresh`);
+    expect(headers.get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=refresh`);
     expect(headers.get("authorization")).toBe("Bearer access");
   });
 

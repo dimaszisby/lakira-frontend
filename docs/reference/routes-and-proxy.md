@@ -12,7 +12,7 @@ component → query hook → feature api.ts → axios (src/services/api/api.ts)
 ```
 
 The proxy exists so the session token never reaches client JavaScript. It lives in an httpOnly
-cookie (`lakira_token`) that only the server can read.
+cookie (`__Host-lakira_token`) that only the server can read.
 
 ## The proxy handler
 
@@ -35,7 +35,7 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 **What it does per request:**
 
 1. Joins the catch-all segments onto the base URL and copies the query string across.
-2. Reads the `lakira_token` cookie. If present, sets `Authorization: Bearer <token>`; if absent,
+2. Reads the `__Host-lakira_token` cookie. If present, sets `Authorization: Bearer <token>`; if absent,
    explicitly deletes any inbound `Authorization` header rather than forwarding it.
 3. Forwards all headers except `connection`, `content-length`, `host`, `x-request-id`,
    `x-real-ip`, `forwarded` and every `x-forwarded-*`. The backend takes an incoming request id as its
@@ -62,8 +62,8 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    `Sec-Fetch-Site` names another site never carries the `Strict` refresh cookie, so its failed
    refresh gets the same `401` with both cookies kept
    ([ADR-0056](../explanation/decisions/adr-0056-state-changing-requests-must-come-from-the-apps-origin.md)).
-7. Strips the backend's `Set-Cookie`, but first captures `lakira_refresh` out of it and re-issues
-   it scoped to this origin's `/api`. Login runs as `POST /api/proxy/auth/login`, so this is the
+7. Strips the backend's `Set-Cookie`, but first captures the backend's `lakira_refresh` out of it and
+   re-issues it as `__Secure-lakira_refresh`, scoped to this origin's `/api` (ADR-0062). Login runs as `POST /api/proxy/auth/login`, so this is the
    only point that cookie passes through — dropping it wholesale, as the proxy used to, is what
    ended every session when its 15-minute access token expired. It also removes every
    `Access-Control-*` header: the backend's CORS policy is written for the backend's origin, and

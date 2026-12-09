@@ -107,7 +107,7 @@ One request happens, and where the token goes matters:
 2. The proxy keeps that JWT for itself: it sets the cookie on the response and removes the token
    from the body, so the page's JavaScript receives the user and nothing else.
 
-The result is an httpOnly cookie named `lakira_token`, flagged `Secure` and `SameSite=lax`. Confirm
+The result is an httpOnly cookie named `__Host-lakira_token`, flagged `Secure` and `SameSite=lax`. Confirm
 it in DevTools → Application → Cookies. **You cannot read it from JavaScript** — that is the whole
 point of the proxy, and why the cookie is set by a route handler rather than stored client-side.
 

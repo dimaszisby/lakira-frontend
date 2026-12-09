@@ -34,7 +34,7 @@
 | S-11 | Low | Dependabot security updates off; no npm entry | repo owner | Filed | #260 | — |
 | S-12 | Low | Secret scanning, validity checks and push protection off | repo owner | Filed | #260 | — |
 | S-13 | Low | Code scanning not configured | repo owner | Filed | #260 | — |
-| S-14 | Low | Cookie names without prefixes | frontend | Filed | #261 | — |
+| S-14 | Low | Cookie names without prefixes | frontend | Fixed | #261 | — |
 | S-15 | Low | Passwords may be 6 characters | backend | Filed | #263 | — |
 | S-16 | Low | No change-password form | frontend | Filed | #262 | — |
 | S-17 | Low | No inactivity timeout | backend | Filed | #263 | — |

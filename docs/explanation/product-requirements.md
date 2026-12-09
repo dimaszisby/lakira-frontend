@@ -70,7 +70,7 @@ The product is built with Next.js App Router, React 19, TypeScript, TanStack Que
 #### Requirements
 
 - User can register (`/register`) and log in (`/login`) with email/password.
-- Session is persisted via `lakira_token` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`).
+- Session is persisted via the `__Host-lakira_token` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`).
 - `returnUrl` query parameter is supported and sanitized to safe relative paths.
 - Protected routes redirect unauthenticated users to login with `returnUrl`.
 

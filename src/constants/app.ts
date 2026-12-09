@@ -22,10 +22,14 @@ export const TITLE_SEPARATOR = "·";
 /**
  * Name of the httpOnly session cookie.
  *
+ * The `__Host-` prefix makes the browser refuse the cookie unless it is
+ * `Secure`, has `Path=/` and no `Domain`, so a sibling subdomain cannot plant
+ * one under this name (ADR-0062, S-14 of the 2026-11-28 audit).
+ *
  * Renaming this signs out every existing session exactly once, because the
  * browser still holds the old cookie under the old name and nothing reads it.
  */
-export const SESSION_COOKIE_NAME = "lakira_token";
+export const SESSION_COOKIE_NAME = "__Host-lakira_token";
 
 /**
  * Attributes for the session cookie.
@@ -60,14 +64,39 @@ export const SESSION_COOKIE_OPTIONS = {
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 /**
- * Name of the httpOnly refresh cookie, issued by the backend.
+ * Name of the httpOnly refresh cookie on this origin.
  *
- * The backend scopes it to `Path=/api/v1/auth/refresh` — *its* path, not one
- * that exists on this origin. Forwarding that verbatim would store a cookie the
- * browser never sends back, so `src/lib/auth-refresh.ts` re-scopes it to
+ * The backend issues it as {@link BACKEND_REFRESH_COOKIE_NAME}, scoped to
+ * `Path=/api/v1/auth/refresh` — *its* path, not one that exists on this
+ * origin. Forwarding that verbatim would store a cookie the browser never sends
+ * back, so `src/lib/auth-refresh.ts` re-issues it under this name, scoped to
  * {@link REFRESH_COOKIE_PATH}.
+ *
+ * `__Secure-` rather than `__Host-`: `__Host-` demands `Path=/`, which would
+ * send the refresh token with every page navigation (ADR-0062).
  */
-export const REFRESH_COOKIE_NAME = "lakira_refresh";
+export const REFRESH_COOKIE_NAME = "__Secure-lakira_refresh";
+
+/**
+ * Name of the refresh cookie between this server and the backend: what the
+ * backend's `Set-Cookie` carries and what its refresh and logout endpoints read
+ * (`docs/reference/api/lakira-backend-openapi.json`). It is part of the API
+ * contract and never reaches the browser under this name.
+ */
+export const BACKEND_REFRESH_COOKIE_NAME = "lakira_refresh";
+
+/**
+ * The session cookies' names before ADR-0062, with the path each was set on.
+ * `src/proxy.ts` expires them on any page request that still carries the old
+ * session cookie.
+ *
+ * Remove this, and its use in `src/proxy.ts`, once the first deploy (#194) is
+ * more than 30 days old: by then every old cookie has expired on its own.
+ */
+export const LEGACY_SESSION_COOKIES = [
+  { name: "lakira_token", path: "/" },
+  { name: "lakira_refresh", path: "/api" },
+] as const;
 
 /**
  * Path the refresh cookie is scoped to on this origin.
