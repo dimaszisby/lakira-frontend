@@ -29,3 +29,4 @@
 - [Proxy response/forwarded headers review](project_proxy-response-forwarded-headers_review.md) — approve w/ warnings; config-derived header needs throw probe + test varying the config
 - [Runtime image hardening review](project_runtime-image-hardening_review.md) — approve w/ warnings; name-vs-contents claims, mutate probes, group bits, layer-scoped scanners
 - [Image scan and SBOM review](project_image-scan-and-sbom_review.md) — request changes; patch-file YAML fails repo Prettier width, narrowed AC needs receiving issue edited
+- [Workflow token scope review](project_workflow-token-scope_review.md) — approve w/ nit; apply patch in scratch copy, grep post-checkout git/gh use, verify N-of-N count

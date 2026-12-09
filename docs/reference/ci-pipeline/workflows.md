@@ -87,8 +87,10 @@ Details that decide whether a job fails:
   `lint` covers `cypress/`.
 - `e2e` sets `CYPRESS_BASE_URL=http://127.0.0.1:3000`. `cypress-screenshots` warns "No files were
   found" on every passing run; Cypress writes screenshots only when a test fails.
-- `secret-scan` and `image` are the jobs with an explicit `permissions` block (`contents: read`),
-  and neither installs Node on the runner; `image` builds inside Docker.
+- The workflow grants `contents: read` to every job (S-09 of the 2026-11-28 audit); `secret-scan` and `image` also say so in their
+  own `permissions` block. Neither installs Node on the runner; `image` builds inside Docker.
+- No checkout keeps its credentials (`persist-credentials: false`), here or in any other workflow,
+  so no later step can use the token through git (S-10).
 
 ## `frontend-performance` (`performance.yml`)
 
