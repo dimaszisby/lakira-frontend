@@ -82,7 +82,10 @@ const { severities, hits } = JSON.parse(
         [...FLAGGED.map(([code]) => code), ...ALLOWED],
       ]),
     ],
-    { cwd: process.cwd(), encoding: "utf8" },
+    // CI=true puts typescript-eslint in single-run mode, where the first lint of
+    // HOST_FILE parses the file on disk instead of the snippet; off, every lint
+    // parses the text it is given.
+    { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, TSESTREE_SINGLE_RUN: "false" } },
   ),
 ) as { severities: Record<string, unknown[]>; hits: string[][] };
 
