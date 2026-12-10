@@ -287,6 +287,17 @@ const config = [
       // Security plugin can be noisy for FE; keep the best ones on
       "security/detect-object-injection": "off",
 
+      /* --- No string becomes code (audit 2026-11-28, S-21; #266) ---
+       * The production CSP refuses eval when a page runs (ADR-0026); these
+       * refuse it when the code is written. The typed no-implied-eval replaces
+       * the core rule, which misses a string held in a variable.
+       * src/__tests__/eslint-eval.test.ts fails if a later block drops one.
+       */
+      "no-eval": "error",
+      "no-new-func": "error",
+      "no-implied-eval": "off",
+      "@typescript-eslint/no-implied-eval": "error",
+
       // ▼ added: enforce dependency direction
       "boundaries/element-types": [
         "error",
