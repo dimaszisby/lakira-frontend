@@ -338,6 +338,7 @@
           "email": {
             "example": "new-address@example.com",
             "format": "email",
+            "maxLength": 254,
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           }
@@ -372,7 +373,9 @@
             "type": "string"
           },
           "password": {
+            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
             "example": "BrandNewPass123!",
+            "maxLength": 72,
             "minLength": 6,
             "type": "string"
           },
@@ -407,6 +410,7 @@
           "email": {
             "example": "invitee@example.com",
             "format": "email",
+            "maxLength": 254,
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
@@ -1101,6 +1105,7 @@
           "email": {
             "example": "user@example.com",
             "format": "email",
+            "maxLength": 254,
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           }
@@ -1171,6 +1176,7 @@
           "email": {
             "example": "user@example.com",
             "format": "email",
+            "maxLength": 254,
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
@@ -2008,6 +2014,7 @@
           "email": {
             "example": "newuser@example.com",
             "format": "email",
+            "maxLength": 254,
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "type": "string"
           },
@@ -2016,7 +2023,9 @@
             "type": "boolean"
           },
           "password": {
+            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
             "example": "newpassword123",
+            "maxLength": 72,
             "minLength": 6,
             "type": "string"
           },
@@ -2044,7 +2053,9 @@
       "ResetPasswordRequest": {
         "properties": {
           "password": {
+            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
             "example": "BrandNewPass123!",
+            "maxLength": 72,
             "minLength": 6,
             "type": "string"
           },
