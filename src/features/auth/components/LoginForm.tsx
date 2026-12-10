@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "react-hot-toast";
 
 import { APP_NAME } from "@/constants/app";
 import { useLoginUserMutation } from "@/features/auth/hooks/login.mutation";
-import { authRoutes } from "@/lib/routes";
+import { authRoutes, SIGNED_OUT_PARAM } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { loginUserSchema } from "@/types/api/zod-user.schema";
 import type { LoginRequestDTO } from "@/types/dtos/user.dto";
@@ -23,6 +24,18 @@ const LoginForm = () => {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
   const redirectTarget = useMemo(() => authRoutes.afterAuth(returnUrl), [returnUrl]);
+  const isSignedOut = searchParams.get(SIGNED_OUT_PARAM) === "1";
+
+  // Sign-out lands here with a full document load (S-19), which drops the toast
+  // it used to show before navigating. The fixed id shows it once under Strict
+  // Mode's second effect run; dropping the flag keeps a reload from repeating it.
+  useEffect(() => {
+    if (!isSignedOut) return;
+    toast.success("Logged out successfully", { id: "signed-out" });
+    const url = new URL(window.location.href);
+    url.searchParams.delete(SIGNED_OUT_PARAM);
+    window.history.replaceState(window.history.state, "", url);
+  }, [isSignedOut]);
 
   const { loginUser, isPending, error } = useLoginUserMutation(
     async () => {

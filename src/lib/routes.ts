@@ -74,7 +74,16 @@ const resolveReturnUrl = (returnUrl?: string | null): string | undefined => {
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 };
 
+/**
+ * The flag `/login` reads to say a sign-out just happened. A full document load
+ * drops the toast that used to say so (S-19), so the page that loads says it.
+ * It carries no data.
+ */
+export const SIGNED_OUT_PARAM = "signedOut";
+
 export const authRoutes = {
+  /** Where sign-out lands, as a full document load (ADR-0020, S-19). */
+  signedOut: () => buildPath("/login", { [SIGNED_OUT_PARAM]: "1" }),
   login: (returnUrl?: string | null) => {
     const safeReturnUrl = resolveReturnUrl(returnUrl);
     return buildPath("/login", safeReturnUrl ? { returnUrl: safeReturnUrl } : undefined);

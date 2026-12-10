@@ -32,3 +32,4 @@
 - [Workflow token scope review](project_workflow-token-scope_review.md) — approve w/ nit; apply patch in scratch copy, grep post-checkout git/gh use, verify N-of-N count
 - [Cookie name prefixes review](project_cookie-name-prefixes_review.md) — approve w/ warnings; split constants by audience, trace all importers, cited ADR must exist
 - [Change-password form review](project_change-password-form_review.md) — approve w/ warnings; verify "tested in X" comments cover the new path, Zod twins of tightened constraints
+- [Sign-out clears memory review](project_sign-out-clears-memory_review.md) — approve w/ warnings; clear() under mounted observers refetches, bfcache invisible to e2e

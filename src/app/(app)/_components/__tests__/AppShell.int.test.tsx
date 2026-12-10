@@ -4,12 +4,16 @@ import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 
+import { hardNavigate } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 import AppShell from "../AppShell";
 
 const mockPush = jest.fn();
+
+jest.mock("@/lib/hard-navigate", () => ({ hardNavigate: jest.fn() }));
+const mockHardNavigate = jest.mocked(hardNavigate);
 
 jest.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
@@ -58,6 +62,7 @@ const confirmSignOut = async () => {
 describe("AppShell integration", () => {
   beforeEach(() => {
     mockPush.mockReset();
+    mockHardNavigate.mockReset();
   });
 
   it("renders the page inside the shell's main landmark", () => {
@@ -91,7 +96,9 @@ describe("AppShell integration", () => {
     await confirmSignOut();
 
     await waitFor(() => expect(logoutCall).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
+    // A full document load, not `router.push`: nothing cached survives it (S-19, ADR-0020).
+    await waitFor(() => expect(mockHardNavigate).toHaveBeenCalledWith("/login?signedOut=1"));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("keeps the user where they are when sign-out fails", async () => {
@@ -108,6 +115,7 @@ describe("AppShell integration", () => {
       ).toBeEnabled(),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    expect(mockHardNavigate).not.toHaveBeenCalled();
   });
 
   it("has no critical accessibility violations", async () => {

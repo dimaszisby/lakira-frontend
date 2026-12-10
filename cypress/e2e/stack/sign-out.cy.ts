@@ -14,6 +14,7 @@ const TOAST = "Logged out successfully";
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 600;
 const HEIGHT = 800;
+const VISIBLE = "be.visible";
 
 // The dialog's confirm button shares the trigger's name (D-02), so it is found inside the dialog.
 const confirmSignOut = () => {
@@ -22,7 +23,10 @@ const confirmSignOut = () => {
 
 const assertSignedOut = (theme: string) => {
   cy.location("pathname").should("eq", LOGIN);
-  cy.contains('[role="status"]', TOAST).should("be.visible");
+  cy.contains('[role="status"]', TOAST).should(VISIBLE);
+  // Sign-out loads /login as a new document (S-19, #264); the page drops the flag that brought
+  // the toast, so a reload does not repeat it.
+  cy.location("search").should("eq", "");
 
   // Contrast is the point: the toast's colours are new. The check after it shows axe ran with
   // the toast on the page, not after it had gone.
@@ -40,6 +44,25 @@ describe("Signing out", () => {
   before(() => {
     preflightStack();
     registerUser(user);
+  });
+
+  // S-19 (#264): sign-out used to navigate client-side, so the signed-in pages' data stayed in
+  // memory, and Back showed it to whoever used the browser next. It now loads a new document.
+  // Cypress runs with the back-forward cache off, so this proves Back re-requests the page; a
+  // browser restoring a frozen page from that cache is not something it can see.
+  it("leaves nothing of the account behind for Back to show", () => {
+    cy.viewport(DESKTOP_WIDTH, HEIGHT);
+    signIn(user);
+    cy.visit("/account");
+    cy.contains(user.email).should(VISIBLE);
+
+    cy.get("aside").contains("button", SIGN_OUT).click();
+    confirmSignOut();
+    cy.location("pathname").should("eq", LOGIN);
+
+    cy.go("back");
+    cy.location("pathname").should("eq", LOGIN);
+    cy.contains(user.email).should("not.exist");
   });
 
   for (const theme of THEMES) {
@@ -64,7 +87,7 @@ describe("Signing out", () => {
       cy.location("pathname").should("eq", "/account");
       cy.get("aside").should("not.be.visible");
 
-      cy.get("main").contains("button", SIGN_OUT).should("be.visible").click();
+      cy.get("main").contains("button", SIGN_OUT).should(VISIBLE).click();
       confirmSignOut();
 
       assertSignedOut(theme);
