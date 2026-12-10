@@ -1127,7 +1127,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "name" | "-name" | "metricCount" | "-metricCount";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -1381,7 +1381,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "logValue" | "-logValue" | "loggedAt" | "-loggedAt";
                     /** @description Optional search term applied to log notes/metadata */
                     q?: string;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -1700,7 +1700,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "isActive" | "-isActive";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -2010,7 +2010,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "name" | "-name" | "logCount" | "-logCount";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description Opaque cursor returned from the previous page */
+                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
