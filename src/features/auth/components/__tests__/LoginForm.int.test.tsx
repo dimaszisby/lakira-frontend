@@ -2,18 +2,20 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
+import { toast } from "react-hot-toast";
 
 import LoginForm from "@/features/auth/components/LoginForm";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const mockPush = jest.fn();
+let mockSearchParams = new URLSearchParams();
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
 }));
 
 const LOGIN_ENDPOINT = "/api/proxy/auth/login";
@@ -36,6 +38,39 @@ describe("LoginForm integration", () => {
 
   beforeEach(() => {
     mockPush.mockReset();
+    mockSearchParams = new URLSearchParams();
+    window.history.replaceState(null, "", "/login");
+  });
+
+  // Sign-out lands here with a full document load (S-19, #264), which drops the toast it used to
+  // show before navigating, so this page shows it.
+  describe("after sign-out", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("says the user signed out, once, and drops the flag from the address", () => {
+      const success = jest.spyOn(toast, "success");
+      mockSearchParams = new URLSearchParams("signedOut=1");
+      window.history.replaceState(null, "", "/login?signedOut=1&returnUrl=%2Fmetrics");
+
+      renderWithProviders(<LoginForm />, { reactStrictMode: true });
+
+      expect(success).toHaveBeenCalledWith("Logged out successfully", { id: "signed-out" });
+      // Strict Mode runs the effect twice; the fixed id is what keeps it to one toast.
+      expect(new Set(success.mock.calls.map(([, options]) => options?.id))).toEqual(
+        new Set(["signed-out"]),
+      );
+      expect(window.location.pathname).toBe("/login");
+      expect(window.location.search).toBe("?returnUrl=%2Fmetrics");
+    });
+
+    it("says nothing on an ordinary visit", () => {
+      const success = jest.spyOn(toast, "success");
+
+      renderWithProviders(<LoginForm />);
+
+      expect(success).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("");
+    });
   });
 
   it("submits valid credentials, and redirects to dashboard", async () => {

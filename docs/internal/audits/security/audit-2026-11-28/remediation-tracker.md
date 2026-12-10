@@ -39,7 +39,7 @@
 | S-16 | Low | No change-password form | frontend | Fixed | #262 | — |
 | S-17 | Low | No inactivity timeout | backend | Filed | #263 | — |
 | S-18 | Low | No session list | backend | Filed | #263 | — |
-| S-19 | Low | Sign-out leaves query data in memory | frontend | Filed | #264 | — |
+| S-19 | Low | Sign-out leaves query data in memory | frontend | Fixed | #264 | — |
 | S-20 | Low | CSP nonce of 122 bits | frontend | Filed | #265 | — |
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Filed | #266 | — |
 | S-22 | Low | `API_URL` may be plain http | repo owner | Filed | #268 | — |

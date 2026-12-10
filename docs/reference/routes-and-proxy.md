@@ -117,6 +117,8 @@ Adding a backend resource needs no change here: it is protected from the moment 
 
 matched as `/<path>/:path*`. The gate checks the token's `exp` claim, not merely that a cookie
 exists. A request with no cookie at all is redirected to `/login?returnUrl=<target>`.
+Sign-out loads `/login?signedOut=1` as a new document; the flag only makes the login page show
+"Logged out successfully", and the page drops it from the address (S-19, #264).
 
 An expired token is **not** sent to `/login`. The backend pairs a 15-minute access token with a
 30-day refresh token, so expiry is routine rather than the end of a session. The refresh cookie is
