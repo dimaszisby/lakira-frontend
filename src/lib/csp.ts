@@ -20,8 +20,19 @@ export const NONCE_HEADER = "x-nonce";
 
 export const CSP_HEADER = "Content-Security-Policy";
 
-/** A fresh, unguessable value for one response. Never reuse one. */
-export const createNonce = (): string => btoa(crypto.randomUUID());
+/** Bytes in a nonce: 128 bits, ASVS 5.0.0 11.5.1. */
+const NONCE_BYTES = 16;
+
+/**
+ * A fresh, unguessable value for one response, base64 of 16 random bytes. Never reuse one.
+ *
+ * It was `btoa(crypto.randomUUID())` until #265: a version 4 UUID carries 122 random bits, and
+ * ASVS 11.5.1 asks for 128 and names UUIDs as not qualifying (audit 2026-11-28, S-20).
+ */
+export const createNonce = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
+  return btoa(String.fromCharCode(...bytes));
+};
 
 /** The origin of a URL, or `""` when there is none to add. */
 export const originOf = (url: string | undefined | null): string => {

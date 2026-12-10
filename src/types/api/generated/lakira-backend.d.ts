@@ -2548,7 +2548,10 @@ export interface components {
         ChangePasswordRequest: {
             /** @example OldPass123! */
             currentPassword: string;
-            /** @example BrandNewPass123! */
+            /**
+             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @example BrandNewPass123!
+             */
             password: string;
             /** @example BrandNewPass123! */
             passwordConfirmation: string;
@@ -3236,7 +3239,10 @@ export interface components {
             email: string;
             /** @example true */
             isPublicProfile?: boolean;
-            /** @example newpassword123 */
+            /**
+             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @example newpassword123
+             */
             password: string;
             /** @example newpassword123 */
             passwordConfirmation: string;
@@ -3244,7 +3250,10 @@ export interface components {
             username: string;
         };
         ResetPasswordRequest: {
-            /** @example BrandNewPass123! */
+            /**
+             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @example BrandNewPass123!
+             */
             password: string;
             /** @example BrandNewPass123! */
             passwordConfirmation: string;
