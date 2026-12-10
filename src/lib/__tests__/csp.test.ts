@@ -97,7 +97,19 @@ describe("createNonce", () => {
   });
 
   it("uses only characters that are safe inside a header and an attribute", () => {
-    expect(createNonce()).toMatch(/^[A-Za-z0-9+/=_-]{16,}$/);
+    expect(createNonce()).toMatch(/^[A-Za-z0-9+/]{22}==$/);
+  });
+
+  // S-20 (#265): ASVS 11.5.1 asks for 128 random bits, and a UUID carries 122.
+  it("decodes to 16 bytes of strict base64", () => {
+    const nonce = createNonce();
+    const bytes = Buffer.from(nonce, "base64");
+    expect(bytes).toHaveLength(16);
+    expect(bytes.toString("base64")).toBe(nonce);
+  });
+
+  it("differs between two calls", () => {
+    expect(createNonce()).not.toBe(createNonce());
   });
 });
 
