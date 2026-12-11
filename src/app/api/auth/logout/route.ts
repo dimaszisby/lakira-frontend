@@ -68,6 +68,10 @@ export async function POST(request: Request) {
       method: "POST",
       headers,
       cache: "no-store",
+      // The request carries both tokens, so it goes to the backend and nowhere
+      // else. A redirect is not followed; as any other non-2xx, it is logged as
+      // rejected below and the cookies are still cleared (S-23, #269).
+      redirect: "manual",
     });
 
     if (!upstream.ok) {

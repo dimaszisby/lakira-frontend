@@ -34,6 +34,9 @@ A refresh comes to one of three outcomes:
 - **`unavailable`:** nothing is known about the session, and both cookies are kept.
   - The backend could not be reached, or did not answer within 5 seconds.
   - Or it answered 5xx or 429.
+  - Or it answered with a redirect, which neither the refresh call nor sign-out follows, since
+    both carry a token. Added 2026-12-11 (S-23, #269): the backend never took the token, so
+    nothing is known about the session.
 
 On `unavailable`:
 
