@@ -62,6 +62,9 @@ const UNAVAILABLE: RefreshOutcome = { status: "unavailable" };
 /** Statuses that say the backend could not answer now, not that the token is bad. */
 const isTransientStatus = (status: number): boolean => status === 429 || status >= 500;
 
+/** A redirect, which the refresh call answers instead of following (S-23). */
+const isRedirectStatus = (status: number): boolean => status >= 300 && status < 400;
+
 /** Pull a cookie value out of a `Set-Cookie` header list. */
 const readSetCookie = (headers: Headers, name: string): string | null => {
   const raw = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : [];
@@ -90,6 +93,9 @@ const performRefresh = async (
       method: "POST",
       headers,
       cache: "no-store",
+      // The request carries the refresh token, so it goes to the backend and
+      // nowhere else: a redirect is answered here, never followed (S-23, #269).
+      redirect: "manual",
       // A backend that accepts the connection and then hangs, as one restarting
       // behind a reverse proxy can, would otherwise hold the request for minutes.
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
@@ -101,6 +107,14 @@ const performRefresh = async (
 
   if (isTransientStatus(response.status)) {
     logger.warn("auth.refresh.unavailable", { status: response.status });
+    return UNAVAILABLE;
+  }
+
+  if (isRedirectStatus(response.status)) {
+    // The backend never took the token, so nothing is known about the session
+    // (ADR-0054). Only a misconfigured backend or reverse proxy sends this; the
+    // Location is not logged.
+    logger.error("auth.refresh.redirected", { status: response.status });
     return UNAVAILABLE;
   }
 
@@ -196,8 +210,9 @@ const forgetStale = (now: number): void => {
  *
  * Returns `rejected` when the refresh token is missing or the backend refused
  * it: the caller ends the session. Returns `unavailable` when the backend could
- * not be reached, or answered 5xx or 429: the caller keeps the session and
- * reports the outage instead (#220).
+ * not be reached, answered 5xx or 429, or answered with a redirect, which is
+ * never followed (S-23): the caller keeps the session and reports the outage
+ * instead (#220).
  *
  * An `unavailable` answer is remembered too, but only for
  * {@link UNAVAILABLE_GRACE_MS}: enough to keep a burst from hammering a

@@ -57,7 +57,7 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 5. Uses `redirect: "manual"` — upstream redirects are passed through, not followed.
 6. On a `401`, redeems the refresh cookie once and retries. If the backend refuses the refresh,
    clears both session cookies so the next navigation reaches the login form rather than looping
-   on a dead token. If it cannot answer (unreachable, 5xx or 429), answers `502` and keeps both
+   on a dead token. If it cannot answer (unreachable, 5xx, 429 or a redirect), answers `502` and keeps both
    cookies, so a backend restart does not end the session (#220). A request whose
    `Sec-Fetch-Site` names another site never carries the `Strict` refresh cookie, so its failed
    refresh gets the same `401` with both cookies kept
@@ -128,10 +128,15 @@ instead, which sits under that path and can. That route rotates the token, write
 continues to `returnUrl`; when the backend refuses the refresh token it clears both cookies and
 falls through to `/login`. A request that carried no refresh cookie goes to `/login` with both
 cookies left as they were, since nothing was tested (ADR-0056); `/login` reads an unusable access
-token as no session. When the backend cannot answer (unreachable, 5xx or 429) it keeps both
+token as no session. When the backend cannot answer (unreachable, 5xx, 429, or a redirect) it keeps both
 cookies and answers 503 with a page linking back to itself (#220): a redirect would come straight
 back through the gate. Every exit is a usable session, the login form or that page, so the redirect
 terminates.
+
+Neither the refresh call nor `/api/auth/logout`'s call to the backend follows a redirect: both
+carry a token, so a 3xx is answered where it lands, as the proxy's own calls are (S-23, #269). A
+3xx from refresh counts as the backend not answering and is logged as `auth.refresh.redirected`;
+one from sign-out is logged as rejected, and the cookies are cleared all the same.
 
 Widening the refresh cookie to `/` instead would break rotation. `getServerAuthHeaders()` forwards
 every cookie it can see, so a server component rendering through the proxy would start redeeming

@@ -10,6 +10,8 @@ import {
   REFRESH_COOKIE_PATH,
   SESSION_COOKIE_NAME,
 } from "@/constants/app";
+import { logger } from "@/lib/logger";
+import { startRedirectingBackend } from "@/src/test-utils/redirecting-backend";
 
 import {
   applyRefreshedSession,
@@ -19,6 +21,13 @@ import {
   resetRefreshCoalescing,
   takeIssuedToken,
 } from "../auth-refresh";
+
+// Only the redirect cases point this at a server; every other case mocks fetch.
+let mockApiBaseUrl = "http://backend.test/api/v1";
+jest.mock("@/lib/env", () => ({
+  ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
+  getApiBaseUrl: () => mockApiBaseUrl,
+}));
 
 const b64 = (value: object) =>
   Buffer.from(JSON.stringify(value))
@@ -156,6 +165,32 @@ describe("refreshAccessToken", () => {
   it.each([429, 500, 502, 503])("is unavailable when the backend answers %i", async (status) => {
     global.fetch = jest.fn().mockResolvedValue(errorResponse(status)) as unknown as typeof fetch;
     expect(await refreshAccessToken("tok")).toEqual(UNAVAILABLE);
+  });
+
+  // S-23 (#269): the request carries the refresh token, so a redirect is never
+  // followed. The backend never took the token, so the session is kept (ADR-0054).
+  it("does not follow a redirect, and is unavailable", async () => {
+    const backend = await startRedirectingBackend();
+    mockApiBaseUrl = backend.apiBaseUrl;
+    const logged = jest.spyOn(logger, "error");
+    try {
+      expect(await refreshAccessToken("tok")).toEqual(UNAVAILABLE);
+      expect(backend.requests).toEqual(["/api/v1/auth/refresh"]);
+      expect(backend.requests).not.toContain(backend.location);
+      // The operator's only signal, forwarded to Sentry; the Location stays out of it.
+      expect(logged).toHaveBeenCalledWith("auth.refresh.redirected", { status: 307 });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(backend.location);
+    } finally {
+      mockApiBaseUrl = "http://backend.test/api/v1";
+      await backend.close();
+    }
+  });
+
+  it("asks fetch not to follow redirects", async () => {
+    const spy = jest.fn().mockResolvedValue(okResponse(makeToken()));
+    global.fetch = spy as unknown as typeof fetch;
+    await refreshAccessToken("tok");
+    expect((spy.mock.calls[0][1] as RequestInit).redirect).toBe("manual");
   });
 
   it("is unavailable when the backend is unreachable", async () => {

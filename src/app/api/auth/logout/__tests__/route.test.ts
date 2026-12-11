@@ -9,11 +9,16 @@ import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
 } from "@/constants/app";
+import { startRedirectingBackend } from "@/src/test-utils/redirecting-backend";
 
 import { POST } from "../route";
 
+const BACKEND = "http://backend.test/api/v1";
+// Only the redirect case points this at a server; every other case mocks fetch.
+let mockApiBaseUrl = BACKEND;
+
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
-jest.mock("@/lib/env", () => ({ getApiBaseUrl: () => "http://backend.test/api/v1" }));
+jest.mock("@/lib/env", () => ({ getApiBaseUrl: () => mockApiBaseUrl }));
 
 const mockCookies = cookies as jest.MockedFunction<typeof cookies>;
 
@@ -68,7 +73,7 @@ describe("POST /api/auth/logout", () => {
 
     expect(spy).toHaveBeenCalledTimes(1);
     const [url, init] = spy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("http://backend.test/api/v1/auth/logout");
+    expect(url).toBe(`${BACKEND}/auth/logout`);
     expect(init.method).toBe("POST");
 
     const headers = new Headers(init.headers);
@@ -101,6 +106,27 @@ describe("POST /api/auth/logout", () => {
 
     expect(response.status).toBe(200);
     expect(setCookies(response)[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
+  // S-23 (#269): the request carries both tokens, so a redirect is never
+  // followed. The user asked to sign out, so the cookies are cleared anyway.
+  it("does not follow a redirect, and still clears the session", async () => {
+    const backend = await startRedirectingBackend();
+    mockApiBaseUrl = backend.apiBaseUrl;
+    withCookies({ [SESSION_COOKIE_NAME]: "access", [REFRESH_COOKIE_NAME]: "refresh" });
+    try {
+      const response = await POST(logoutRequest());
+
+      expect(backend.requests).toEqual(["/api/v1/auth/logout"]);
+      expect(backend.requests).not.toContain(backend.location);
+      expect(response.status).toBe(200);
+      const cleared = setCookies(response);
+      expect(cleared[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+      expect(cleared[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+    } finally {
+      mockApiBaseUrl = BACKEND;
+      await backend.close();
+    }
   });
 
   it("works with no cookies at all", async () => {

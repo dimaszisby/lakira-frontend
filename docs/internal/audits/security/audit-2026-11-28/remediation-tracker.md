@@ -43,7 +43,7 @@
 | S-20 | Low | CSP nonce of 122 bits | frontend | Fixed | #265 | — |
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Fixed | #266 | — |
 | S-22 | Low | `API_URL` may be plain http | repo owner | Filed | #268 | — |
-| S-23 | Low | Auth calls follow redirects | frontend | Filed | #269 | — |
+| S-23 | Low | Auth calls follow redirects | frontend | Fixed | #269 | — |
 | S-24 | Low | Logging gaps | frontend | Filed | #270 | — |
 | S-25 | Low | No remediation time frame below high | repo owner | Filed | #271 | — |
 | S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Fixed | #255 | — |
