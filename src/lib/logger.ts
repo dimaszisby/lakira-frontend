@@ -147,6 +147,33 @@ export const writeToStdout = (entry: LogEntry): void => {
   }
 };
 
+/**
+ * Fields every line of one request carries: who it was for and which request
+ * it was (kit `security-logging`, D-03 and D-04).
+ */
+export type LogContextFields = { actor?: string; requestId?: string };
+
+/**
+ * The slot `src/lib/log-context.ts` puts its `AsyncLocalStorage` in. On
+ * `globalThis` for the reason the sink is: every chunk's copy of that module
+ * must run requests in the same store this file reads. Read through a slot,
+ * not an import, so this file keeps no `node:` import and still loads in the
+ * browser and on the edge.
+ */
+export const LOG_CONTEXT_SLOT = Symbol.for("lakira.logger.context");
+
+type ContextRegistry = {
+  [LOG_CONTEXT_SLOT]?: { getStore(): LogContextFields | undefined };
+};
+
+const contextFields = (): LogContextFields => {
+  const store = (globalThis as ContextRegistry)[LOG_CONTEXT_SLOT]?.getStore();
+  const fields: LogContextFields = {};
+  if (store?.actor) fields.actor = store.actor;
+  if (store?.requestId) fields.requestId = store.requestId;
+  return fields;
+};
+
 const writeEntry = (entry: LogEntry): void => {
   const sink = registry[SINK_KEY];
   if (sink) {
@@ -164,11 +191,16 @@ export const log = (level: LogLevel, msg: string, fields: LogFields = {}): void 
 
   if (level === "debug" && process.env.NODE_ENV === "production") return;
 
+  // `actor` comes only from the request's context: a call cannot set it, so
+  // none can name someone else, including one that passes on fields a browser
+  // sent. A context `requestId` wins over a call's; `client.error` is the one
+  // call that passes its own, the id the browser reports for a failed call.
+  const { actor: _callActor, ...callFields } = fields;
   writeEntry({
     level,
     msg,
     time: new Date().toISOString(),
-    ...(redact(fields) as LogFields),
+    ...(redact({ ...callFields, ...contextFields() }) as LogFields),
   });
 };
 

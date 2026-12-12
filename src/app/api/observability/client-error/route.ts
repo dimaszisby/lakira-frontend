@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { withLogContext } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { createTelemetryIntake } from "@/lib/telemetry-intake";
 
@@ -34,7 +35,7 @@ const ClientErrorSchema = z.object({
   path: z.string().max(512).optional(),
 });
 
-export async function POST(request: Request) {
+async function handleClientError(request: Request) {
   // A refused or malformed report is not worth a log line of its own.
   const received = await intake(request);
   const parsed = received.ok ? ClientErrorSchema.safeParse(received.json) : null;
@@ -48,3 +49,10 @@ export async function POST(request: Request) {
 
   return new NextResponse(null, { status: 204 });
 }
+
+/**
+ * In a log context, with no actor: this route takes the browser's word and
+ * never shows the token to the backend, so an actor here could be anyone's
+ * (kit `security-logging`, D-05).
+ */
+export const POST = withLogContext(handleClientError, { actor: false });

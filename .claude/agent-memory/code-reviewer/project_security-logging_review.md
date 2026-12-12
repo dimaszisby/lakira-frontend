@@ -1,0 +1,10 @@
+---
+name: security-logging-review
+description: Reviewing code that derives an audit attribute (log actor, event, sign-in detection) from request data - probe it against the code that authenticates or routes the same request
+metadata:
+  type: project
+---
+
+From the review of #270 (kit `security-logging`): two critical findings of the kind below, fixed in the same PR.
+
+**How to apply:** When a change derives an audit attribute (actor, event name, "was this a sign-in") from request data, find the code that actually authenticates or routes the same request and run one differential probe through both: the same hostile input into each parser, compare outputs. For a cookie that means a duplicated name, a percent-encoded character and a quoted value, against `NextRequest.cookies` (decodes, last one wins), which is what the proxy forwards as the bearer; for a path it means case and encoding, against the sibling helpers (`isPublicApiPath` lowercases, and Express matches case-insensitively). A hand-rolled parser beside the real one is the finding, because the attacker picks the input that makes them differ, and the audit line is then missing or names someone else. Run the probe in a scratch script against `node_modules/next`; do not reason it out. For a "no call can overwrite X" claim, test the branch where the context has no X, since a merge that only adds defined fields lets the call's own field through. For a source-scan test that must fail on an unwrapped export, feed it the shapes the regex does not name (non-async arrow, `export { x as GET }`, `.bind`, a decoy in a comment) and expect a failure on each. For an inventory page that lists fields, run the listed names through the redactor's key pattern: a name containing `token` or `session` is always `[redacted]`, and the page then promises a distinction the line cannot make. When a plan says a risk is mitigated by a second record (the backend's line for the same id), check that every route covered by the change has that second record; the unauthenticated telemetry routes do not.

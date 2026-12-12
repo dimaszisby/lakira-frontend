@@ -1,6 +1,7 @@
 import type { Instrumentation } from "next";
 
 import { getMonitoringConfig } from "@/lib/env";
+import { actorForCookieHeader, currentRequestId, runWithLogContext } from "@/lib/log-context";
 import { logger, setLogSink } from "@/lib/logger";
 
 import { scrubSentryEvent, stripQuery } from "./scrub";
@@ -59,6 +60,12 @@ export const startMonitoring = async (): Promise<void> => {
   }
 };
 
+/** Node may hand a header over as a list; a `Cookie` header is joined with "; ". */
+const cookieHeaderOf = (headers: NodeJS.Dict<string | string[]>): string | undefined => {
+  const raw = headers.cookie;
+  return Array.isArray(raw) ? raw.join("; ") : raw;
+};
+
 /**
  * Server errors Next catches: Server Component renders, route handlers, server
  * actions and the proxy. Logged at `error`, which the sink forwards.
@@ -72,12 +79,21 @@ export const reportRequestError: Instrumentation.onRequestError = (error, reques
       ? String(error.digest)
       : undefined;
 
-  logger.error("server.request_error", {
-    error,
-    digest,
-    method: request.method,
-    path: stripQuery(request.path),
-    routePath: context.routePath,
-    routeType: context.routeType,
-  });
+  // A page render runs in no log context, so one is made here, with the actor
+  // read from the session cookie; no other header is logged (kit
+  // `security-logging`, D-03). A logged `actor` field would be dropped.
+  const actor = actorForCookieHeader(cookieHeaderOf(request.headers));
+  // Kept when Next reports a route handler's error inside its context.
+  const requestId = currentRequestId();
+
+  runWithLogContext({ ...(actor ? { actor } : {}), ...(requestId ? { requestId } : {}) }, () =>
+    logger.error("server.request_error", {
+      error,
+      digest,
+      method: request.method,
+      path: stripQuery(request.path),
+      routePath: context.routePath,
+      routeType: context.routeType,
+    }),
+  );
 };

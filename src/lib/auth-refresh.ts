@@ -9,6 +9,7 @@ import {
 } from "@/constants/app";
 import { getApiBaseUrl } from "@/lib/env";
 import { decodeJwtPayload, isSessionTokenUsable } from "@/lib/jwt";
+import { currentRequestId, REQUEST_ID_HEADER } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 
 /**
@@ -86,6 +87,10 @@ const performRefresh = async (
   const headers = new Headers({ cookie: `${BACKEND_REFRESH_COOKIE_NAME}=${refreshToken}` });
   // The browser's address, so the refresh counts against its user's rate-limit budget (ADR-0050).
   if (address) headers.set("X-Forwarded-For", address);
+  // The calling request's id, so the backend's refresh lines join its own (D-04).
+  // A refresh shared by concurrent callers carries the first caller's.
+  const requestId = currentRequestId();
+  if (requestId) headers.set(REQUEST_ID_HEADER, requestId);
 
   let response: Response;
   try {
@@ -132,7 +137,8 @@ const performRefresh = async (
     // A 2xx from the backend means it has rotated the token, so the one presented
     // is spent and the session cannot go on. An intermediary answering 200 with
     // its own page would end the session too: rare, and the safe direction.
-    logger.error("auth.refresh.malformed", { hasToken: typeof token });
+    // `received`: a key containing "token" is redacted, so `hasToken` never showed.
+    logger.error("auth.refresh.malformed", { received: typeof token });
     return REJECTED;
   }
 

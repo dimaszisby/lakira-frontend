@@ -10,7 +10,12 @@ import {
   SESSION_MAX_AGE_SECONDS,
 } from "@/constants/app";
 import { protocolOf } from "@/lib/app-protocol";
-import { buildUpstreamUrl, isPublicApiPath, isTokenIssuingApiPath } from "@/lib/auth-paths";
+import {
+  buildUpstreamUrl,
+  isPublicApiPath,
+  isSignInApiPath,
+  isTokenIssuingApiPath,
+} from "@/lib/auth-paths";
 import type { RefreshResult } from "@/lib/auth-refresh";
 import {
   applyRefreshedSession,
@@ -22,6 +27,13 @@ import {
 import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl, resolveAppOrigin } from "@/lib/env";
 import { JSON_CONTENT_TYPE, jsonResponse, NO_STORE } from "@/lib/json-response";
+import {
+  clearActor,
+  currentRequestId,
+  REQUEST_ID_HEADER,
+  setActor,
+  withLogContext,
+} from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { filterErrorBody, MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 import { readCapped, readCappedBytes } from "@/lib/read-capped";
@@ -31,14 +43,11 @@ import {
   isFromAnotherSite,
 } from "@/lib/request-origin";
 
-/** The header `lakira-backend` sets on every response and tags its own errors with. */
-const REQUEST_ID_HEADER = "x-request-id";
-
 /**
  * Request headers that are not passed on. The request id is one of them: the
  * backend takes an incoming id as the request's own, so a forwarded one would
- * let a browser choose what is written on the backend's log lines and on the
- * line this proxy logs for a 5xx. Left out, the backend mints it.
+ * let a browser choose what is written on the backend's log lines. The proxy
+ * sends its own instead, the one on its own lines (kit `security-logging`, D-04).
  *
  * So are the three that name the client. The backend rate-limits by client
  * address, and a browser could otherwise send whichever one it liked. The proxy
@@ -109,12 +118,16 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   try {
     apiBaseUrl = getApiBaseUrl();
   } catch (error) {
-    console.error("[proxy] API base URL is not configured:", error);
+    // Through the logger, so it is a listed event, scrubbed, and forwarded.
+    logger.error("proxy.api_base_url_missing", { error });
     return jsonResponse({ error: "API base URL is not configured" }, 500);
   }
 
   const params = await context.params;
   const rawSegments = params.path ?? [];
+  // A public path's backend operation does not check the token, so nothing
+  // would disprove an actor read from it: none, until a session is issued (D-05).
+  if (isPublicApiPath(rawSegments)) clearActor();
   const targetPath = rawSegments.join("/");
   // The caller chooses the path, and every logged string is scrubbed by pattern.
   const loggedPath = targetPath.slice(0, MAX_LOGGED_PATH_LENGTH);
@@ -165,6 +178,11 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // shared budget again rather than a value someone chose.
   const address = clientAddress(request.headers);
   if (address) upstreamHeaders.set("X-Forwarded-For", address);
+
+  // The id on this request's own log lines, so the backend's lines for it carry
+  // the same one (D-04). Minted by `withLogContext`, never taken from the client.
+  const requestId = currentRequestId();
+  if (requestId) upstreamHeaders.set(REQUEST_ID_HEADER, requestId);
 
   // The backend's HTTPS check reads this. It describes the browser's connection
   // to the app, so it comes from the app's configured origin, never the client:
@@ -252,15 +270,25 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     return unreachable;
   }
 
-  // A backend 5xx is the backend's to report, and it does, tagged with this
-  // same id. `warn` keeps the line on stdout without a second event.
+  // A backend 5xx is the backend's to report, and it does, tagged with the
+  // request id this line carries too. `warn` keeps the line on stdout without a
+  // second event.
   if (response.status >= 500) {
     logger.warn("proxy.upstream_error", {
       path: loggedPath,
       method: request.method,
       status: response.status,
-      requestId: response.headers.get(REQUEST_ID_HEADER) ?? undefined,
     });
+  }
+
+  // A refused sign-in (ASVS 16.3.1): wrong credentials, or the rate limiter.
+  // Only the status: the body holds the email and the password.
+  if (
+    request.method === "POST" &&
+    isSignInApiPath(rawSegments) &&
+    (response.status === 401 || response.status === 429)
+  ) {
+    logger.warn("proxy.sign_in.failed", { status: response.status });
   }
 
   // Read before the header is stripped. `/auth/login` issues the refresh cookie
@@ -318,6 +346,9 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
 
     body = issued.body;
     issuedToken = issued.token;
+    // From here on the request's lines name the session it issued, not the
+    // cookie it arrived with: a sign-in is the new user's (D-03).
+    setActor(issued.token);
     logger.info("proxy.session.issued", { path: loggedPath });
   }
 
@@ -424,9 +455,12 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   return proxied;
 }
 
-export const GET = proxyHandler;
-export const POST = proxyHandler;
-export const PUT = proxyHandler;
-export const PATCH = proxyHandler;
-export const DELETE = proxyHandler;
-export const OPTIONS = proxyHandler;
+/** Every method runs in one log context: the session's actor and a minted request id. */
+const handler = withLogContext(proxyHandler, { mintRequestId: true });
+
+export const GET = handler;
+export const POST = handler;
+export const PUT = handler;
+export const PATCH = handler;
+export const DELETE = handler;
+export const OPTIONS = handler;

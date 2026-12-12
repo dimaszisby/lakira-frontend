@@ -10,7 +10,9 @@ import {
   REFRESH_COOKIE_PATH,
   SESSION_COOKIE_NAME,
 } from "@/constants/app";
-import { logger } from "@/lib/logger";
+import { runWithLogContext } from "@/lib/log-context";
+import type { LogEntry } from "@/lib/logger";
+import { logger, setLogSink } from "@/lib/logger";
 import { startRedirectingBackend } from "@/src/test-utils/redirecting-backend";
 
 import {
@@ -184,6 +186,35 @@ describe("refreshAccessToken", () => {
       mockApiBaseUrl = "http://backend.test/api/v1";
       await backend.close();
     }
+  });
+
+  // D-04: the refresh is a separate call to the backend, so it carries the
+  // calling request's id, and its own lines carry that request's actor.
+  it("sends the calling request's id, and logs under that request's context", async () => {
+    const spy = jest.fn().mockResolvedValue(errorResponse(401));
+    global.fetch = spy as unknown as typeof fetch;
+    const entries: LogEntry[] = [];
+    setLogSink((entry) => entries.push(entry));
+    try {
+      await runWithLogContext({ actor: "a1", requestId: "r1" }, () => refreshAccessToken("tok"));
+    } finally {
+      setLogSink(null);
+    }
+
+    const init = spy.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get("x-request-id")).toBe("r1");
+    expect(entries).toEqual([
+      expect.objectContaining({ msg: "auth.refresh.rejected", actor: "a1", requestId: "r1" }),
+    ]);
+  });
+
+  it("sends no request id outside a request", async () => {
+    const spy = jest.fn().mockResolvedValue(errorResponse(401));
+    global.fetch = spy as unknown as typeof fetch;
+    await refreshAccessToken("tok");
+    expect(new Headers((spy.mock.calls[0][1] as RequestInit).headers).has("x-request-id")).toBe(
+      false,
+    );
   });
 
   it("asks fetch not to follow redirects", async () => {

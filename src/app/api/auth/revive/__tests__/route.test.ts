@@ -5,6 +5,7 @@
  * Node environment.
  */
 
+import { createHmac } from "crypto";
 import { NextRequest } from "next/server";
 
 import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/constants/app";
@@ -274,5 +275,40 @@ describe("GET /api/auth/revive", () => {
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toBe(path);
     });
+  });
+});
+
+describe("the log context of a revival (kit security-logging)", () => {
+  const KEY = "k".repeat(32);
+  const ORIGINAL_KEY = process.env.LOG_ACTOR_KEY;
+
+  afterEach(() => {
+    if (ORIGINAL_KEY === undefined) delete process.env.LOG_ACTOR_KEY;
+    else process.env.LOG_ACTOR_KEY = ORIGINAL_KEY;
+  });
+
+  // An expired access token still names its user, which is what an
+  // investigation of a revival needs; the key is read per call.
+  it("names the expired session's actor and a minted request id", async () => {
+    process.env.LOG_ACTOR_KEY = KEY;
+    mockRefresh.mockResolvedValue(refreshed(makeToken(900), "rotated"));
+    const req = request(DASHBOARD);
+    req.cookies.set(SESSION_COOKIE_NAME, makeToken(-60));
+    const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    let lines: object[];
+    try {
+      await GET(req);
+      lines = stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+    } finally {
+      stdout.mockRestore();
+    }
+
+    expect(lines).toEqual([
+      expect.objectContaining({
+        msg: "auth.revive.succeeded",
+        actor: createHmac("sha256", KEY).update("u1").digest("hex").slice(0, 16),
+        requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown,
+      }),
+    ]);
   });
 });

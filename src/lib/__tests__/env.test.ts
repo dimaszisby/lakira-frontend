@@ -144,6 +144,23 @@ describe("resolveSelfOrigin", () => {
   });
 });
 
+describe("getLogActorKey", () => {
+  it("is the key when it has at least 32 characters, trimmed", () => {
+    const key = "k".repeat(32);
+    expect(loadEnv({ LOG_ACTOR_KEY: ` ${key} ` }).getLogActorKey()).toBe(key);
+  });
+
+  // A short key is treated as none, so lines carry no actor instead of one
+  // computed under a key that is easy to guess.
+  it.each([
+    ["unset", undefined],
+    ["empty", ""],
+    ["31 characters", "k".repeat(31)],
+  ])("is undefined when %s", (_case, value) => {
+    expect(loadEnv({ LOG_ACTOR_KEY: value }).getLogActorKey()).toBeUndefined();
+  });
+});
+
 describe("getApiBaseUrl", () => {
   it("prefers the server-only API_URL", () => {
     const { getApiBaseUrl } = loadEnv({

@@ -39,8 +39,9 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    explicitly deletes any inbound `Authorization` header rather than forwarding it.
 3. Forwards all headers except `connection`, `content-length`, `host`, `x-request-id`,
    `x-real-ip`, `forwarded` and every `x-forwarded-*`. The backend takes an incoming request id as its
-   own, so a browser may not send one; the backend mints it, and the id on the response still
-   reaches the browser. The backend rate-limits by client address, so the proxy writes
+   own, so a browser may not send one; the proxy sends the id it minted for its own log lines
+   instead, and the backend echoes it on the response, which reaches the browser
+   ([log events](./log-events.md#the-request-id)). The backend rate-limits by client address, so the proxy writes
    `X-Forwarded-For` itself: the rightmost entry of the one it received, which the reverse proxy
    in front of the app wrote, and only when that entry is a bare IP address
    ([ADR-0049](../explanation/decisions/adr-0049-the-proxy-forwards-the-client-address-the-reverse-proxy-reported.md)).

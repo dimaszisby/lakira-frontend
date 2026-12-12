@@ -9,7 +9,9 @@ promoted link back to it. What is still open is in
 
 ## Active
 
-None. Open work is in issues.
+| Kit                                            | What                                                    | Issue |
+| ---------------------------------------------- | ------------------------------------------------------- | ----- |
+| [security-logging](security-logging/README.md) | An event inventory, a log actor and a shared request id | #270  |
 
 ## Done
 

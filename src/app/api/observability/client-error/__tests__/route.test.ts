@@ -132,4 +132,33 @@ describe("POST /api/observability/client-error", () => {
     expect(response.status).toBe(204);
     expect(lines()).toHaveLength(60);
   });
+
+  // D-05: this route never shows the token to the backend, so an actor read
+  // from it could name anyone whose id the caller knows, on a line that goes
+  // to Sentry. It carries none, whatever cookie arrives.
+  it("names no actor, even with a session cookie and a key", async () => {
+    const original = process.env.LOG_ACTOR_KEY;
+    process.env.LOG_ACTOR_KEY = "k".repeat(32);
+    const encode = (value: unknown) =>
+      Buffer.from(JSON.stringify(value)).toString("base64url").replace(/=+$/, "");
+    const token = `${encode({ alg: "none" })}.${encode({ id: "someone" })}.sig`;
+    try {
+      await POST(
+        new Request(ENDPOINT, {
+          method: "POST",
+          body: REPORT,
+          headers: {
+            "content-type": "application/json",
+            cookie: `__Host-lakira_token=${token}`,
+          },
+        }),
+      );
+    } finally {
+      if (original === undefined) delete process.env.LOG_ACTOR_KEY;
+      else process.env.LOG_ACTOR_KEY = original;
+    }
+
+    expect(lines()).toEqual([expect.objectContaining({ msg: "client.error" })]);
+    expect(lines()[0]).not.toHaveProperty("actor");
+  });
 });

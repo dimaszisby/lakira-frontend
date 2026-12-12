@@ -44,7 +44,7 @@
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Fixed | #266 | — |
 | S-22 | Low | `API_URL` may be plain http | repo owner | Filed | #268 | — |
 | S-23 | Low | Auth calls follow redirects | frontend | Fixed | #269 | — |
-| S-24 | Low | Logging gaps | frontend | Filed | #270 | — |
+| S-24 | Low | Logging gaps | frontend | Fixed | #270 (16.4.3 waits on #194) | — |
 | S-25 | Low | No remediation time frame below high | repo owner | Filed | #271 | — |
 | S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Fixed | #255 | — |
 | S-27 | Low | Own JSON without a charset | frontend | Fixed | #255 | — |

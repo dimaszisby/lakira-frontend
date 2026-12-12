@@ -39,6 +39,9 @@ describe("instrumentation", () => {
     process.env.NEXT_RUNTIME = "nodejs";
     delete process.env.SENTRY_DSN;
     delete process.env.APP_RELEASE;
+    // A configured actor key, so startup says nothing about it unless a case
+    // removes it (kit security-logging, AC-3).
+    process.env.LOG_ACTOR_KEY = "k".repeat(32);
   });
 
   afterEach(() => {
@@ -55,6 +58,17 @@ describe("instrumentation", () => {
 
       expect(init).not.toHaveBeenCalled();
       expect(stdout).not.toHaveBeenCalled();
+    });
+
+    it("warns once that log lines will carry no actor when LOG_ACTOR_KEY is unset", async () => {
+      delete process.env.LOG_ACTOR_KEY;
+      const { register } = await loadInstrumentation();
+
+      await register();
+
+      expect(stdoutLines(stdout)).toEqual([
+        expect.objectContaining({ level: "warn", msg: "logging.actor_key_missing" }),
+      ]);
     });
 
     it("does nothing outside the Node runtime, even with a DSN", async () => {
