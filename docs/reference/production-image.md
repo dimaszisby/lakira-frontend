@@ -51,13 +51,14 @@ are [#194](https://github.com/dimaszisby/lakira-frontend/issues/194).
 
 ## Runtime environment
 
-| Variable      | Required | Value                                                                                                                                                                                                                                   |
-| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `API_URL`     | No       | The backend the proxy forwards to. Unset, the proxy uses the build's `NEXT_PUBLIC_API_BASE_URL`. Today the two are kept equal (`.claude/rules/environment.md`); whether the stack points it at the internal address is decided in #194. |
-| `SENTRY_DSN`  | No       | Turns on server-side error reporting (ADR-0024). Unset, no vendor code loads.                                                                                                                                                           |
-| `APP_RELEASE` | No       | The release sent with each Sentry event, such as the commit SHA. Same name as the backend's.                                                                                                                                            |
-| `PORT`        | No       | Defaults to `3000`. Server-side prefetches call `http://127.0.0.1:$PORT`, so it must be the port the server listens on.                                                                                                                 |
-| `HOSTNAME`    | No       | Defaults to `0.0.0.0`. Do not set it to `localhost`, where the reverse proxy could not reach the server, or to an external address alone, where the server could not reach itself on `127.0.0.1`.                                       |
+| Variable        | Required | Value                                                                                                                                                                                                                                   |
+| --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_URL`       | No       | The backend the proxy forwards to. Unset, the proxy uses the build's `NEXT_PUBLIC_API_BASE_URL`. Today the two are kept equal (`.claude/rules/environment.md`); whether the stack points it at the internal address is decided in #194. |
+| `SENTRY_DSN`    | No       | Turns on server-side error reporting (ADR-0024). Unset, no vendor code loads.                                                                                                                                                           |
+| `APP_RELEASE`   | No       | The release sent with each Sentry event, such as the commit SHA. Same name as the backend's.                                                                                                                                            |
+| `LOG_ACTOR_KEY` | No       | A secret of at least 32 characters. Log lines carry an `actor` computed under it; unset, they carry none and one warning is logged at startup. See [log events](./log-events.md).                                                       |
+| `PORT`          | No       | Defaults to `3000`. Server-side prefetches call `http://127.0.0.1:$PORT`, so it must be the port the server listens on.                                                                                                                 |
+| `HOSTNAME`      | No       | Defaults to `0.0.0.0`. Do not set it to `localhost`, where the reverse proxy could not reach the server, or to an external address alone, where the server could not reach itself on `127.0.0.1`.                                       |
 
 `NODE_ENV` is `production` in the image; do not override it. No secret is baked into the image,
 and the build context excludes every `.env` file (`.dockerignore`).

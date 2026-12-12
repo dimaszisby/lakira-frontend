@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 
+import { createHmac } from "crypto";
 import { NextRequest } from "next/server";
 
 import {
@@ -15,9 +16,13 @@ import { MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
 
 import { GET, OPTIONS, POST } from "../route";
 
+/** The log actor's key; `undefined` keeps every line actor-free unless a case sets it. */
+let mockLogActorKey: string | undefined;
 jest.mock("@/lib/env", () => ({
+  ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
   getApiBaseUrl: () => "http://backend.test/api/v1",
   resolveAppOrigin: jest.fn(() => "https://app.test"),
+  getLogActorKey: () => mockLogActorKey,
 }));
 jest.mock("@/lib/auth-refresh", () => ({
   ...jest.requireActual("@/lib/auth-refresh"),
@@ -28,6 +33,7 @@ const mockRefresh = refreshAccessToken as jest.MockedFunction<typeof refreshAcce
 const mockAppOrigin = resolveAppOrigin as jest.MockedFunction<typeof resolveAppOrigin>;
 
 const LOGIN_PATH = "auth/login";
+const METRICS_URL = "http://localhost:3000/api/proxy/metrics";
 const SWITCH_PATH = "auth/switch-org";
 const SWITCH_SEGMENTS = ["auth", "switch-org"];
 const FETCH_FAILED = "fetch failed";
@@ -38,6 +44,7 @@ const PROFILE_PATH = "auth/profile";
 const CONTENT_TYPE = "content-type";
 const CACHE_CONTROL = "cache-control";
 const FORWARDED_PROTO = "x-forwarded-proto";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const context = (...segments: string[]) => ({ params: Promise.resolve({ path: segments }) });
 
@@ -223,7 +230,7 @@ describe("a 401 refresh cannot rescue", () => {
     "keeps both cookies when Sec-Fetch-Site is %s, and still answers SESSION_EXPIRED",
     async (site) => {
       global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
-      const req = new NextRequest(new URL("http://localhost:3000/api/proxy/metrics"), {
+      const req = new NextRequest(new URL(METRICS_URL), {
         headers: { "sec-fetch-site": site },
       });
       req.cookies.set(SESSION_COOKIE_NAME, "rejected");
@@ -240,7 +247,7 @@ describe("a 401 refresh cannot rescue", () => {
 
   it("still clears both cookies on the app's own request", async () => {
     global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
-    const req = new NextRequest(new URL("http://localhost:3000/api/proxy/metrics"), {
+    const req = new NextRequest(new URL(METRICS_URL), {
       headers: { "sec-fetch-site": "same-origin" },
     });
     req.cookies.set(SESSION_COOKIE_NAME, "rejected");
@@ -443,12 +450,236 @@ describe("a backend that goes away between the refresh and the retry", () => {
   });
 });
 
+describe("the log context every line carries (kit security-logging)", () => {
+  const SIGN_IN_FAILED = "proxy.sign_in.failed";
+  const KEY = "k".repeat(32);
+  const USER_A = "3f9c2a1e-7b4d-4c8a-9e21-5d6f7a8b9c0d";
+  const USER_B = "9b1d4c2e-1a2b-4c3d-8e4f-0a1b2c3d4e5f";
+  const EMAIL = "someone@example.test";
+  const PASSWORD = "correct horse battery";
+  const actorOf = (id: string) => createHmac("sha256", KEY).update(id).digest("hex").slice(0, 16);
+
+  let stdout: jest.SpyInstance;
+  const lines = () =>
+    stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
+  const sentIds = (fetchMock: jest.Mock) =>
+    fetchMock.mock.calls.map(([, init]) =>
+      new Headers((init as RequestInit).headers).get(REQUEST_ID_HEADER),
+    );
+
+  beforeEach(() => {
+    mockLogActorKey = KEY;
+    stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    mockLogActorKey = undefined;
+    stdout.mockRestore();
+  });
+
+  const signInRequest = (cookies: Record<string, string> = {}) => {
+    const req = new NextRequest(new URL(`http://localhost:3000/api/proxy/${LOGIN_PATH}`), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+    Object.entries(cookies).forEach(([name, value]) => req.cookies.set(name, value));
+    return req;
+  };
+
+  it("names the session's actor and the request id the backend was sent", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(500));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await GET(
+      request("metrics", { [SESSION_COOKIE_NAME]: usableToken({ id: USER_A, email: EMAIL }) }),
+      context("metrics"),
+    );
+
+    const [sent] = sentIds(fetchMock);
+    expect(sent).toMatch(UUID_PATTERN);
+    expect(lines()).toEqual([
+      expect.objectContaining({
+        msg: "proxy.upstream_error",
+        actor: actorOf(USER_A),
+        requestId: sent,
+      }),
+    ]);
+    expect(JSON.stringify(lines())).not.toContain(USER_A);
+    expect(JSON.stringify(lines())).not.toContain(EMAIL);
+  });
+
+  it("sends the same request id on the retry after a refresh, and logs the refresh with it", async () => {
+    mockRefresh.mockResolvedValue(refreshed(usableToken({ id: USER_A }), "rotated"));
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(upstream(401))
+      .mockResolvedValueOnce(upstream(200));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await GET(
+      request("metrics", {
+        [SESSION_COOKIE_NAME]: usableToken({ id: USER_A }),
+        [REFRESH_COOKIE_NAME]: "r",
+      }),
+      context("metrics"),
+    );
+
+    const [first, retry] = sentIds(fetchMock);
+    expect(retry).toBe(first);
+    expect(lines()).toEqual([
+      expect.objectContaining({ msg: "proxy.refreshed", actor: actorOf(USER_A), requestId: first }),
+    ]);
+  });
+
+  // A forged token naming someone else, sent before the caller's real one: the
+  // proxy forwards the last, so the actor must be the last's too.
+  it("names the user whose token it forwards when the cookie is sent twice", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(500));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const real = usableToken({ id: USER_A });
+    const req = new NextRequest(new URL(METRICS_URL), {
+      headers: {
+        cookie: `${SESSION_COOKIE_NAME}=${usableToken({ id: USER_B })}; ${SESSION_COOKIE_NAME}=${real}`,
+      },
+    });
+
+    await GET(req, context("metrics"));
+
+    const sent = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
+    expect(sent.get("authorization")).toBe(`Bearer ${real}`);
+    expect(lines()[0]).toMatchObject({ actor: actorOf(USER_A) });
+  });
+
+  it("mints a different request id for each request", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(200));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await GET(request("metrics", { [SESSION_COOKIE_NAME]: "any" }), context("metrics"));
+    await GET(request("metrics", { [SESSION_COOKIE_NAME]: "any" }), context("metrics"));
+
+    const [one, two] = sentIds(fetchMock);
+    expect(one).not.toBe(two);
+  });
+
+  // AC-4: the success half of ASVS 16.3.1 must name who signed in, not whoever
+  // held the browser's previous cookie.
+  it("names the issued session's actor on proxy.session.issued", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        upstreamJson(200, { status: "success", data: { token: usableToken({ id: USER_B }) } }),
+      ) as unknown as typeof fetch;
+
+    await POST(
+      signInRequest({ [SESSION_COOKIE_NAME]: usableToken({ id: USER_A }) }),
+      context("auth", "login"),
+    );
+
+    expect(lines()).toEqual([
+      expect.objectContaining({ msg: "proxy.session.issued", actor: actorOf(USER_B) }),
+    ]);
+  });
+
+  describe("a refused sign-in (AC-5)", () => {
+    it.each([401, 429])("is logged at warn with its status, %i", async (status) => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(
+          upstreamJson(status, { status: "fail", message: `refused for ${EMAIL}` }),
+        ) as unknown as typeof fetch;
+
+      await POST(signInRequest(), context("auth", "login"));
+
+      const logged = lines();
+      expect(logged).toEqual([
+        expect.objectContaining({ level: "warn", msg: SIGN_IN_FAILED, status }),
+      ]);
+      // No session cookie: no actor. And nothing the user typed, anywhere.
+      expect(logged[0]).not.toHaveProperty("actor");
+      expect(logged[0].requestId).toMatch(UUID_PATTERN);
+      const text = JSON.stringify(logged);
+      expect(text).not.toContain(EMAIL);
+      expect(text).not.toContain(PASSWORD);
+    });
+
+    // The backend's router ignores case, so the proxy's test must too.
+    it("is logged for the path in another case, which reaches the same handler", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(upstreamJson(401, { status: "fail" })) as unknown as typeof fetch;
+      const req = new NextRequest(new URL("http://localhost:3000/api/proxy/Auth/Login"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+      });
+
+      await POST(req, context("Auth", "Login"));
+
+      expect(lines()).toEqual([expect.objectContaining({ msg: SIGN_IN_FAILED, status: 401 })]);
+    });
+
+    // D-05: the sign-in does not check the cookie the browser still holds, so
+    // its actor would be anyone's the caller chose. None until one is issued.
+    it("names no actor from a session cookie the browser still holds", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(upstreamJson(401, { status: "fail" })) as unknown as typeof fetch;
+
+      await POST(
+        signInRequest({ [SESSION_COOKIE_NAME]: usableToken({ id: USER_A }) }),
+        context("auth", "login"),
+      );
+
+      expect(lines()).toEqual([expect.objectContaining({ msg: SIGN_IN_FAILED })]);
+      expect(lines()[0]).not.toHaveProperty("actor");
+    });
+
+    it("is not logged for a validation failure", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(upstreamJson(400, { status: "fail" })) as unknown as typeof fetch;
+
+      await POST(signInRequest(), context("auth", "login"));
+
+      expect(lines().map((line) => line.msg)).not.toContain(SIGN_IN_FAILED);
+    });
+
+    it("is not logged for another public path's 401", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(upstreamJson(401, { status: "fail" })) as unknown as typeof fetch;
+
+      await POST(request("auth/register", {}, "POST"), context("auth", "register"));
+
+      expect(lines().map((line) => line.msg)).not.toContain(SIGN_IN_FAILED);
+    });
+  });
+
+  it("carries no actor at all without a key", async () => {
+    mockLogActorKey = undefined;
+    global.fetch = jest.fn().mockResolvedValue(upstream(500)) as unknown as typeof fetch;
+
+    await GET(
+      request("metrics", { [SESSION_COOKIE_NAME]: usableToken({ id: USER_A }) }),
+      context("metrics"),
+    );
+
+    expect(lines()[0]).not.toHaveProperty("actor");
+    expect(lines()[0].requestId).toMatch(UUID_PATTERN);
+  });
+});
+
 describe("a backend 5xx", () => {
-  it("passes through, logged at warn with the backend's request id", async () => {
+  it("passes through, logged at warn with the request id the backend was sent", async () => {
     const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
-    const failed = upstream(500);
-    failed.headers.set(REQUEST_ID_HEADER, "req-123");
-    global.fetch = jest.fn().mockResolvedValue(failed) as typeof fetch;
+    // The backend echoes the id it was sent, as lakira-backend's middleware does.
+    const fetchMock = jest.fn((_url: string, init: RequestInit) => {
+      const failed = upstream(500);
+      failed.headers.set(REQUEST_ID_HEADER, new Headers(init.headers).get(REQUEST_ID_HEADER) ?? "");
+      return Promise.resolve(failed);
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
 
     try {
       const response = await GET(
@@ -456,15 +687,18 @@ describe("a backend 5xx", () => {
         context("metrics"),
       );
 
+      const sentId = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers).get(
+        REQUEST_ID_HEADER,
+      );
       expect(response.status).toBe(500);
-      expect(response.headers.get(REQUEST_ID_HEADER)).toBe("req-123");
+      expect(response.headers.get(REQUEST_ID_HEADER)).toBe(sentId);
       const lines = stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
       expect(lines).toEqual([
         expect.objectContaining({
           level: "warn",
           msg: "proxy.upstream_error",
           status: 500,
-          requestId: "req-123",
+          requestId: sentId,
         }),
       ]);
     } finally {
@@ -683,7 +917,7 @@ describe("a path that tries to leave the API base", () => {
 });
 
 describe("the headers a request carries to the backend", () => {
-  it("leaves out the ones the proxy must not forward, the request id included", async () => {
+  it("leaves out the ones the proxy must not forward, and sends its own request id", async () => {
     const fetchMock = jest.fn().mockResolvedValue(upstream(200));
     global.fetch = fetchMock as unknown as typeof fetch;
 
@@ -699,7 +933,9 @@ describe("the headers a request carries to the backend", () => {
     const sent = (fetchMock.mock.calls[0][1] as RequestInit).headers as Headers;
     // The backend takes an incoming id as the request's own, so a forwarded one
     // would let a browser choose what is written on the backend's log lines.
-    expect(sent.has(REQUEST_ID_HEADER)).toBe(false);
+    // The proxy sends the one it minted for its own lines instead (D-04).
+    expect(sent.get(REQUEST_ID_HEADER)).not.toBe("chosen-by-the-browser");
+    expect(sent.get(REQUEST_ID_HEADER)).toMatch(UUID_PATTERN);
     expect(sent.has("host")).toBe(false);
     expect(sent.has("connection")).toBe(false);
     expect(sent.has(CONTENT_LENGTH)).toBe(false);

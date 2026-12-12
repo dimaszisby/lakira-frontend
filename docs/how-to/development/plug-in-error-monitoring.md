@@ -34,7 +34,9 @@ origin.
 | Any other `logger.error(...)` on the server                    | A message named after the log event                 |
 
 `info` and `warn` entries are not forwarded. A backend 5xx is logged here at `warn`: the backend
-reports it to its own project, and the shared `requestId` links the two.
+reports it to its own project, and the shared `requestId` links the two. An event for a signed-in
+request also carries `actor`, a keyed hash of the user id, when `LOG_ACTOR_KEY` is set; see
+[log events](../../reference/log-events.md).
 
 Browser reports go through the app's own `/api/observability/client-error` endpoint. They arrive
 with a message, page, request ID and the browser's raw stack trace, not source lines. That is the

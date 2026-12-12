@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { withLogContext } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { createTelemetryIntake } from "@/lib/telemetry-intake";
 
@@ -32,7 +33,7 @@ const WebVitalSchema = z.object({
   path: z.string().max(512).optional(),
 });
 
-export async function POST(request: Request) {
+async function handleWebVital(request: Request) {
   // A refused or malformed beacon is not worth a log line of its own.
   const received = await intake(request);
   const parsed = received.ok ? WebVitalSchema.safeParse(received.json) : null;
@@ -52,3 +53,10 @@ export async function POST(request: Request) {
 
   return new NextResponse(null, { status: 204 });
 }
+
+/**
+ * In a log context, with no actor: this route takes the browser's word and
+ * never shows the token to the backend, so an actor here could be anyone's
+ * (kit `security-logging`, D-05).
+ */
+export const POST = withLogContext(handleWebVital, { actor: false });

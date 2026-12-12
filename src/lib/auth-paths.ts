@@ -52,6 +52,9 @@ export const PROXY_MATCHER = "/((?!api(?:/|$)|_next/static(?:/|$)|_next/image(?:
 export const isProtectedAppPath = (pathname: string): boolean =>
   PROTECTED_APP_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
+/** The sign-in. Its refusals are logged as failed sign-ins (`isSignInApiPath`). */
+const SIGN_IN_API_PATH = "auth/login";
+
 /**
  * Backend paths that may be proxied **without** a session token.
  *
@@ -64,7 +67,7 @@ export const isProtectedAppPath = (pathname: string): boolean =>
  * secured, so a prefix match on `auth` would wrongly expose them.
  */
 export const PUBLIC_API_PATHS = new Set([
-  "auth/login",
+  SIGN_IN_API_PATH,
   "auth/register",
   "auth/logout",
   "auth/refresh",
@@ -86,7 +89,7 @@ export const PUBLIC_API_PATHS = new Set([
  * All four are `POST`. Matched exactly, like {@link PUBLIC_API_PATHS}.
  */
 export const TOKEN_ISSUING_API_PATHS = new Set([
-  "auth/login",
+  SIGN_IN_API_PATH,
   "auth/register",
   "auth/switch-org",
   "auth/refresh",
@@ -103,6 +106,15 @@ export const isTokenIssuingApiPath = (segments: readonly string[]): boolean =>
  */
 export const isPublicApiPath = (segments: readonly string[]): boolean =>
   PUBLIC_API_PATHS.has(segments.join("/").toLowerCase());
+
+/**
+ * Is this backend path the sign-in? Case-insensitive, as the two matchers above
+ * are and as the backend's router is: `Auth/Login` reaches the same handler, so
+ * a case-sensitive test would let a caller sign in without a failure being
+ * logged (kit `security-logging`, AC-5).
+ */
+export const isSignInApiPath = (segments: readonly string[]): boolean =>
+  segments.join("/").toLowerCase() === SIGN_IN_API_PATH;
 
 /** Characters that would let one route segment span more than one path component. */
 const PATH_SEPARATOR = /[/\\]/;

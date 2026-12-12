@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
 import { isSessionTokenUsable } from "@/lib/jwt";
+import { withLogContext } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { authRoutes } from "@/lib/routes";
 
@@ -111,7 +112,7 @@ const unavailablePage = (returnUrl: string | null) => {
  * foreign form — carries no cookie and this route can do nothing with it. Only
  * a same-site navigation can reach the token at all.
  */
-export async function GET(request: NextRequest) {
+async function handleRevive(request: NextRequest) {
   const returnUrl = request.nextUrl.searchParams.get("returnUrl");
   const refreshToken = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
 
@@ -119,7 +120,9 @@ export async function GET(request: NextRequest) {
   // login form, with both cookies as they were (ADR-0056). `/login` reads an
   // unusable access token as no session, so this terminates too.
   if (!refreshToken) {
-    logger.info("auth.revive.failed", { hadRefreshToken: false });
+    // `reason`, not a field named for the cookie: the logger redacts any key that
+    // contains "token" or "cookie", so such a field was never readable.
+    logger.info("auth.revive.failed", { reason: "nothing_to_redeem" });
     return redirectTo(authRoutes.login(returnUrl));
   }
 
@@ -136,7 +139,7 @@ export async function GET(request: NextRequest) {
   // exit is a usable session, `/login`, which the middleware does not gate, or
   // the page above, which redirects nowhere.
   if (refreshed.status === "rejected" || !isSessionTokenUsable(refreshed.token)) {
-    logger.info("auth.revive.failed", { hadRefreshToken: true });
+    logger.info("auth.revive.failed", { reason: "refused" });
 
     const response = redirectTo(authRoutes.login(returnUrl));
     // `authRoutes` rejects anything that is not a safe relative path, so a
@@ -151,3 +154,9 @@ export async function GET(request: NextRequest) {
   applyRefreshedSession(response.cookies, refreshed);
   return response;
 }
+
+/**
+ * The session's actor and a minted request id on every line, the refresh's
+ * included: an expired token still names its user (kit `security-logging`).
+ */
+export const GET = withLogContext(handleRevive, { mintRequestId: true });

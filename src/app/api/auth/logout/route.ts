@@ -9,6 +9,7 @@ import { clearSessionCookies } from "@/lib/auth-refresh";
 import { clientAddress } from "@/lib/client-address";
 import { getApiBaseUrl } from "@/lib/env";
 import { jsonResponse } from "@/lib/json-response";
+import { currentRequestId, REQUEST_ID_HEADER, withLogContext } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-origin";
 
@@ -47,7 +48,7 @@ import { CROSS_ORIGIN_BODY, isCrossOriginUnsafeRequest } from "@/lib/request-ori
  * A request from a page on another origin is refused before anything else, and
  * the session is left as it was (ADR-0056).
  */
-export async function POST(request: Request) {
+async function handleLogout(request: Request) {
   if (isCrossOriginUnsafeRequest(request.method, request.headers)) {
     logger.warn("auth.logout.cross_origin");
     return jsonResponse(CROSS_ORIGIN_BODY, 403);
@@ -63,6 +64,9 @@ export async function POST(request: Request) {
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
     const address = clientAddress(request.headers);
     if (address) headers.set("X-Forwarded-For", address);
+    // The id on this request's log lines, for the backend's lines (D-04).
+    const requestId = currentRequestId();
+    if (requestId) headers.set(REQUEST_ID_HEADER, requestId);
 
     const upstream = await fetch(`${getApiBaseUrl()}/auth/logout`, {
       method: "POST",
@@ -85,3 +89,6 @@ export async function POST(request: Request) {
   clearSessionCookies(response.cookies);
   return response;
 }
+
+/** The session's actor and a minted request id on every line (kit `security-logging`). */
+export const POST = withLogContext(handleLogout, { mintRequestId: true });

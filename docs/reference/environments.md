@@ -39,6 +39,8 @@ This matrix captures FE-relevant CI/CD environment values based on current FE re
 - `NEXT_PUBLIC_VERCEL_URL`
 - `VERCEL_URL`
 - `SENTRY_DSN` and `APP_RELEASE` (server-only, optional; error monitoring is off without a DSN)
+- `LOG_ACTOR_KEY` (server-only secret, optional; log lines carry no actor without it, see
+  [log events](./log-events.md))
 - `HOST`, `PORT`
 
 Test tooling only, read in `cypress.config.ts` and never by the app:

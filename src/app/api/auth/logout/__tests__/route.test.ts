@@ -18,7 +18,10 @@ const BACKEND = "http://backend.test/api/v1";
 let mockApiBaseUrl = BACKEND;
 
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
-jest.mock("@/lib/env", () => ({ getApiBaseUrl: () => mockApiBaseUrl }));
+jest.mock("@/lib/env", () => ({
+  ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
+  getApiBaseUrl: () => mockApiBaseUrl,
+}));
 
 const mockCookies = cookies as jest.MockedFunction<typeof cookies>;
 
@@ -126,6 +129,28 @@ describe("POST /api/auth/logout", () => {
     } finally {
       mockApiBaseUrl = BACKEND;
       await backend.close();
+    }
+  });
+
+  // D-04: the backend's lines for this sign-out carry the id on this route's.
+  it("sends a minted request id upstream and logs with the same one", async () => {
+    const spy = jest.fn().mockResolvedValue({ ok: false, status: 401 });
+    global.fetch = spy as unknown as typeof fetch;
+    withCookies({ [SESSION_COOKIE_NAME]: "access" });
+    const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      await POST(logoutRequest());
+
+      const sent = new Headers((spy.mock.calls[0] as [string, RequestInit])[1].headers).get(
+        "x-request-id",
+      );
+      expect(sent).toMatch(/^[0-9a-f-]{36}$/);
+      const lines = stdout.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+      expect(lines).toEqual([
+        expect.objectContaining({ msg: "auth.logout.upstream.rejected", requestId: sent }),
+      ]);
+    } finally {
+      stdout.mockRestore();
     }
   });
 

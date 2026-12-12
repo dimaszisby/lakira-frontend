@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { withLogContext } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
 import { createTelemetryIntake } from "@/lib/telemetry-intake";
 
@@ -65,7 +66,7 @@ const summarise = (report: Record<string, unknown>) => {
   };
 };
 
-export async function POST(request: Request) {
+async function handleCspReport(request: Request) {
   // Always 204 back to the browser. A report endpoint must never give a
   // violating page a reason to retry or surface an error to the user.
   const received = await intake(request);
@@ -84,3 +85,10 @@ export async function POST(request: Request) {
 
   return new NextResponse(null, { status: 204 });
 }
+
+/**
+ * In a log context, with no actor: this route takes the browser's word and
+ * never shows the token to the backend, so an actor here could be anyone's
+ * (kit `security-logging`, D-05).
+ */
+export const POST = withLogContext(handleCspReport, { actor: false });

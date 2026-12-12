@@ -19,6 +19,11 @@ export const register = async (): Promise<void> => {
     const { scrubConsoleErrors } = await import("@/lib/monitoring/console-scrub");
     scrubConsoleErrors();
 
+    // Before monitoring, which returns early without a DSN: a missing actor key
+    // should be said whether or not errors are reported anywhere.
+    const { reportLogActorKey } = await import("@/lib/log-context");
+    reportLogActorKey();
+
     const { startMonitoring } = await import("@/lib/monitoring/server");
     await startMonitoring();
   }

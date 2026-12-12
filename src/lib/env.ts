@@ -182,3 +182,18 @@ export const getMonitoringConfig = (): { dsn: string; release?: string } | null 
   const release = process.env.APP_RELEASE?.trim();
   return release ? { dsn, release } : { dsn };
 };
+
+/** The shortest `LOG_ACTOR_KEY` accepted; a shorter one is treated as unset. */
+export const LOG_ACTOR_KEY_MIN_LENGTH = 32;
+
+/**
+ * The key the log actor is computed under (ADR-0063; kit `security-logging`,
+ * D-03). Server-only, and `undefined` when unset or shorter
+ * than {@link LOG_ACTOR_KEY_MIN_LENGTH}: log lines then carry no actor, and no
+ * request fails. Whoever holds it and the user ids can link a line to its user,
+ * so it is a secret like any other.
+ */
+export const getLogActorKey = (): string | undefined => {
+  const key = process.env.LOG_ACTOR_KEY?.trim();
+  return key && key.length >= LOG_ACTOR_KEY_MIN_LENGTH ? key : undefined;
+};
