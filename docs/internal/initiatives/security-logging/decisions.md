@@ -28,7 +28,7 @@ signature.
 
 ## D-02 - Shipping `info` and `warn` waits on the deploy
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 
 **Context.** ASVS 16.4.3 asks for logs shipped off the host. `error` lines already reach Sentry
@@ -48,7 +48,7 @@ deployment that decides it, and add a dependency nothing runs.
 > **Promoted to [ADR-0063](../../../explanation/decisions/adr-0063-log-lines-carry-a-keyed-actor-where-the-token-is-checked.md)** in the flat registry.
 > That record is the durable copy; this entry is the original log.
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 **Context.** D-01 rested on the user ids being hard to come by. They are not:
@@ -82,7 +82,7 @@ personal data under GDPR: linkable, by design, for whoever holds the key and the
 > **Promoted to [ADR-0064](../../../explanation/decisions/adr-0064-the-proxy-mints-the-request-id-it-sends-the-backend.md)** in the flat registry.
 > That record is the durable copy; this entry is the original log.
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 **Context.** The backend honours an incoming `x-request-id` matching `^[A-Za-z0-9._-]{1,64}$` and
@@ -108,7 +108,7 @@ refresh shared between concurrent requests carries the first caller's id.
 > **Promoted to [ADR-0063](../../../explanation/decisions/adr-0063-log-lines-carry-a-keyed-actor-where-the-token-is-checked.md)** in the flat registry.
 > That record is the durable copy; this entry is the original log.
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 **Context.** The code review found that D-03's mitigation for a claimed actor, the backend's line

@@ -1,6 +1,6 @@
 # ADR-0064 - The proxy mints the request id it sends the backend
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 - **Related:** ADR-0063 (the actor, carried in the same request context); lakira-backend ADR-0080
   (the header it honours)

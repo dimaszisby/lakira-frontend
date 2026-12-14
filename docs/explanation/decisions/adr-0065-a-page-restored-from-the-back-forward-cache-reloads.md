@@ -1,6 +1,6 @@
 # ADR-0065 - A signed-in page restored from the back-forward cache reloads
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Related:** ADR-0020 (a full document load drops every client cache, which sign-out reuses)
 - **Origin:** issue #286; security audit 2026-11-28, S-19 (ASVS 5.0.0 14.3.1, CWE-613), the
