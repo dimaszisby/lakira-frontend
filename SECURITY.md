@@ -63,6 +63,9 @@ Security-relevant items already known and tracked — please do not re-report th
 - The three unauthenticated telemetry endpoints are bounded per server process, not per client:
   each has a byte cap and a per-minute budget, and one caller can spend the budget for that
   minute. A per-client limit waits on a client address the app can trust.
+- `TRACE` answers a bare 500 and `TRACK` a bare 400, without the security headers. Both are refused
+  before any app code runs, no browser can send either, and neither reflects anything. The reverse
+  proxy in front of the deployed app is to refuse both, a step of the deploy (#194).
 
 A **fork** of this repository inherits all of the above. Read the checklist before deploying
 one.

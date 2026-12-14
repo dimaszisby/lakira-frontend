@@ -1,0 +1,4 @@
+Contact: https://github.com/dimaszisby/lakira-frontend/security/advisories/new
+Expires: 2027-12-14T00:00:00.000Z
+Policy: https://github.com/dimaszisby/lakira-frontend/blob/main/SECURITY.md
+Preferred-Languages: en

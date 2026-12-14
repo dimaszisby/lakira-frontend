@@ -69,6 +69,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Pages sent `X-Powered-By: Next.js`, which tells a prober what to try (audit 2026-11-28, S-29).
+  poweredByHeader: false,
   // The production image builds a self-contained server (ADR-0048). Only its build sets
   // NEXT_OUTPUT: every other build is served by `next start`, which warns that it "does not work"
   // with standalone output.
