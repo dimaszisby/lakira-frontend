@@ -4,7 +4,7 @@ import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 
-import { hardNavigate } from "@/lib/hard-navigate";
+import { hardNavigate, hardReload } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
@@ -12,8 +12,9 @@ import AppShell from "../AppShell";
 
 const mockPush = jest.fn();
 
-jest.mock("@/lib/hard-navigate", () => ({ hardNavigate: jest.fn() }));
+jest.mock("@/lib/hard-navigate", () => ({ hardNavigate: jest.fn(), hardReload: jest.fn() }));
 const mockHardNavigate = jest.mocked(hardNavigate);
+const mockHardReload = jest.mocked(hardReload);
 
 jest.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
@@ -63,6 +64,7 @@ describe("AppShell integration", () => {
   beforeEach(() => {
     mockPush.mockReset();
     mockHardNavigate.mockReset();
+    mockHardReload.mockReset();
   });
 
   it("renders the page inside the shell's main landmark", () => {
@@ -116,6 +118,18 @@ describe("AppShell integration", () => {
     );
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockHardNavigate).not.toHaveBeenCalled();
+  });
+
+  // Every signed-in page renders inside the shell, so this is the wiring that
+  // keeps one out of the back-forward cache after sign-out (#286, ADR-0065).
+  it("reloads a signed-in page restored from the back-forward cache", () => {
+    renderShell();
+
+    const restored = new Event("pageshow");
+    Object.defineProperty(restored, "persisted", { value: true });
+    window.dispatchEvent(restored);
+
+    expect(mockHardReload).toHaveBeenCalledTimes(1);
   });
 
   it("has no critical accessibility violations", async () => {

@@ -11,3 +11,12 @@
 export const hardNavigate = (url: string): void => {
   window.location.assign(url);
 };
+
+/**
+ * Load the current page again as a new document, through the session gate in
+ * `src/proxy.ts`. Here for the same reason as {@link hardNavigate}: jsdom does
+ * not let `window.location.reload` be spied on.
+ */
+export const hardReload = (): void => {
+  window.location.reload();
+};
