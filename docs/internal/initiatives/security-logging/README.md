@@ -1,7 +1,7 @@
 # Security logging
 
-**Status:** Implemented and reviewed; awaiting merge. D-03 and D-05 are ADR-0063, D-04 is
-ADR-0064, both Proposed until then.
+**Status:** Done, merged in #291 on 2026-12-12. D-03 and D-05 are ADR-0063, D-04 is
+ADR-0064, both Accepted.
 **Slug:** `security-logging`, **Branch:** `feat/270-security-logging`, **Issue:** #270
 
 - [Plan](security-logging-plan.md) - goals, acceptance criteria, phases

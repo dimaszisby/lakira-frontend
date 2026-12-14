@@ -1,6 +1,6 @@
 # ADR-0063 - Log lines carry a keyed actor, where the token is checked
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 - **Related:** extends ADR-0027 (log entries are scrubbed in the logger) and ADR-0024 (Sentry on
   the server only); ADR-0064 adds the request id beside it

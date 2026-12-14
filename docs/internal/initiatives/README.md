@@ -9,9 +9,7 @@ promoted link back to it. What is still open is in
 
 ## Active
 
-| Kit                                            | What                                                    | Issue |
-| ---------------------------------------------- | ------------------------------------------------------- | ----- |
-| [security-logging](security-logging/README.md) | An event inventory, a log actor and a shared request id | #270  |
+None. Open work is in issues.
 
 ## Done
 
@@ -45,6 +43,7 @@ promoted link back to it. What is still open is in
 | [route-error-boundaries](route-error-boundaries/README.md)         | Route error boundaries                             | #90, 2026-10-13  |
 | [saas-reaudit-2026-10-04](saas-reaudit-2026-10-04/README.md)       | SaaS re-audit, 2026-10-04                          | #70, 2026-10-05  |
 | [saas-reaudit-2026-10-10](saas-reaudit-2026-10-10/README.md)       | SaaS re-audit, 2026-10-10                          | #81, 2026-10-10  |
+| [security-logging](security-logging/README.md)                     | Event inventory, log actor, shared request id      | #291, 2026-12-12 |
 | [sentry-error-monitoring](sentry-error-monitoring/README.md)       | Sentry error monitoring                            | #69, 2026-10-04  |
 | [server-set-session-cookie](server-set-session-cookie/README.md)   | The server sets the session cookie                 | #73, 2026-10-05  |
 | [stack-suites-in-ci](stack-suites-in-ci/README.md)                 | Stack suites in CI                                 | #127, 2026-10-21 |
