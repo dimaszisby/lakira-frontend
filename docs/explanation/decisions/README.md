@@ -90,6 +90,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0062](./adr-0062-the-session-cookies-carry-host-and-secure-name-prefixes.md)                        | The session cookies carry `__Host-` and `__Secure-` name prefixes                              | Accepted       | 2026-12-09 | #261 (no kit)                       |
 | [ADR-0063](./adr-0063-log-lines-carry-a-keyed-actor-where-the-token-is-checked.md)                       | Log lines carry a keyed actor, where the token is checked                                      | Proposed       | 2026-12-12 | kit `security-logging` (#270)       |
 | [ADR-0064](./adr-0064-the-proxy-mints-the-request-id-it-sends-the-backend.md)                            | The proxy mints the request id it sends the backend                                            | Proposed       | 2026-12-12 | kit `security-logging` (#270)       |
+| [ADR-0065](./adr-0065-a-page-restored-from-the-back-forward-cache-reloads.md)                            | A signed-in page restored from the back-forward cache reloads                                  | Proposed       | 2026-12-14 | #286                                |
 
 ## Where the other decisions went
 

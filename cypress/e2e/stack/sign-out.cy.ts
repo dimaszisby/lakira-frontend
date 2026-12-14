@@ -49,7 +49,8 @@ describe("Signing out", () => {
   // S-19 (#264): sign-out used to navigate client-side, so the signed-in pages' data stayed in
   // memory, and Back showed it to whoever used the browser next. It now loads a new document.
   // Cypress runs with the back-forward cache off, so this proves Back re-requests the page; a
-  // browser restoring a frozen page from that cache is not something it can see.
+  // browser restoring a frozen page from that cache is not something it can see. That case is
+  // `useReloadOnBackForwardRestore.test.ts` and a manual check in the PR for #286 (ADR-0065).
   it("leaves nothing of the account behind for Back to show", () => {
     cy.viewport(DESKTOP_WIDTH, HEIGHT);
     signIn(user);

@@ -26,10 +26,10 @@ export const useSignOut = () => {
   // client cache in memory for the next person at the browser (S-19). The load
   // drops the toast as well, so the login page shows it (`LoginForm`).
   //
-  // Two residues, accepted: a page still mounted between the cache clear and the
+  // One residue, accepted: a page still mounted between the cache clear and the
   // new document may refetch its query once, which the proxy answers 401 with no
-  // session and no backend call; and Back relies on the browser keeping a
-  // `no-store` page out of its back-forward cache, which no test here can see.
+  // session and no backend call. Back cannot show the page left behind:
+  // `AppShell` reloads one restored from the back-forward cache (#286, ADR-0065).
   const { logoutUser, isPending } = useLogoutUserMutation(
     () => {
       hardNavigate(authRoutes.signedOut());
