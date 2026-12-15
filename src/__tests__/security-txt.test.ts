@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import path from "path";
 
 /**
@@ -14,14 +14,22 @@ const read = (...parts: string[]) => readFileSync(path.join(process.cwd(), ...pa
 
 const SECURITY_TXT = read("public", ".well-known", "security.txt");
 const SECURITY_MD = read("SECURITY.md");
-const TRACKER = read(
+
+/**
+ * The tracker is upstream working material under `docs/internal/`, which `scripts/bootstrap-fork.sh`
+ * removes from a fork (step 4), so it is read inside its case, and that case is skipped where the
+ * folder is gone, as in `open-work-records.test.ts` (#219). The skip keys on the folder, not the
+ * file: upstream, a moved tracker still fails.
+ */
+const HAS_INTERNAL = existsSync(path.join(process.cwd(), "docs", "internal"));
+const TRACKER_PATH = [
   "docs",
   "internal",
   "audits",
   "security",
   "audit-2026-11-28",
   "remediation-tracker.md",
-);
+];
 
 const fields = new Map(
   SECURITY_TXT.split("\n")
@@ -55,11 +63,16 @@ describe("security.txt", () => {
     expect(expires - now).toBeLessThan(366 * DAY_MS);
   });
 
-  it("records its expiry in the S-31 row of the remediation tracker", () => {
-    const row = TRACKER.split("\n").find((line) => line.startsWith("| S-31 |"));
-    const date = fields.get("Expires")?.slice(0, 10);
+  (HAS_INTERNAL ? it : it.skip)(
+    "records its expiry in the S-31 row of the remediation tracker",
+    () => {
+      const row = read(...TRACKER_PATH)
+        .split("\n")
+        .find((line) => line.startsWith("| S-31 |"));
+      const date = fields.get("Expires")?.slice(0, 10);
 
-    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(row).toContain(date);
-  });
+      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(row).toContain(date);
+    },
+  );
 });
