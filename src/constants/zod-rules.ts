@@ -36,7 +36,21 @@ export const zISOTime = z.string().regex(/^\d{2}:\d{2}:\d{2}$/);
 /**
  * export const zMetricCategoryId = zUUID.optional().nullable();
  */
-export const zUsername = z.string().min(3, { message: ZodMessages.user.usernameMin });
+/**
+ * The backend's username rule, as the contract gives it for `RegisterRequest` and
+ * `UpdateUserRequest`. Until #267 the client checked only the minimum, so the form passed names the
+ * backend then refused (audit 2026-11-28, S-32). `zod-rules.test.ts` compares these with the
+ * OpenAPI snapshot and fails when the contract moves.
+ */
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 50;
+export const USERNAME_PATTERN = /^(?=.*[A-Za-z0-9])[A-Za-z0-9._-]+$/;
+
+export const zUsername = z
+  .string()
+  .min(USERNAME_MIN_LENGTH, { message: ZodMessages.user.usernameMin })
+  .max(USERNAME_MAX_LENGTH, { message: ZodMessages.user.usernameMax })
+  .regex(USERNAME_PATTERN, { message: ZodMessages.user.usernameCharacters });
 export const zEmail = z.string().email({ message: ZodMessages.user.emailInvalid });
 export const zPassword = z.string().min(6, { message: ZodMessages.user.passwordMin });
 export const zPasswordConfirmation = z
