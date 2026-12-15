@@ -49,9 +49,9 @@
 | S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Fixed | #255 | — |
 | S-27 | Low | Own JSON without a charset | frontend | Fixed | #255 | — |
 | S-28 | Low | Forwarded host and scheme passed through | frontend | Fixed | #255 | — |
-| S-29 | Info | `X-Powered-By` on pages | frontend | Filed | #254 | — |
-| S-30 | Info | `TRACE` answers a bare 500 | frontend | Filed | #254 | — |
-| S-31 | Info | No `security.txt` | frontend | Filed | #254 | — |
+| S-29 | Info | `X-Powered-By` on pages | frontend | Fixed | #254 | — |
+| S-30 | Info | `TRACE` answers a bare 500 | frontend | Accepted | #254 (refused at the reverse proxy: #194) | — |
+| S-31 | Info | No `security.txt` | frontend | Fixed | #254 (expires 2027-12-14) | — |
 | S-32 | Info | Username rule not mirrored | frontend | Filed | #267 | — |
 | S-33 | Info | No data classification | repo owner | Filed | #271 | — |
 | S-34 | Low | Inline style allowed by the CSP | — | Accepted | — (ADR-0030) | — |
