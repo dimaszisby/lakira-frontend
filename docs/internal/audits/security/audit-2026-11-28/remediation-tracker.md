@@ -52,7 +52,7 @@
 | S-29 | Info | `X-Powered-By` on pages | frontend | Fixed | #254 | — |
 | S-30 | Info | `TRACE` answers a bare 500 | frontend | Accepted | #254 (refused at the reverse proxy: #194) | — |
 | S-31 | Info | No `security.txt` | frontend | Fixed | #254 (expires 2027-12-14) | — |
-| S-32 | Info | Username rule not mirrored | frontend | Filed | #267 | — |
+| S-32 | Info | Username rule not mirrored | frontend | Fixed | #267 | — |
 | S-33 | Info | No data classification | repo owner | Filed | #271 | — |
 | S-34 | Low | Inline style allowed by the CSP | — | Accepted | — (ADR-0030) | — |
 | S-35 | Info | TLS not provisioned | repo owner | Filed | #194 | — |

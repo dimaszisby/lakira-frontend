@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 
+import { ZodMessages } from "@/constants/zod-messages";
 import RegisterForm from "@/features/auth/components/RegisterForm";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
@@ -100,6 +101,36 @@ describe("RegisterForm integration", () => {
 
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /register/i })).toBeDisabled();
+  });
+
+  // The client checks the backend's username rule, so a name the backend would refuse is
+  // caught in the form (audit 2026-11-28, S-32, #267).
+  it("shows the username rule and sends nothing when the username has a space", async () => {
+    const user = userEvent.setup();
+    const registerSpy = jest.fn();
+
+    server.use(
+      http.post(REGISTER_ENDPOINT, () => {
+        registerSpy();
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+
+    renderWithProviders(<RegisterForm />);
+
+    const username = screen.getByLabelText(/username/i);
+    await user.type(username, "john doe");
+    await user.type(screen.getByLabelText(/email/i), TEST_EMAIL);
+    await user.type(screen.getByPlaceholderText(/enter your password/i), "password123");
+    await user.type(screen.getByPlaceholderText(/confirm your password/i), "password123");
+
+    expect(await screen.findByText(ZodMessages.user.usernameCharacters)).toBeInTheDocument();
+    expect(username).toHaveAccessibleDescription(ZodMessages.user.usernameCharacters);
+
+    const submit = screen.getByRole("button", { name: /register/i });
+    expect(submit).toBeDisabled();
+    await user.click(submit);
+    expect(registerSpy).not.toHaveBeenCalled();
   });
 
   // The proxy answers 502 when the backend reports success without a token it

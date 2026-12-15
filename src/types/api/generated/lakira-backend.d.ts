@@ -2392,7 +2392,16 @@ export interface paths {
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                429: components["responses"]["TooManyRequestsError"];
+                /** @description Too many requests: the app-wide limit, the per-user limit, or too many invitations from this user (RATE_LIMIT_INVITE_USER_MAX per hour) */
+                429: {
+                    headers: {
+                        "Retry-After": components["headers"]["RetryAfter"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateLimitError"];
+                    };
+                };
                 500: components["responses"]["InternalServerError"];
             };
         };

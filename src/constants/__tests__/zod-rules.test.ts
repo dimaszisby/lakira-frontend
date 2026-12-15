@@ -1,5 +1,8 @@
 import { ZodMessages } from "@/constants/zod-messages";
 import {
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
   zAlertThresholds,
   zDateOptional,
   zDisplayOptions,
@@ -11,6 +14,7 @@ import {
   zUsername,
   zUUID,
 } from "@/constants/zod-rules";
+import { contractProperty } from "@/src/test-utils/openapi-contract";
 
 /**
  * What the zod atoms do, pinned before the move from zod 3 to zod 4 (kit
@@ -64,6 +68,8 @@ describe("zod atoms", () => {
   it("returns the repository's own messages, not zod's", () => {
     expect(messageFor(zEmail, "nope")).toBe(ZodMessages.user.emailInvalid);
     expect(messageFor(zUsername, "ab")).toBe(ZodMessages.user.usernameMin);
+    expect(messageFor(zUsername, "a".repeat(51))).toBe(ZodMessages.user.usernameMax);
+    expect(messageFor(zUsername, "john doe")).toBe(ZodMessages.user.usernameCharacters);
     expect(messageFor(zAlertThresholds, -1)).toBe(ZodMessages.metricSettings.alertThresholdMin);
     expect(messageFor(zAlertThresholds, 101)).toBe(ZodMessages.metricSettings.alertThresholdMax);
     expect(messageFor(zPositiveFloat, -1)).toBe(ZodMessages.metricLog.logValueNonNegative);
@@ -72,5 +78,39 @@ describe("zod atoms", () => {
   it("names a missing log value and a missing log type in the repository's words", () => {
     expect(messageFor(zPositiveFloat, undefined)).toBe(ZodMessages.metricLog.logValueRequired);
     expect(messageFor(zLogType, undefined)).toBe(ZodMessages.metricLog.logTypeInvalid);
+  });
+});
+
+/**
+ * The client's username rule is the backend's (audit 2026-11-28, S-32, #267). The form used to
+ * check only the minimum and passed names the backend then refused. When the backend changes the
+ * rule and the snapshot is synced, the contract case fails until the constants follow.
+ */
+describe("zUsername", () => {
+  it.each(["RegisterRequest", "UpdateUserRequest"])(
+    "matches the contract's length and pattern for %s",
+    (schema) => {
+      const username = contractProperty(schema, "username");
+
+      expect(username.minLength).toBe(USERNAME_MIN_LENGTH);
+      expect(username.maxLength).toBe(USERNAME_MAX_LENGTH);
+      expect(username.pattern).toBe(USERNAME_PATTERN.source);
+    },
+  );
+
+  it.each(["abc", "a".repeat(50), "john.doe_1-x", "JohnDoe", "007"])("accepts %s", (value) => {
+    expect(messageFor(zUsername, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["two characters", "ab", ZodMessages.user.usernameMin],
+    ["51 characters", "a".repeat(51), ZodMessages.user.usernameMax],
+    ["a space", "john doe", ZodMessages.user.usernameCharacters],
+    ["only dots", "...", ZodMessages.user.usernameCharacters],
+    ["only underscores and hyphens", "_-_", ZodMessages.user.usernameCharacters],
+    ["a letter outside ASCII", "j\u00f6hn", ZodMessages.user.usernameCharacters],
+    ["an at sign", "john@doe", ZodMessages.user.usernameCharacters],
+  ])("refuses %s with its message", (_label, value, message) => {
+    expect(messageFor(zUsername, value)).toBe(message);
   });
 });

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { readContract } from "@/src/test-utils/openapi-contract";
+
 import {
   buildUpstreamUrl,
   isProtectedAppPath,
@@ -276,15 +278,6 @@ describe("isTokenIssuingApiPath", () => {
     expect(isTokenIssuingApiPath(["Auth", "Login"])).toBe(true);
   });
 });
-
-/** The synced OpenAPI snapshot, read by path so both contract checks see the same file. */
-const readContract = <T>(): T =>
-  JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), "docs", "reference", "api", "lakira-backend-openapi.json"),
-      "utf8",
-    ),
-  ) as T;
 
 describe("PUBLIC_API_PATHS matches the contract", () => {
   // The proxy forwards these paths with no session (deny by default for the
