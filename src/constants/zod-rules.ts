@@ -97,16 +97,24 @@ export const zMetricCategoryDeletedAt = zDateOptional.optional().nullable();
 /**
  * * Metric
  */
-export const zMetricNameRule = {
-  min: 1,
-};
+/**
+ * The backend's metric rules, from `CreateMetricRequest` and `UpdateMetricRequest` in the OpenAPI
+ * snapshot (#285): a name of 1 to 128 characters and a unit of 1 to 32, neither with a control
+ * character, and a description of up to 512 characters that may hold a tab or a line break but no
+ * other control character. `zod-rules.test.ts` compares these with the snapshot, so a synced
+ * change fails the unit gate.
+ */
+export const METRIC_NAME_MAX_LENGTH = 128;
+export const METRIC_UNIT_MAX_LENGTH = 32;
+export const METRIC_DESCRIPTION_MAX_LENGTH = 512;
+export const METRIC_TEXT_PATTERN = /^[^\u0000-\u001F\u007F]*$/;
+export const METRIC_DESCRIPTION_PATTERN = /^[^\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]*$/;
 
-export const zMetricUnitRule = {
-  min: 1,
-};
 export const zMetricName = z
   .string()
-  .min(zMetricNameRule.min, { message: ZodMessages.metric.nameRequired });
+  .min(1, { message: ZodMessages.metric.nameRequired })
+  .max(METRIC_NAME_MAX_LENGTH, { message: ZodMessages.metric.nameMax })
+  .regex(METRIC_TEXT_PATTERN, { message: ZodMessages.metric.nameCharacters });
 export const zMetricCategoryId = z
   .string()
   .uuid({ message: ZodMessages.metric.invalidCategoryId })
@@ -115,10 +123,17 @@ export const zMetricOriginalId = z
   .string()
   .uuid({ message: ZodMessages.metric.invalidOriginalMetricId })
   .optional();
-export const zMetricDescription = z.string().optional().nullable();
+export const zMetricDescription = z
+  .string()
+  .max(METRIC_DESCRIPTION_MAX_LENGTH, { message: ZodMessages.metric.descriptionMax })
+  .regex(METRIC_DESCRIPTION_PATTERN, { message: ZodMessages.metric.descriptionCharacters })
+  .optional()
+  .nullable();
 export const zMetricDefaultUnit = z
   .string()
-  .min(zMetricUnitRule.min, { message: ZodMessages.metric.unitRequired });
+  .min(1, { message: ZodMessages.metric.unitRequired })
+  .max(METRIC_UNIT_MAX_LENGTH, { message: ZodMessages.metric.unitMax })
+  .regex(METRIC_TEXT_PATTERN, { message: ZodMessages.metric.unitCharacters });
 export const zMetricIsPublic = z.boolean().optional().default(true);
 export const zMetricDeletedAt = zDateOptional.optional().nullable();
 

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useDebounce } from "react-use";
 
+import { METRIC_DESCRIPTION_MAX_LENGTH } from "@/constants/zod-rules";
 import CategorySelect from "@/features/metric-categories/components/CategorySelect";
 import type { MetricFormFields, MetricFormInitial, MetricFormInputs } from "@/features/metrics";
 import { metricFormSchema } from "@/features/metrics";
@@ -247,7 +248,7 @@ export const MetricForm = ({ onClose, initialMetric, titleAs }: Props) => {
                 invalid={!!errors.description}
                 disabled={isBusyInputs}
                 rows={5}
-                maxLength={255}
+                maxLength={METRIC_DESCRIPTION_MAX_LENGTH}
                 wrapperClassName={cn(
                   inputBg,
                   "overflow-y-auto",

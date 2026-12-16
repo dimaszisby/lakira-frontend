@@ -4,6 +4,11 @@ import {
   METRIC_CATEGORY_NAME_PATTERN,
   METRIC_CATEGORY_NO_NUL_PATTERN,
   METRIC_CATEGORY_TEXT_MAX_LENGTH,
+  METRIC_DESCRIPTION_MAX_LENGTH,
+  METRIC_DESCRIPTION_PATTERN,
+  METRIC_NAME_MAX_LENGTH,
+  METRIC_TEXT_PATTERN,
+  METRIC_UNIT_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
@@ -16,6 +21,9 @@ import {
   zMetricCategoryColor,
   zMetricCategoryIcon,
   zMetricCategoryName,
+  zMetricDefaultUnit,
+  zMetricDescription,
+  zMetricName,
   zPositiveFloat,
   zUsername,
   zUUID,
@@ -35,6 +43,10 @@ import { contractProperty } from "@/src/test-utils/openapi-contract";
  */
 const NUL = String.fromCharCode(0);
 const TAB = String.fromCharCode(9);
+const LF = String.fromCharCode(10);
+const VT = String.fromCharCode(11);
+const CR = String.fromCharCode(13);
+const US = String.fromCharCode(0x1f);
 const DEL = String.fromCharCode(0x7f);
 
 /** The first issue's message, or undefined when the value parses. */
@@ -191,5 +203,77 @@ describe("metric category rules", () => {
   ] as const)("refuses a colour or an icon with %s, with its message", (_l, value, color, icon) => {
     expect(messageFor(zMetricCategoryColor, value)).toBe(ZodMessages.metricCategory[color]);
     expect(messageFor(zMetricCategoryIcon, value)).toBe(ZodMessages.metricCategory[icon]);
+  });
+});
+
+describe("metric rules", () => {
+  it.each(["CreateMetricRequest", "UpdateMetricRequest"])(
+    "match the contract's lengths and patterns for %s",
+    (schema) => {
+      const name = contractProperty(schema, "name");
+      const unit = contractProperty(schema, "defaultUnit");
+      const description = contractProperty(schema, "description");
+
+      expect(name.minLength).toBe(1);
+      expect(name.maxLength).toBe(METRIC_NAME_MAX_LENGTH);
+      expect(name.pattern).toBe(METRIC_TEXT_PATTERN.source);
+      expect(unit.minLength).toBe(1);
+      expect(unit.maxLength).toBe(METRIC_UNIT_MAX_LENGTH);
+      expect(unit.pattern).toBe(METRIC_TEXT_PATTERN.source);
+      expect(description.minLength).toBeUndefined();
+      expect(description.maxLength).toBe(METRIC_DESCRIPTION_MAX_LENGTH);
+      expect(description.pattern).toBe(METRIC_DESCRIPTION_PATTERN.source);
+    },
+  );
+
+  it.each(["a", "a".repeat(128), "Daily Steps", "Café"])("accepts the name %s", (value) => {
+    expect(messageFor(zMetricName, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["an empty name", "", ZodMessages.metric.nameRequired],
+    ["129 characters", "a".repeat(129), ZodMessages.metric.nameMax],
+    ["a tab", `a${TAB}b`, ZodMessages.metric.nameCharacters],
+    ["a NUL", `a${NUL}b`, ZodMessages.metric.nameCharacters],
+    ["a DEL", `a${DEL}b`, ZodMessages.metric.nameCharacters],
+  ])("refuses a name with %s, with its message", (_label, value, message) => {
+    expect(messageFor(zMetricName, value)).toBe(message);
+  });
+
+  it.each(["kg", "a".repeat(32)])("accepts the unit %s", (value) => {
+    expect(messageFor(zMetricDefaultUnit, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["an empty unit", "", ZodMessages.metric.unitRequired],
+    ["33 characters", "a".repeat(33), ZodMessages.metric.unitMax],
+    ["a tab", `a${TAB}b`, ZodMessages.metric.unitCharacters],
+    ["a NUL", `a${NUL}b`, ZodMessages.metric.unitCharacters],
+    ["a DEL", `a${DEL}b`, ZodMessages.metric.unitCharacters],
+  ])("refuses a unit with %s, with its message", (_label, value, message) => {
+    expect(messageFor(zMetricDefaultUnit, value)).toBe(message);
+  });
+
+  it.each([
+    ["an empty string", ""],
+    ["null", null],
+    ["no value", undefined],
+    ["512 characters", "a".repeat(512)],
+    ["a tab", `a${TAB}b`],
+    ["a line feed", `a${LF}b`],
+    ["a carriage return", `a${CR}b`],
+    ["a CRLF", `a${CR}${LF}b`],
+  ])("accepts a description with %s", (_label, value) => {
+    expect(messageFor(zMetricDescription, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["513 characters", "a".repeat(513), ZodMessages.metric.descriptionMax],
+    ["a NUL", `a${NUL}b`, ZodMessages.metric.descriptionCharacters],
+    ["a vertical tab", `a${VT}b`, ZodMessages.metric.descriptionCharacters],
+    ["a unit separator", `a${US}b`, ZodMessages.metric.descriptionCharacters],
+    ["a DEL", `a${DEL}b`, ZodMessages.metric.descriptionCharacters],
+  ])("refuses a description with %s, with its message", (_label, value, message) => {
+    expect(messageFor(zMetricDescription, value)).toBe(message);
   });
 });

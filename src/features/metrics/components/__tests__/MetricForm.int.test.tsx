@@ -3,6 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 
+import { ZodMessages } from "@/constants/zod-messages";
+import {
+  METRIC_DESCRIPTION_MAX_LENGTH,
+  METRIC_NAME_MAX_LENGTH,
+  METRIC_UNIT_MAX_LENGTH,
+} from "@/constants/zod-rules";
 import type { MetricFormInitial } from "@/features/metrics";
 import MetricForm from "@/features/metrics/components/MetricForm";
 import { server } from "@/src/test-utils/msw/server";
@@ -515,6 +521,62 @@ describe("MetricForm integration", () => {
 
     expect(createPayloadSpy).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["name", /metric name/i, METRIC_NAME_MAX_LENGTH, ZodMessages.metric.nameMax],
+    ["unit", /default unit/i, METRIC_UNIT_MAX_LENGTH, ZodMessages.metric.unitMax],
+  ])(
+    "shows the limit and sends nothing when the %s is one character too long",
+    async (_field, label, max, message) => {
+      const user = userEvent.setup();
+      const createSpy = jest.fn();
+      const lookupSpy = jest.fn();
+
+      server.use(
+        mockCategoryTypeahead(),
+        mockDuplicateMetricLookup(lookupSpy),
+        http.post(metricsEndpoint, () => {
+          createSpy();
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+
+      renderWithProviders(<MetricForm initialMetric={null} onClose={jest.fn()} />);
+      await waitForCategoryTypeaheadIdle();
+
+      await user.type(screen.getByLabelText(/metric name/i), "Weight");
+      await user.type(screen.getByLabelText(/default unit/i), defaultUnit);
+      const input = screen.getByLabelText(label);
+      await user.clear(input);
+      await user.click(input);
+      await user.paste("a".repeat(max + 1));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(input).toHaveAccessibleDescription(message);
+
+      const saveButton = screen.getByRole("button", { name: /save metric/i });
+      expect(saveButton).toBeDisabled();
+      await user.click(saveButton);
+      expect(createSpy).not.toHaveBeenCalled();
+
+      // Let the debounced duplicate lookup land inside the test, where its handler is declared.
+      await waitFor(() => {
+        expect(lookupSpy).toHaveBeenCalled();
+      });
+    },
+  );
+
+  it("caps the description at the backend's 512 characters", async () => {
+    server.use(mockCategoryTypeahead());
+    renderWithProviders(<MetricForm initialMetric={null} onClose={jest.fn()} />);
+    await waitForCategoryTypeaheadIdle();
+
+    expect(screen.getByLabelText(/description/i)).toHaveAttribute(
+      "maxlength",
+      String(METRIC_DESCRIPTION_MAX_LENGTH),
+    );
+    expect(screen.getByText(`0/${METRIC_DESCRIPTION_MAX_LENGTH}`)).toBeInTheDocument();
   });
 
   it("has no critical accessibility violations on initial render", async () => {
