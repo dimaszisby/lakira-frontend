@@ -46,9 +46,13 @@ export interface paths {
                         };
                     };
                 };
+                400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
+                500: components["responses"]["InternalServerError"];
             };
         };
         put?: never;
@@ -72,7 +76,7 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description An IANA time zone the server knows (defaults to Asia/Jakarta when omitted). A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
@@ -118,6 +122,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -143,7 +149,7 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description An IANA time zone the server knows (defaults to Asia/Jakarta when omitted). A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
@@ -191,6 +197,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -520,6 +528,8 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequestError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -556,8 +566,11 @@ export interface paths {
                         "application/json": components["schemas"]["UserResponse"];
                     };
                 };
+                400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -641,6 +654,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -740,6 +755,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 /** @description Rate limit exceeded for resend verification requests */
                 429: {
                     headers: {
@@ -965,6 +982,7 @@ export interface paths {
                         };
                     };
                 };
+                500: components["responses"]["InternalServerError"];
             };
         };
         put?: never;
@@ -1063,6 +1081,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1155,6 +1175,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1286,6 +1308,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1355,6 +1379,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1410,6 +1436,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1498,6 +1526,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1548,6 +1578,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1619,6 +1651,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1729,6 +1763,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1810,6 +1846,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1877,6 +1915,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -1926,6 +1966,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2039,6 +2081,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2143,7 +2187,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a single metric by ID */
+        /**
+         * Get a single metric by ID
+         * @description `include` names the relations to load: `flat`, the default, loads none; `full` loads `category`, `settings` and `logs`; a comma list names some of them. A relation that is not loaded is null; loaded, `category` and `settings` are null when the metric has none, and `logs` is an empty array.
+         */
         get: {
             parameters: {
                 query?: {
@@ -2174,6 +2221,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2245,6 +2294,8 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2288,6 +2339,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2336,6 +2389,8 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
@@ -2451,6 +2506,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
                 500: components["responses"]["InternalServerError"];
             };
