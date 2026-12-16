@@ -62,11 +62,36 @@ export const zRole = z.enum(["user", "admin"]).optional().default("user");
 /**
  * * Metric Category
  */
+/**
+ * The backend's category rules, from `CreateMetricCategoryRequest` and
+ * `UpdateMetricCategoryRequest` in the OpenAPI snapshot (#284): a name of 1 to 64 characters with
+ * no control character, and a colour and icon of 1 to 255 characters with no NUL.
+ * `zod-rules.test.ts` compares these with the snapshot, so a synced change fails the unit gate.
+ */
+export const METRIC_CATEGORY_NAME_MAX_LENGTH = 64;
+export const METRIC_CATEGORY_TEXT_MAX_LENGTH = 255;
+export const METRIC_CATEGORY_NAME_PATTERN = /^[^\u0000-\u001F\u007F]*$/;
+export const METRIC_CATEGORY_NO_NUL_PATTERN = /^[^\u0000]*$/;
+
 export const zMetricCategoryName = z
   .string()
-  .min(1, { message: ZodMessages.metricCategory.nameRequired });
-export const zMetricCategoryColor = z.string().min(1).optional().default("#E897A3");
-export const zMetricCategoryIcon = z.string().min(1).optional().default("📁");
+  .min(1, { message: ZodMessages.metricCategory.nameRequired })
+  .max(METRIC_CATEGORY_NAME_MAX_LENGTH, { message: ZodMessages.metricCategory.nameMax })
+  .regex(METRIC_CATEGORY_NAME_PATTERN, { message: ZodMessages.metricCategory.nameCharacters });
+export const zMetricCategoryColor = z
+  .string()
+  .min(1, { message: ZodMessages.metricCategory.colorRequired })
+  .max(METRIC_CATEGORY_TEXT_MAX_LENGTH, { message: ZodMessages.metricCategory.colorMax })
+  .regex(METRIC_CATEGORY_NO_NUL_PATTERN, { message: ZodMessages.metricCategory.colorCharacters })
+  .optional()
+  .default("#E897A3");
+export const zMetricCategoryIcon = z
+  .string()
+  .min(1, { message: ZodMessages.metricCategory.iconRequired })
+  .max(METRIC_CATEGORY_TEXT_MAX_LENGTH, { message: ZodMessages.metricCategory.iconMax })
+  .regex(METRIC_CATEGORY_NO_NUL_PATTERN, { message: ZodMessages.metricCategory.iconCharacters })
+  .optional()
+  .default("📁");
 export const zMetricCategoryDeletedAt = zDateOptional.optional().nullable();
 
 /**

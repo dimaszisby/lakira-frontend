@@ -1,5 +1,9 @@
 import { ZodMessages } from "@/constants/zod-messages";
 import {
+  METRIC_CATEGORY_NAME_MAX_LENGTH,
+  METRIC_CATEGORY_NAME_PATTERN,
+  METRIC_CATEGORY_NO_NUL_PATTERN,
+  METRIC_CATEGORY_TEXT_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
@@ -10,6 +14,8 @@ import {
   zGoalEnabled,
   zLogType,
   zMetricCategoryColor,
+  zMetricCategoryIcon,
+  zMetricCategoryName,
   zPositiveFloat,
   zUsername,
   zUUID,
@@ -22,6 +28,14 @@ import { contractProperty } from "@/src/test-utils/openapi-contract";
  * they are. The messages are the ones users read, so a change of major version
  * must not swap them for zod's own wording.
  */
+
+/**
+ * Control characters, built in code: an escape for one written through an editing tool was once
+ * stored as the raw byte (`.claude/rules/code-style.md`, Editing hazards).
+ */
+const NUL = String.fromCharCode(0);
+const TAB = String.fromCharCode(9);
+const DEL = String.fromCharCode(0x7f);
 
 /** The first issue's message, or undefined when the value parses. */
 const messageFor = (schema: { safeParse: (v: unknown) => unknown }, value: unknown) => {
@@ -70,6 +84,15 @@ describe("zod atoms", () => {
     expect(messageFor(zUsername, "ab")).toBe(ZodMessages.user.usernameMin);
     expect(messageFor(zUsername, "a".repeat(51))).toBe(ZodMessages.user.usernameMax);
     expect(messageFor(zUsername, "john doe")).toBe(ZodMessages.user.usernameCharacters);
+    expect(messageFor(zMetricCategoryName, "a".repeat(65))).toBe(
+      ZodMessages.metricCategory.nameMax,
+    );
+    expect(messageFor(zMetricCategoryName, `a${TAB}b`)).toBe(
+      ZodMessages.metricCategory.nameCharacters,
+    );
+    expect(messageFor(zMetricCategoryIcon, "a".repeat(256))).toBe(
+      ZodMessages.metricCategory.iconMax,
+    );
     expect(messageFor(zAlertThresholds, -1)).toBe(ZodMessages.metricSettings.alertThresholdMin);
     expect(messageFor(zAlertThresholds, 101)).toBe(ZodMessages.metricSettings.alertThresholdMax);
     expect(messageFor(zPositiveFloat, -1)).toBe(ZodMessages.metricLog.logValueNonNegative);
@@ -112,5 +135,61 @@ describe("zUsername", () => {
     ["an at sign", "john@doe", ZodMessages.user.usernameCharacters],
   ])("refuses %s with its message", (_label, value, message) => {
     expect(messageFor(zUsername, value)).toBe(message);
+  });
+});
+
+/**
+ * The client's category rules are the backend's (#284). The form used to check only that each
+ * field was filled, and passed a name the backend then refused. When the backend changes a rule and
+ * the snapshot is synced, the contract case fails until the constants follow.
+ */
+describe("metric category rules", () => {
+  it.each(["CreateMetricCategoryRequest", "UpdateMetricCategoryRequest"])(
+    "match the contract's lengths and patterns for %s",
+    (schema) => {
+      const name = contractProperty(schema, "name");
+      const color = contractProperty(schema, "color");
+      const icon = contractProperty(schema, "icon");
+
+      expect(name.minLength).toBe(1);
+      expect(name.maxLength).toBe(METRIC_CATEGORY_NAME_MAX_LENGTH);
+      expect(name.pattern).toBe(METRIC_CATEGORY_NAME_PATTERN.source);
+      for (const field of [color, icon]) {
+        expect(field.minLength).toBe(1);
+        expect(field.maxLength).toBe(METRIC_CATEGORY_TEXT_MAX_LENGTH);
+        expect(field.pattern).toBe(METRIC_CATEGORY_NO_NUL_PATTERN.source);
+      }
+    },
+  );
+
+  it.each(["a", "a".repeat(64), "Muscle Group", "Caf\u00e9"])("accepts the name %s", (value) => {
+    expect(messageFor(zMetricCategoryName, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["an empty name", "", ZodMessages.metricCategory.nameRequired],
+    ["65 characters", "a".repeat(65), ZodMessages.metricCategory.nameMax],
+    ["a tab", `a${TAB}b`, ZodMessages.metricCategory.nameCharacters],
+    ["a NUL", `a${NUL}b`, ZodMessages.metricCategory.nameCharacters],
+    ["a DEL", `a${DEL}b`, ZodMessages.metricCategory.nameCharacters],
+  ])("refuses a name with %s, with its message", (_label, value, message) => {
+    expect(messageFor(zMetricCategoryName, value)).toBe(message);
+  });
+
+  it.each(["#E897A3", "\u{1F4AA}", "a".repeat(255), `a${TAB}b`])(
+    "accepts %s as a colour or an icon",
+    (value) => {
+      expect(messageFor(zMetricCategoryColor, value)).toBeUndefined();
+      expect(messageFor(zMetricCategoryIcon, value)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["an empty value", "", "colorRequired", "iconRequired"],
+    ["256 characters", "a".repeat(256), "colorMax", "iconMax"],
+    ["a NUL", `a${NUL}b`, "colorCharacters", "iconCharacters"],
+  ] as const)("refuses a colour or an icon with %s, with its message", (_l, value, color, icon) => {
+    expect(messageFor(zMetricCategoryColor, value)).toBe(ZodMessages.metricCategory[color]);
+    expect(messageFor(zMetricCategoryIcon, value)).toBe(ZodMessages.metricCategory[icon]);
   });
 });
