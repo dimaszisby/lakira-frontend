@@ -3,6 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 
+import { ZodMessages } from "@/constants/zod-messages";
+import {
+  METRIC_CATEGORY_NAME_MAX_LENGTH,
+  METRIC_CATEGORY_TEXT_MAX_LENGTH,
+} from "@/constants/zod-rules";
 import MetricCategoryForm from "@/features/metric-categories/components/MetricCategoryForm";
 import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
@@ -216,6 +221,42 @@ describe("MetricCategoryForm integration", () => {
       consoleErrorSpy.mockRestore();
     }
   });
+
+  // The backend refuses a name over 64 characters and an icon over 255 (#284). The form says so
+  // while typing, and sends nothing.
+  it.each([
+    ["name", /category name/i, METRIC_CATEGORY_NAME_MAX_LENGTH, ZodMessages.metricCategory.nameMax],
+    ["icon", /^icon$/i, METRIC_CATEGORY_TEXT_MAX_LENGTH, ZodMessages.metricCategory.iconMax],
+  ])(
+    "shows the limit and sends nothing when the %s is one character too long",
+    async (_field, label, max, message) => {
+      const user = userEvent.setup();
+      const createSpy = jest.fn();
+
+      server.use(
+        http.post(METRIC_CATEGORIES_API, () => {
+          createSpy();
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+
+      renderWithProviders(<MetricCategoryForm onClose={jest.fn()} initialCategory={null} />);
+
+      await user.type(screen.getByLabelText(/category name/i), "Hydration");
+      const input = screen.getByLabelText(label);
+      await user.clear(input);
+      await user.click(input);
+      await user.paste("a".repeat(max + 1));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(input).toHaveAccessibleDescription(message);
+
+      const submit = screen.getByRole("button", { name: /add category/i });
+      expect(submit).toBeDisabled();
+      await user.click(submit);
+      expect(createSpy).not.toHaveBeenCalled();
+    },
+  );
 
   it("has no critical accessibility violations on initial render", async () => {
     const { container } = renderWithProviders(

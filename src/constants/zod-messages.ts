@@ -6,6 +6,14 @@ export const ZodMessages = {
   metricCategory: {
     invalidId: "Invalid metric category ID",
     nameRequired: "Metric category name is required",
+    nameMax: "Metric category name must be at most 64 characters",
+    nameCharacters: "Metric category name cannot contain control characters, such as tabs",
+    colorRequired: "Color is required",
+    colorMax: "Color must be at most 255 characters",
+    colorCharacters: "Color cannot contain a null character",
+    iconRequired: "Icon is required",
+    iconMax: "Icon must be at most 255 characters",
+    iconCharacters: "Icon cannot contain a null character",
   },
   user: {
     usernameMin: "Username must be at least 3 characters",
