@@ -28,7 +28,14 @@ export const ZodMessages = {
   },
   metric: {
     nameRequired: "Metric name is required",
+    nameMax: "Metric name must be at most 128 characters",
+    nameCharacters: "Metric name cannot contain control characters, such as tabs",
     unitRequired: "Metric unit is required",
+    unitMax: "Metric unit must be at most 32 characters",
+    unitCharacters: "Metric unit cannot contain control characters, such as tabs",
+    descriptionMax: "Description must be at most 512 characters",
+    descriptionCharacters:
+      "Description cannot contain control characters other than tabs and line breaks",
     invalidCategoryId: "Invalid category ID",
     invalidOriginalMetricId: "Invalid original metric ID",
   },
