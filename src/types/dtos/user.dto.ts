@@ -97,7 +97,8 @@ export type CreateUserFormFields = z.input<typeof createUserSchema.shape.body>;
 
 /**
  * @typedef UpdateUserRequestDTO
- * @description Represents the expected structure of the request body when updating an existing user.
+ * @description The request body for updating the signed-in user's profile: `username` and
+ * `isPublicProfile` only. Email and password change through their own endpoints (#301).
  * Inferred from the Zod schema for validation.
  */
 export type UpdateUserRequestDTO = z.infer<typeof updateUserSchema.shape.body>;
