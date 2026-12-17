@@ -1,5 +1,8 @@
+import { z } from "zod";
+
 import { ZodMessages } from "@/constants/zod-messages";
 import {
+  EMAIL_MAX_LENGTH,
   METRIC_CATEGORY_NAME_MAX_LENGTH,
   METRIC_CATEGORY_NAME_PATTERN,
   METRIC_CATEGORY_NO_NUL_PATTERN,
@@ -9,6 +12,8 @@ import {
   METRIC_NAME_MAX_LENGTH,
   METRIC_TEXT_PATTERN,
   METRIC_UNIT_MAX_LENGTH,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
@@ -24,11 +29,19 @@ import {
   zMetricDefaultUnit,
   zMetricDescription,
   zMetricName,
+  zNewPassword,
+  zPassword,
   zPositiveFloat,
   zUsername,
   zUUID,
 } from "@/constants/zod-rules";
 import { contractProperty } from "@/src/test-utils/openapi-contract";
+import {
+  changePasswordSchema,
+  createUserSchema,
+  loginUserSchema,
+  resetPasswordSchema,
+} from "@/types/api/zod-user.schema";
 
 /**
  * What the zod atoms do, pinned before the move from zod 3 to zod 4 (kit
@@ -275,5 +288,107 @@ describe("metric rules", () => {
     ["a DEL", `a${DEL}b`, ZodMessages.metric.descriptionCharacters],
   ])("refuses a description with %s, with its message", (_label, value, message) => {
     expect(messageFor(zMetricDescription, value)).toBe(message);
+  });
+});
+
+describe("password and email rules", () => {
+  /** Built from code points, so the source stays ASCII. */
+  const E_ACUTE = String.fromCodePoint(0xe9);
+  const EURO = String.fromCodePoint(0x20ac);
+  const FLEXED_BICEPS = String.fromCodePoint(0x1f4aa);
+
+  /** The first issue's path and message, or undefined when the value parses. */
+  const issueFor = (schema: z.ZodType, value: unknown) => {
+    const result = schema.safeParse(value);
+    return result.success
+      ? undefined
+      : { path: result.error.issues[0]?.path, message: result.error.issues[0]?.message };
+  };
+
+  it.each(["RegisterRequest", "ResetPasswordRequest", "ChangePasswordRequest"])(
+    "match the contract's new-password limits for %s",
+    (schema) => {
+      const password = contractProperty(schema, "password");
+
+      expect(password.minLength).toBe(PASSWORD_MIN_LENGTH);
+      expect(password.maxLength).toBe(PASSWORD_MAX_BYTES);
+    },
+  );
+
+  it("gives the login password a minimum and no maximum, as the contract does", () => {
+    const password = contractProperty("LoginRequest", "password");
+
+    expect(password.minLength).toBe(PASSWORD_MIN_LENGTH);
+    expect(password.maxLength).toBeUndefined();
+  });
+
+  it.each([
+    "RegisterRequest",
+    "LoginRequest",
+    "ForgotPasswordRequest",
+    "CreateInviteRequest",
+    "ChangeEmailRequest",
+  ])("match the contract's email length and pattern for %s", (schema) => {
+    const email = contractProperty(schema, "email");
+
+    expect(email.maxLength).toBe(EMAIL_MAX_LENGTH);
+    expect(email.pattern).toBe(z.regexes.email.source);
+  });
+
+  it.each([
+    ["6 characters", "a".repeat(6)],
+    ["72 plain characters", "a".repeat(72)],
+    ["36 two-byte characters", E_ACUTE.repeat(36)],
+    ["24 three-byte characters", EURO.repeat(24)],
+    ["18 four-byte characters", FLEXED_BICEPS.repeat(18)],
+  ])("accepts a new password of %s", (_label, value) => {
+    expect(messageFor(zNewPassword, value)).toBeUndefined();
+  });
+
+  it.each([
+    ["73 plain characters", "a".repeat(73)],
+    ["72 characters that are 73 bytes", `${"a".repeat(71)}${E_ACUTE}`],
+    ["37 two-byte characters", E_ACUTE.repeat(37)],
+    ["19 four-byte characters", FLEXED_BICEPS.repeat(19)],
+  ])("refuses a new password of %s, with its message", (_label, value) => {
+    expect(messageFor(zNewPassword, value)).toBe(ZodMessages.user.passwordMax);
+  });
+
+  it("refuses a new password under 6 characters with the minimum's message", () => {
+    expect(messageFor(zNewPassword, "a".repeat(5))).toBe(ZodMessages.user.passwordMin);
+  });
+
+  it("keeps the login password free of a maximum", () => {
+    expect(messageFor(zPassword, "a".repeat(200))).toBeUndefined();
+    expect(messageFor(zPassword, "a".repeat(5))).toBe(ZodMessages.user.passwordMin);
+  });
+
+  it.each([
+    ["register", createUserSchema.shape.body, { username: "john", email: "john@example.com" }],
+    ["reset password", resetPasswordSchema, {}],
+    ["change password", changePasswordSchema, { currentPassword: "old-password" }],
+  ] as const)("refuses a 73-character new password at %s", (_label, schema, rest) => {
+    const password = "a".repeat(73);
+
+    expect(issueFor(schema, { ...rest, password, passwordConfirmation: password })).toEqual({
+      path: ["password"],
+      message: ZodMessages.user.passwordMax,
+    });
+  });
+
+  it("accepts a 200-character password at login", () => {
+    const body = { email: "john@example.com", password: "a".repeat(200) };
+
+    expect(issueFor(loginUserSchema.shape.body, body)).toBeUndefined();
+  });
+
+  it("accepts an email of 254 characters and refuses one of 255", () => {
+    const domain = "@example.com";
+
+    expect(messageFor(zEmail, `${"a".repeat(254 - domain.length)}${domain}`)).toBeUndefined();
+    expect(messageFor(zEmail, `${"a".repeat(255 - domain.length)}${domain}`)).toBe(
+      ZodMessages.user.emailMax,
+    );
+    expect(messageFor(zEmail, "nope")).toBe(ZodMessages.user.emailInvalid);
   });
 });
