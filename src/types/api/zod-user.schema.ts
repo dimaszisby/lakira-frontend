@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ZodMessages } from "@/constants/zod-messages";
 import {
   zEmail,
+  zNewPassword,
   zPassword,
   zPasswordConfirmation,
   zPublicProfile,
@@ -15,7 +16,7 @@ export const createUserSchema = z.object({
     .object({
       username: zUsername,
       email: zEmail,
-      password: zPassword,
+      password: zNewPassword,
       passwordConfirmation: zPasswordConfirmation,
       isPublicProfile: zPublicProfile,
       role: zRole,
@@ -56,7 +57,7 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z
   .object({
-    password: zPassword,
+    password: zNewPassword,
     passwordConfirmation: zPasswordConfirmation,
   })
   // Confirmation is checked here rather than in the component so the error
@@ -75,7 +76,7 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, { message: ZodMessages.user.currentPasswordRequired }),
-    password: zPassword,
+    password: zNewPassword,
     passwordConfirmation: zPasswordConfirmation,
   })
   .refine((values) => values.password === values.passwordConfirmation, {

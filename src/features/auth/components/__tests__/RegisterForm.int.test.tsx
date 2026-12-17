@@ -133,6 +133,38 @@ describe("RegisterForm integration", () => {
     expect(registerSpy).not.toHaveBeenCalled();
   });
 
+  // The backend takes at most 72 bytes of password, bcrypt's limit, so the form says so before
+  // sending (#299).
+  it("shows the password limit and sends nothing when the password is 73 characters", async () => {
+    const user = userEvent.setup();
+    const registerSpy = jest.fn();
+
+    server.use(
+      http.post(REGISTER_ENDPOINT, () => {
+        registerSpy();
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+
+    renderWithProviders(<RegisterForm />);
+
+    await user.type(screen.getByLabelText(/username/i), "john");
+    await user.type(screen.getByLabelText(/email/i), TEST_EMAIL);
+    const password = screen.getByPlaceholderText(/enter your password/i);
+    await user.click(password);
+    await user.paste("a".repeat(73));
+    await user.click(screen.getByPlaceholderText(/confirm your password/i));
+    await user.paste("a".repeat(73));
+
+    expect(await screen.findByText(ZodMessages.user.passwordMax)).toBeInTheDocument();
+    expect(password).toHaveAccessibleDescription(ZodMessages.user.passwordMax);
+
+    const submit = screen.getByRole("button", { name: /register/i });
+    expect(submit).toBeDisabled();
+    await user.click(submit);
+    expect(registerSpy).not.toHaveBeenCalled();
+  });
+
   // The proxy answers 502 when the backend reports success without a token it
   // can store (ADR-0025). The form has to treat that as a failed sign-in.
   it("shows an error and does not redirect when the proxy could not start the session", async () => {

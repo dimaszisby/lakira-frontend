@@ -51,11 +51,46 @@ export const zUsername = z
   .min(USERNAME_MIN_LENGTH, { message: ZodMessages.user.usernameMin })
   .max(USERNAME_MAX_LENGTH, { message: ZodMessages.user.usernameMax })
   .regex(USERNAME_PATTERN, { message: ZodMessages.user.usernameCharacters });
-export const zEmail = z.string().email({ message: ZodMessages.user.emailInvalid });
-export const zPassword = z.string().min(6, { message: ZodMessages.user.passwordMin });
+
+/**
+ * The backend's password and email limits (#299). `RegisterRequest`, `ResetPasswordRequest` and
+ * `ChangePasswordRequest` take a password of 6 characters to 72 bytes in UTF-8, bcrypt's limit, so
+ * the maximum counts bytes: 72 plain characters, fewer with accented letters or emoji.
+ * `LoginRequest` gives no maximum, so `zPassword`, which login uses, has none and only
+ * `zNewPassword` adds it. Every email request takes at most 254 characters, in the same pattern as
+ * zod's own email regex. `zod-rules.test.ts` compares all of these with the OpenAPI snapshot.
+ */
+export const PASSWORD_MIN_LENGTH = 6;
+export const PASSWORD_MAX_BYTES = 72;
+export const EMAIL_MAX_LENGTH = 254;
+
+/**
+ * The length of a string in UTF-8, counted per code point. `TextEncoder` would do, but the unit
+ * suite's jsdom has none. A lone surrogate counts as 3, as `TextEncoder` encodes it as U+FFFD.
+ */
+const utf8ByteLength = (value: string): number => {
+  let bytes = 0;
+  for (const char of value) {
+    const codePoint = char.codePointAt(0) ?? 0;
+    bytes += codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+};
+
+export const zEmail = z
+  .string()
+  .email({ message: ZodMessages.user.emailInvalid })
+  .max(EMAIL_MAX_LENGTH, { message: ZodMessages.user.emailMax });
+export const zPassword = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordMin });
+export const zNewPassword = zPassword.refine(
+  (value) => utf8ByteLength(value) <= PASSWORD_MAX_BYTES,
+  { message: ZodMessages.user.passwordMax },
+);
 export const zPasswordConfirmation = z
   .string()
-  .min(6, { message: ZodMessages.user.passwordConfirmMin });
+  .min(PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordConfirmMin });
 export const zPublicProfile = z.boolean().optional().default(true);
 export const zRole = z.enum(["user", "admin"]).optional().default("user");
 
