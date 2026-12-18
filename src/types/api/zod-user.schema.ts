@@ -7,7 +7,6 @@ import {
   zPassword,
   zPasswordConfirmation,
   zPublicProfile,
-  zRole,
   zUsername,
 } from "@/constants/zod-rules";
 
@@ -19,7 +18,6 @@ export const createUserSchema = z.object({
       password: zNewPassword,
       passwordConfirmation: zPasswordConfirmation,
       isPublicProfile: zPublicProfile,
-      role: zRole,
     })
     .refine((data) => data.password === data.passwordConfirmation, {
       message: ZodMessages.user.passwordMismatch,

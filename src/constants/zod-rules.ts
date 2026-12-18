@@ -92,7 +92,6 @@ export const zPasswordConfirmation = z
   .string()
   .min(PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordConfirmMin });
 export const zPublicProfile = z.boolean().optional().default(true);
-export const zRole = z.enum(["user", "admin"]).optional().default("user");
 
 /**
  * * Metric Category
