@@ -78,15 +78,14 @@ describe("RegisterForm integration", () => {
       expect(mockPush).toHaveBeenCalledWith("/metrics");
     });
 
-    expect(registerPayloadSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        username: "john",
-        email: TEST_EMAIL,
-        password: "password123",
-        passwordConfirmation: "password123",
-        isPublicProfile: true,
-      }),
-    );
+    // Exactly the contract's RegisterRequest keys: no `role` (#303).
+    expect(registerPayloadSpy).toHaveBeenCalledWith({
+      username: "john",
+      email: TEST_EMAIL,
+      password: "password123",
+      passwordConfirmation: "password123",
+      isPublicProfile: true,
+    });
   });
 
   it("shows mismatch validation and keeps submit disabled", async () => {
