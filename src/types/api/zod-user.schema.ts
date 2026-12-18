@@ -27,13 +27,17 @@ export const createUserSchema = z.object({
     }),
 });
 
+/**
+ * The contract's `UpdateUserRequest` (#301): the profile only. The backend refuses `password` and
+ * `email` with a 400, since they change through `POST /auth/change-password` and
+ * `POST /auth/change-email`, and ignores any other key. No field has a default: zod 4 applies a
+ * default inside `.optional()`, so `zPublicProfile` here would turn a rename into a request that
+ * also makes the profile public.
+ */
 export const updateUserSchema = z.object({
   body: z.object({
     username: zUsername.optional(),
-    email: zEmail.optional(),
-    password: zPassword.optional(),
-    isPublicProfile: zPublicProfile.optional(),
-    role: zRole.optional(),
+    isPublicProfile: z.boolean().optional(),
   }),
 });
 
