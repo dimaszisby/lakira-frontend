@@ -941,6 +941,85 @@ describe("the headers a request carries to the backend", () => {
     expect(sent.has(CONTENT_LENGTH)).toBe(false);
     expect(sent.get("accept-language")).toBe("id-ID");
   });
+
+  /** The headers of the nth call the proxy made to the backend. */
+  const sentHeaders = (fetchMock: jest.Mock, call = 0) =>
+    (fetchMock.mock.calls[call][1] as RequestInit).headers as Headers;
+
+  // AC-4 of #305: the browser's cookies are the proxy's to read. They name the
+  // refresh cookie as the backend does not, and carry the access token, which
+  // goes as the bearer header (ADR-0066).
+  it("does not forward the browser's cookies", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(200));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await GET(
+      request("metrics", { [SESSION_COOKIE_NAME]: "session", [REFRESH_COOKIE_NAME]: "r1" }),
+      context("metrics"),
+    );
+
+    expect(sentHeaders(fetchMock).has("cookie")).toBe(false);
+    expect(sentHeaders(fetchMock).get("authorization")).toBe("Bearer session");
+  });
+
+  // AC-2 of #305: switch-org rotates the caller's session and answers 401
+  // without the refresh cookie, under the backend's name (lakira-backend #428).
+  it("sends the refresh cookie under the backend's name, and nothing else, to switch-org", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(400));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await POST(
+      request(
+        SWITCH_PATH,
+        { [SESSION_COOKIE_NAME]: "session", [REFRESH_COOKIE_NAME]: "r1", theme: "dark" },
+        "POST",
+      ),
+      context(...SWITCH_SEGMENTS),
+    );
+
+    expect(sentHeaders(fetchMock).get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=r1`);
+  });
+
+  // Without the refresh cookie the backend answers 401, and a session with no
+  // refresh cookie cannot be refreshed: it is over, and both cookies go.
+  it("sends no cookie to switch-org without a refresh cookie, and ends the session on its 401", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(401));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const response = await POST(
+      request(SWITCH_PATH, { [SESSION_COOKIE_NAME]: "session" }, "POST"),
+      context(...SWITCH_SEGMENTS),
+    );
+
+    expect(sentHeaders(fetchMock).has("cookie")).toBe(false);
+    expect(response.status).toBe(401);
+    const cookies = setCookies(response);
+    expect(cookies[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(cookies[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
+  // AC-3 of #305: the refresh redeemed the browser's token, and the backend
+  // revokes the whole family when a redeemed one comes back.
+  it("retries switch-org with no refresh cookie when the refresh rotated none", async () => {
+    mockRefresh.mockResolvedValue(refreshed(usableToken(), null));
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(upstream(401))
+      .mockResolvedValueOnce(upstream(400));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await POST(
+      request(
+        SWITCH_PATH,
+        { [SESSION_COOKIE_NAME]: "expired", [REFRESH_COOKIE_NAME]: "r" },
+        "POST",
+      ),
+      context(...SWITCH_SEGMENTS),
+    );
+
+    expect(sentHeaders(fetchMock, 0).get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=r`);
+    expect(sentHeaders(fetchMock, 1).has("cookie")).toBe(false);
+  });
 });
 
 describe("the client address a request carries to the backend", () => {
@@ -1083,6 +1162,15 @@ describe("a response that issues an access token", () => {
       ),
       context(...SWITCH_SEGMENTS),
     );
+
+    // AC-3 of #305: the retry carries the token the refresh rotated to. The one
+    // it redeemed, sent again, would read as reuse and revoke the whole family.
+    const sentCookie = (call: number) =>
+      ((jest.mocked(global.fetch).mock.calls[call][1] as RequestInit).headers as Headers).get(
+        "cookie",
+      );
+    expect(sentCookie(0)).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=r`);
+    expect(sentCookie(1)).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=rotated-old-org`);
 
     expect(response.status).toBe(200);
     const cookies = setCookies(response);

@@ -37,8 +37,11 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 1. Joins the catch-all segments onto the base URL and copies the query string across.
 2. Reads the `__Host-lakira_token` cookie. If present, sets `Authorization: Bearer <token>`; if absent,
    explicitly deletes any inbound `Authorization` header rather than forwarding it.
-3. Forwards all headers except `connection`, `content-length`, `host`, `x-request-id`,
-   `x-real-ip`, `forwarded` and every `x-forwarded-*`. The backend takes an incoming request id as its
+3. Forwards all headers except `connection`, `cookie`, `content-length`, `host`, `x-request-id`,
+   `x-real-ip`, `forwarded` and every `x-forwarded-*`. The browser's cookies are the proxy's to read:
+   the backend is sent the access token as the bearer header, and the refresh token, as
+   `lakira_refresh`, only on an operation in `REFRESH_COOKIE_API_PATHS`, which is `auth/switch-org`
+   ([ADR-0066](../explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)). The backend takes an incoming request id as its
    own, so a browser may not send one; the proxy sends the id it minted for its own log lines
    instead, and the backend echoes it on the response, which reaches the browser
    ([log events](./log-events.md#the-request-id)). The backend rate-limits by client address, so the proxy writes
@@ -161,9 +164,14 @@ failing loudly. Two of the four logged incidents trace back to this class of bug
 ## Switching organization
 
 `OrganizationSwitcher` on `/organization` calls `POST /api/proxy/auth/switch-org` with the target
-`organizationId`. That path is secured, so the proxy requires a session as for any other. The
-backend checks the membership (403 otherwise), returns a new access token in the body, and sets a
-new refresh cookie.
+`organizationId`. That path is secured, so the proxy requires a session as for any other. It also
+sends the browser's refresh token as `lakira_refresh`, which the backend requires since
+lakira-backend #428 and answers 401 without. The backend checks the membership (403 otherwise),
+rotates the refresh token within its family, returns a new access token in the body, and sets the
+new refresh cookie. When the switch is retried after a refresh, the retry carries the refresh token
+the refresh returned: the one it redeemed, sent again, would read as reuse and revoke the whole
+family
+([ADR-0066](../explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)).
 
 The proxy stores both on that one response: the access token becomes the session cookie and is
 removed from the body, and the refresh cookie is re-scoped to this origin

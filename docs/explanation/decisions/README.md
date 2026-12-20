@@ -91,6 +91,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0063](./adr-0063-log-lines-carry-a-keyed-actor-where-the-token-is-checked.md)                       | Log lines carry a keyed actor, where the token is checked                                      | Accepted       | 2026-12-12 | kit `security-logging` (#270)       |
 | [ADR-0064](./adr-0064-the-proxy-mints-the-request-id-it-sends-the-backend.md)                            | The proxy mints the request id it sends the backend                                            | Accepted       | 2026-12-12 | kit `security-logging` (#270)       |
 | [ADR-0065](./adr-0065-a-page-restored-from-the-back-forward-cache-reloads.md)                            | A signed-in page restored from the back-forward cache reloads                                  | Accepted       | 2026-12-14 | #286                                |
+| [ADR-0066](./adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)         | The proxy sends the backend only the refresh cookie an operation takes                         | Proposed       | 2026-12-20 | #305                                |
 
 ## Where the other decisions went
 

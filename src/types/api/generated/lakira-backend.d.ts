@@ -844,14 +844,17 @@ export interface paths {
         put?: never;
         /**
          * Switch active organization
-         * @description Switches the authenticated user's active organization context. Validates the user has an active membership in the target organization, then issues a new access token with the new `organizationId` claim and a fresh refresh token cookie.
+         * @description Switches the authenticated user's active organization context. Needs the bearer access token and the caller's `lakira_refresh` HttpOnly cookie: without the cookie it answers 401. Validates the user has an active membership in the target organization, then rotates the caller's refresh token within its family, as `/auth/refresh` does, and issues a new access token with the new `organizationId` claim and the new refresh cookie. The user's other sessions are left as they are. A cookie that was already rotated or revoked invalidates its entire token family (reuse detection).
          */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie: {
+                    /** @description Opaque refresh token of the session being switched; 86 base64url characters */
+                    lakira_refresh: string;
+                };
             };
             requestBody: {
                 content: {
