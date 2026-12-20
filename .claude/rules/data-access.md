@@ -27,7 +27,7 @@ component → TanStack Query hook → feature api.ts → axios (src/services/api
 
 ### The proxy
 
-`src/app/api/proxy/[...path]/route.ts` reads the httpOnly session cookie and sets `Authorization: Bearer <token>`.
+`src/app/api/proxy/[...path]/route.ts` reads the httpOnly session cookie and sets `Authorization: Bearer <token>`. It does not forward the browser's `Cookie` header; an operation in `REFRESH_COOKIE_API_PATHS` (`auth/switch-org`) is sent the refresh token as `lakira_refresh`, and a retry after a refresh sends the rotated one ([ADR-0066](../../docs/explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)).
 
 **It denies by default.** A request without a token is rejected with 401 unless its path is in `PUBLIC_API_PATHS` (`src/lib/auth-paths.ts`), which lists the eight unauthenticated auth entry points and nothing else. That list is derived from the OpenAPI contract, where every other operation declares `security`. Adding a new authed backend resource requires **no change** — it is protected the moment it exists.
 

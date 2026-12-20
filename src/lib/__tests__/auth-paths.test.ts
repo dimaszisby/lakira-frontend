@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { BACKEND_REFRESH_COOKIE_NAME } from "@/constants/app";
 import { readContract } from "@/src/test-utils/openapi-contract";
 
 import {
@@ -11,6 +12,8 @@ import {
   PROTECTED_APP_PATHS,
   PROXY_MATCHER,
   PUBLIC_API_PATHS,
+  REFRESH_COOKIE_API_PATHS,
+  takesRefreshCookie,
   TOKEN_ISSUING_API_PATHS,
 } from "../auth-paths";
 
@@ -431,5 +434,76 @@ describe("TOKEN_ISSUING_API_PATHS stays complete", () => {
   it("lists every operation whose success response carries a token", () => {
     const listed = [...TOKEN_ISSUING_API_PATHS].map((apiPath) => `POST /${apiPath}`).sort();
     expect(tokenReturningOperations()).toEqual(listed);
+  });
+});
+
+describe("REFRESH_COOKIE_API_PATHS stays complete", () => {
+  // The browser's Cookie header never reaches the backend, so an operation that
+  // takes the refresh cookie gets it only from the proxy's list or from a route
+  // of this app's own (ADR-0066). One the contract adds and neither sends it to
+  // answers 401, as switch-org did after lakira-backend #428.
+  type Parameter = { $ref?: string; in?: string; name?: string };
+  type Operation = { responses?: unknown; parameters?: Parameter[] };
+  type Contract = { paths: Record<string, Record<string, Operation>> };
+
+  const contract = readContract<Contract>();
+
+  /** A parameter given by `$ref`, followed into `components`. */
+  const resolve = (parameter: Parameter): Parameter =>
+    parameter.$ref
+      ? (parameter.$ref
+          .split("/")
+          .slice(1)
+          .reduce<unknown>(
+            (node, key) => (node as Record<string, unknown>)[key],
+            contract,
+          ) as Parameter)
+      : parameter;
+
+  /** Called by this app's own server code, never through the proxy. */
+  const SENT_BY_OWN_ROUTE = new Set([
+    // `src/lib/auth-refresh.ts`, which coalesces refreshes.
+    "auth/refresh",
+    // `src/app/api/auth/logout/route.ts`.
+    "auth/logout",
+  ]);
+
+  /** The path, without its leading slash, of every operation with the refresh cookie parameter. */
+  const refreshCookieOperations = (): string[] => {
+    const found = new Set<string>();
+    for (const [apiPath, operations] of Object.entries(contract.paths)) {
+      // A path item's own `parameters` apply to every operation under it.
+      const shared = (operations as { parameters?: Parameter[] }).parameters ?? [];
+      for (const operation of Object.values(operations)) {
+        if (!operation.responses) continue;
+        const takesIt = [...shared, ...(operation.parameters ?? [])]
+          .map(resolve)
+          .some(
+            (parameter) =>
+              parameter.in === "cookie" && parameter.name === BACKEND_REFRESH_COOKIE_NAME,
+          );
+        if (takesIt) found.add(apiPath.replace(/^\//, ""));
+      }
+    }
+    return [...found].sort();
+  };
+
+  it("finds the operations that take the refresh cookie in the contract", () => {
+    // If this is ever empty the walk has stopped seeing the contract, and the
+    // comparison below would pass for the wrong reason.
+    expect(refreshCookieOperations()).toContain("auth/switch-org");
+  });
+
+  it("sends it to every such operation the app's own routes do not call", () => {
+    const listed = [...REFRESH_COOKIE_API_PATHS, ...SENT_BY_OWN_ROUTE].sort();
+    expect(refreshCookieOperations()).toEqual(listed);
+  });
+
+  it("matches the path exactly, whatever its case", () => {
+    const switchOrg = "auth/switch-org".split("/");
+    expect(takesRefreshCookie(switchOrg)).toBe(true);
+    expect(takesRefreshCookie(["Auth", "Switch-Org"])).toBe(true);
+    expect(takesRefreshCookie(["auth", "profile"])).toBe(false);
+    expect(takesRefreshCookie([...switchOrg, "x"])).toBe(false);
   });
 });

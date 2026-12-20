@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import {
+  BACKEND_REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
   REFRESH_MAX_AGE_SECONDS,
@@ -15,6 +16,7 @@ import {
   isPublicApiPath,
   isSignInApiPath,
   isTokenIssuingApiPath,
+  takesRefreshCookie,
 } from "@/lib/auth-paths";
 import type { RefreshResult } from "@/lib/auth-refresh";
 import {
@@ -56,9 +58,14 @@ import {
  * Every other `X-Forwarded-*` header is dropped by prefix too (`FORWARDED_PREFIX`):
  * the proxy states the protocol itself, from the app's configured origin, and
  * sends no host, since the backend reads none (ADR-0059).
+ *
+ * So is the browser's `Cookie` header. Its cookies are this server's to read:
+ * the access token goes as the bearer header, and the refresh token only to an
+ * operation that takes it, under the backend's name (ADR-0066).
  */
 const FORWARDED_HEADER_BLOCKLIST = new Set([
   "connection",
+  "cookie",
   "content-length",
   "host",
   REQUEST_ID_HEADER,
@@ -210,10 +217,17 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     return jsonResponse(REQUEST_TOO_LARGE_BODY, 413);
   }
 
-  const send = (bearer: string | null) => {
+  // Only an operation that takes the refresh cookie gets it (ADR-0066).
+  const sendsRefreshCookie = takesRefreshCookie(rawSegments);
+  const refreshCookie = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
+
+  const send = (bearer: string | null, refreshToken: string | undefined) => {
     const headers = new Headers(upstreamHeaders);
     if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
     else headers.delete("Authorization");
+    if (sendsRefreshCookie && refreshToken) {
+      headers.set("cookie", `${BACKEND_REFRESH_COOKIE_NAME}=${refreshToken}`);
+    }
 
     const init: RequestInit & { duplex?: "half" } = {
       method: request.method,
@@ -234,21 +248,21 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   let isRefreshUnavailable = false;
 
   try {
-    response = await send(token);
+    response = await send(token, refreshCookie);
 
     // Retry once on 401. The backend issues 15-minute access tokens, so an
     // otherwise-valid session hits this constantly; without the retry the app
     // stops working a quarter of an hour after login.
     if (response.status === 401) {
-      const outcome = await refreshAccessToken(
-        request.cookies.get(REFRESH_COOKIE_NAME)?.value,
-        address,
-      );
+      const outcome = await refreshAccessToken(refreshCookie, address);
       if (outcome.status === "unavailable") isRefreshUnavailable = true;
       if (outcome.status === "refreshed") {
         refreshed = outcome;
         logger.info("proxy.refreshed", { path: loggedPath });
-        response = await send(refreshed.token);
+        // The refresh redeemed `refreshCookie`. Presented again, the backend
+        // reads it as reuse and revokes the whole session family, so the retry
+        // carries the token the refresh rotated to, or none at all.
+        response = await send(refreshed.token, refreshed.refreshToken ?? undefined);
       }
     }
   } catch (error) {

@@ -95,6 +95,28 @@ export const TOKEN_ISSUING_API_PATHS = new Set([
   "auth/refresh",
 ]);
 
+/**
+ * Backend operations the proxy sends the refresh cookie to, under the
+ * backend's name for it (`BACKEND_REFRESH_COOKIE_NAME`).
+ *
+ * The browser's own `Cookie` header never reaches the backend: it names the
+ * refresh cookie `__Secure-lakira_refresh` (ADR-0062), which the backend does
+ * not read, and it carries the access token, which goes as the bearer header.
+ * So an operation that takes the refresh cookie gets it only from this list
+ * (ADR-0066). `auth/switch-org` rotates the caller's session and answers 401
+ * without it (lakira-backend #428).
+ *
+ * The contract's other two, `auth/refresh` and `auth/logout`, are this app's
+ * own server code's to call: `src/lib/auth-refresh.ts` coalesces refreshes and
+ * `src/app/api/auth/logout/route.ts` signs out. `src/lib/__tests__/auth-paths.test.ts`
+ * fails when the contract adds one that is in neither place.
+ */
+export const REFRESH_COOKIE_API_PATHS = new Set(["auth/switch-org"]);
+
+/** Does the proxy send the refresh cookie to this backend path? */
+export const takesRefreshCookie = (segments: readonly string[]): boolean =>
+  REFRESH_COOKIE_API_PATHS.has(segments.join("/").toLowerCase());
+
 /** Does a successful `POST` to this backend path return an access token? */
 export const isTokenIssuingApiPath = (segments: readonly string[]): boolean =>
   TOKEN_ISSUING_API_PATHS.has(segments.join("/").toLowerCase());
