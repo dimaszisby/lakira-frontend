@@ -1,6 +1,6 @@
 # ADR-0066 - The proxy sends the backend only the refresh cookie an operation takes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Related:** ADR-0025 (the proxy sets the session cookie), ADR-0062 (the session cookies carry
   `__Host-` and `__Secure-` name prefixes), ADR-0054 (a refresh the backend cannot answer keeps the
