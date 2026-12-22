@@ -1,6 +1,6 @@
 # ADR-0068 - The hop to the backend uses TLS unless the backend is on a private host
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Related:** ADR-0047 (the frontend runs on the backend's VPS), ADR-0050 (server-side calls reach
   the proxy on loopback), ADR-0059 (the proxy writes its own forwarded and caching headers)
