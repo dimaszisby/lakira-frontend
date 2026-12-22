@@ -128,6 +128,11 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
+  "overrides": {
+    "jest-environment-jsdom": {
+      "parse5": "^8.1.1"
+    }
+  },
   "allowScripts": {
     "cypress@15.21.0": true,
     "msw": false,
