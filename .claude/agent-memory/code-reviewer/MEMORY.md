@@ -35,3 +35,4 @@
 - [Sign-out clears memory review](project_sign-out-clears-memory_review.md) — approve w/ warnings; clear() under mounted observers refetches, bfcache invisible to e2e
 - [Security logging review](project_security-logging_review.md) - request changes, fixed in #270; differential-probe audit-attribute parsers vs the authenticating parser, scan tests, redacted field names
 - [Switch-org refresh cookie review](project_switch-org-refresh-cookie_review.md) — approve w/ warnings; cited ADR may not exist, probe decoded cookie into Headers, contract walk misses $ref params
+- [Advisory time frames + data classification review](project_advisory-time-frames-data-classification_review.md) — request changes; check "not yet" claims vs Fixed findings, dead storage keys, hook gcTime overrides
