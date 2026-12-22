@@ -24,7 +24,7 @@ Server-only vars (no prefix) are readable in route handlers, `src/proxy.ts` (the
 
 | Var | Public | Used by |
 |---|---|---|
-| `API_URL` | server | `api/proxy/[...path]`, `api/auth/{logout,revive,session}` — the backend base URL |
+| `API_URL` | server | `api/proxy/[...path]`, `api/auth/{logout,revive}` — the backend base URL |
 | `NEXT_PUBLIC_API_BASE_URL` | **public** | proxy fallback; `next.config.ts` derives the CSP `connect-src` origin from it |
 | `NEXT_PUBLIC_APP_URL` | **public** | the public origin `resolveAppOrigin()` returns, first candidate; printed by `robots.ts` and `sitemap.ts`; its protocol is the proxy's `X-Forwarded-Proto` to the backend (ADR-0059), so a production image built with `http://` makes a backend that requires HTTPS refuse every call. Server-side calls to `/api/proxy` do not use it since ADR-0050 |
 | `NEXT_PUBLIC_SITE_URL` | **public** | public origin, second candidate |
@@ -55,7 +55,7 @@ Per environment:
 | staging | not provisioned: the stack on the VPS (ADR-0047). The backend's own staging runs on Render again since lakira-backend #273 (2026-11-07) |
 | production | not provisioned; no domain yet |
 
-Keep `API_URL` and `NEXT_PUBLIC_API_BASE_URL` **equal** within an environment. The FE CI secret feeding both is `STAGING_API_BASE_URL`.
+Keep `API_URL` and `NEXT_PUBLIC_API_BASE_URL` **equal** within an environment.
 
 ## Read env through `src/lib/env.ts`
 
@@ -75,13 +75,9 @@ Parsing is deliberately lenient — every field is optional and nothing throws a
 - **`NEXT_PUBLIC_ENABLE_DUMMY_ACTIONS` is absent from both CI/CD env docs.** Fix that when you next touch them.
 - **`next.config.ts` still reads `process.env.NEXT_PUBLIC_API_BASE_URL` directly** to derive the CSP `connect-src` origin. It runs before the app's module graph exists and cannot import from `src/`, so this one read stays raw. Keep it in sync with `.env.example` by hand.
 
-## Resolved (kept for context)
+## The local port
 
-These were live problems and are now fixed; do not reintroduce them.
-
-- The three conflicting local API defaults are gone. **`:8001` won.** It is what `docs/tutorials/getting-started.md` and `docs/how-to/development/run-against-a-local-backend.md` tell you to start the backend on, both validated by running them verbatim, and it avoids the macOS AirPlay clash on the backend's own default of `5000`. The competing `:4000` that appeared in some reference prose is retired. The single dev default now lives in `DEV_API_BASE_URL` in `src/lib/env.ts`.
-- `src/app/api/auth/login/route.ts` was deleted on 2026-09-12. It had been unreachable since it was written — login goes through `/api/proxy/auth/login` — so it was a second, divergent login implementation. Its refresh-cookie capture moved into the proxy, which is where login actually runs. (It was also the route that once built `undefined/auth/login`.)
-- `.env.example` exists at the repo root, and `.gitignore` carries a `!.env.example` negation so the blanket `.env*` rule does not swallow it.
+The backend runs on `:8001` locally, not on its own default of `5000`, which clashes with macOS AirPlay. The one dev default is `DEV_API_BASE_URL` in `src/lib/env.ts`.
 
 ## Rules for adding a var
 

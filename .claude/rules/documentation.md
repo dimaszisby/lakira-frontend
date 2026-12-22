@@ -237,7 +237,7 @@ leaving roughly two thirds of real issues unverified — see `.claude/rules/acce
 
 Acceptance proves the thing was built; gates prove nothing else broke. Both, separately. Tick them
 by name; the commands live in the gate table in `.claude/rules/workflow.md`
-§ Gates are named, not asserted, and `/pre-push` runs them in CI's order. The triggers are
+§ Gates are named, not asserted, and `/pre-push` runs them in sequence. The triggers are
 inline here because they decide whether a box applies at all.
 
 - [ ] lint
@@ -285,7 +285,7 @@ A pointer, not a summary of the other three files.
 # <Title>
 
 **Status:** <what phase, what is blocking>
-**Slug:** `<slug>` · **Branch:** `feat/<slug>`
+**Slug:** `<slug>` · **Branch:** `<type>/<N>-<slug>` · **Issue:** #N
 
 - [Plan](<slug>-plan.md) — goals, acceptance criteria, phases
 - [Checklist](<slug>-checklist.md) — work items, acceptance, gates

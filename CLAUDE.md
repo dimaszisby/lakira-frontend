@@ -2,7 +2,7 @@
 
 Guidance for Claude Code (claude.ai/code) working in this repository.
 
-This file is an **index**. The substance lives one hop away in `.claude/rules/`, each scoped by `paths:` frontmatter so it loads only when relevant. Do not restate rule content here.
+This file is an **index**. The substance lives one hop away in `.claude/rules/`. Most rules are scoped by `paths:` frontmatter and load only when relevant; `workflow.md`, `commands.md` and `code-style.md` have none and load every session. Do not restate rule content here.
 
 ## Project overview
 
@@ -40,7 +40,7 @@ Canonical list: [`docs/reference/commands.md`](docs/reference/commands.md). Do n
 npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
 ```
 
-Those are CI's `checks` and `unit` jobs. Run them before proposing a change is complete; `/pre-push` runs the full sequence.
+Those are CI's `checks` job, except its format check, and its `unit` job. Run them before proposing a change is complete; `/pre-push` runs the full sequence.
 
 ## Task defaults
 
@@ -84,9 +84,9 @@ Worth knowing about:
 Things a reasonable reader would otherwise assume are true, and are not:
 
 - **Cache keys are organization-scoped.** Every `src/features/*/keys.ts` except `auth` takes `organizationId` as a required first argument, so a missed call site is a compile error. Do not add a key factory without it — see ADR-0015 and `src/features/__tests__/key-tenant-scoping.test.ts`.
-- **No file is exempt from the layer rule.** `src/components/**` was unmapped in `boundaries/elements` until 2026-08-17, so the `components` boundary never ran and 18 inversions accumulated. Six files were then quarantined at the bottom of `eslint.config.mjs`. The last two, `Header.tsx` and `Sidebar.tsx`, were brought inside the rule on 2026-10-13 (kit `unquarantine-layout-files`): the sign-out mutation now lives in `src/app/(app)/_components/AppShell.tsx` and reaches the sidebar as props. Do not start a new exemption list.
-- **Integration tests are MSW-backed, per test rather than globally.** `src/test-utils/msw/handlers.ts` is an empty array _by design_: the server runs `onUnhandledRequest: "error"` and each suite declares its own requests via `server.use()`. That is stricter than a shared handler list. (An earlier note here claimed tests mocked feature hooks at module level; verified false on 2026-08-27 — no suite does.)
-- **Coverage thresholds are real as of 2026-08-27, and measure source only as of 2026-10-19.** Global thresholds sit just below measured coverage: 54/45/48/54 % against a measured 55.61/46.14/49.74/55.13 % on 2026-10-19. Before that date test files counted as source, so every integration suite lowered the figure; the old 42/43/37/41 % was on that basis. `coverage:check --strict` runs in CI. Before 2026-08-27 they were 3/2/3/3 %, roughly a tenth of actual. Do not lower them to make a build pass, and ratchet them again when measured coverage is two points clear.
+- **No file is exempt from the layer rule**, `src/components/**` included. Do not start an exemption list: when a shared component needs application state, pass it down as props, as `src/app/(app)/_components/AppShell.tsx` does for sign-out (`.claude/rules/architecture.md`).
+- **Integration tests are MSW-backed, per test rather than globally.** `src/test-utils/msw/handlers.ts` is an empty array _by design_: the server runs `onUnhandledRequest: "error"` and each suite declares its own requests via `server.use()`. That is stricter than a shared handler list.
+- **Coverage thresholds are real gates.** They sit just below measured coverage and count source, not test files, and `coverage:check --strict` runs in CI. The figures are in `.claude/rules/testing.md` § Coverage. Do not lower them to make a build pass, and ratchet them again when measured coverage is two points clear.
 - **The OpenAPI snapshot drifts whenever the backend publishes a spec change**, even a description-only one; last synced 2026-12-20 (backend #428). The `api-contract` check then fails on `dev` and on every open PR at once. Run `npm run api:spec:check` before trusting `src/types/dtos/**` and before handing over any PR — `api:types:check` compares only local files. It is a gate that works, not a known gap.
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -15,7 +15,7 @@ npm run test:integration     # *.int.test.ts(x) only
 
 The filename decides which suite a test belongs to. Never put both kinds in one file.
 
-These four gates are what CI's `checks` job runs — run them before proposing a change is complete:
+These cover CI's `checks` job, except its format check, and its `unit` job. Run them before proposing a change is complete:
 
 ```bash
 npm run lint && npm run lint:css && npm run typecheck && npm run test:unit

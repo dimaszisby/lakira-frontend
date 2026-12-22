@@ -61,7 +61,7 @@ A feature under `src/features/<name>/` uses this anatomy. Not every file is requ
 | `hooks/` | One file per operation, named `<operation>.<kind>.ts` — `detail.query.ts`, `create.mutation.ts`, `list.cursor-page.query.ts`, `list.cursor-infinite.query.ts`, `list.offset.query.ts`. Re-exported from `hooks/index.ts`. |
 | `components/` | Feature UI plus `components/__tests__/`. |
 
-**Known deviations** — match the convention above for new work, do not copy these: `metrics` keeps a local `metric.api.ts` / `metric.dto.ts` instead of using `api.ts` and `src/types/dtos/`; `data-visualizations` is flat (`hooks.ts`, `state.ts`, `viz-helpers.ts`); `auth` has no `api.ts` and uses `src/services/api/auth.api.ts`.
+**Known deviations** — match the convention above for new work, do not copy these: `metrics` keeps a local `metric.api.ts` / `metric.dto.ts` instead of using `api.ts` and `src/types/dtos/`; `data-visualizations` is flat (`hooks.ts`, `state.ts`, `viz-helpers.ts`); `auth` splits its calls: `api.ts` holds email verification and password operations, while register, login, logout and the profile read stay in `src/services/api/auth.api.ts`.
 
 Cross-feature imports are allowed only through `src/features/shared/` (`buildQueryString`, `buildCursorQueryString`, `CursorListParams`).
 

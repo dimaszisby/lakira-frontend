@@ -47,16 +47,19 @@ describe("MetricCard", () => {
 ```tsx
 import { axe } from "jest-axe";
 
-const { container } = renderWithProviders(<MetricsPageClient />, {
+const { container } = renderWithProviders(<MetricsPageClient initialParams={initialParams} />, {
   route: "/metrics",
-  initialQueryData: [[metricsKeys.list({}), fixture]],
+  // The key must be the one the page builds: same organization, same list params.
+  initialQueryData: [
+    { queryKey: metricsKeys.cursor.pages(TEST_ORGANIZATION_ID, listParams), data: fixture },
+  ],
 });
 
 expect(await screen.findByRole("heading", { name: /metrics/i })).toBeVisible();
 expect(await axe(container)).toHaveNoViolations();
 ```
 
-**MSW:** `jest.integration.setup.ts` runs with `onUnhandledRequest: "error"` and `src/test-utils/msw/handlers.ts` is an **empty array**. Any escaped request fails the test immediately. Existing tests mock feature hooks at the module level. If you add network-level handlers, put shared ones in `handlers.ts` and use `server.use()` only for genuinely test-specific overrides.
+**MSW:** `jest.integration.setup.ts` runs with `onUnhandledRequest: "error"` and `src/test-utils/msw/handlers.ts` is an **empty array**. Any escaped request fails the test immediately. Declare every request the test expects with `server.use()` in that test; no integration suite mocks a feature hook. Add to `handlers.ts` only a request that every integration suite would otherwise repeat.
 
 ## Rules
 
@@ -71,9 +74,7 @@ expect(await axe(container)).toHaveNoViolations();
 
 ## Where the gaps are
 
-In rough priority order, the untested surface: `src/services/**` (the entire API and error layer — `normalizeApiError`, `handleApiError`, the retry policy), every feature `hooks/` directory, and all `mappers.ts` / `keys.ts` / `cache.ts` files. `src/components/ui/` is already well covered.
-
-The proxy, the auth routes, and the error layer are the highest-risk untested code in the repo. If asked where to start, start there.
+Look for a `__tests__/` folder beside the source before choosing, since this list goes stale. The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own, and the retry policy in `src/services/api/api.ts`. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is already well covered.
 
 ## Finishing
 

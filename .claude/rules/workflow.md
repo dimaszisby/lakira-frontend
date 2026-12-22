@@ -131,8 +131,8 @@ and paste the failure. "Tests pass" is not a status.
 | e2e (csp)    | `npm run test:e2e:csp`                             | always when `e2e` runs; it is the only suite in which the browser enforces the Content Security Policy |
 | e2e (csp, stack) | `npm run test:e2e:csp:stack`                   | the CSP, `src/proxy.ts`, the root layout or a script-emitting dependency changed; before a release. Needs the local stack |
 
-`/pre-push` runs these in CI's own order and is the canonical local sequence — use it rather than
-inventing an order here.
+`/pre-push` is the canonical local sequence — use it rather than inventing an order here. CI runs
+its jobs side by side (ADR-0036).
 
 **Every gate in this table runs on every pull request except `e2e (stack)` and `e2e (csp, stack)`.**
 `format` included as of 2026-09-20 — it is the last step of the `checks` job, so a formatting
@@ -156,8 +156,6 @@ gate (2026-10-01, #63).
 
 For anything touching routing, auth, or caching, check `docs/internal/incidents/` first — four logged postmortems cover exactly those areas, and their causes recur.
 
-The bar: would a staff engineer approve this as-is?
-
 ## Review before docs
 
 Review can invalidate an implementation choice, and documentation written before that lands gets
@@ -165,15 +163,15 @@ written twice. Order is gates → review → fix → docs.
 
 ## Subagents
 
-Use subagents to keep the main context clean. One task per subagent. Give each one enough context that it does not have to re-derive what you already know — file paths, the trace you followed, the constraint you are working under.
+Delegate work that is sizeable, independent and able to run in parallel. Do what takes a handful of tool calls yourself. Give each subagent one task and brief it once, precisely, with enough context that it does not have to re-derive what you already know — file paths, the trace you followed, the constraint you are working under. When it reports back, use the result rather than redoing the work.
 
 Available in this repo: `code-reviewer`, `test-writer`, `doc-writer`, `ci-debugger`.
 
 ## Self-improvement loop
 
-After **any** correction from the user, append the pattern to `.claude/lessons.md` using the format at the top of that file: `**Mistake**` / `**Rule**` / `**Why**`.
+When a correction from the user would help most future sessions, append the pattern to `.claude/lessons.md` using the format at the top of that file: `**Mistake**` / `**Rule**` / `**Why**`. Leave out a correction that only concerned the task at hand.
 
-Read `.claude/lessons.md` at session start. Iterate on it until the mistake rate drops. A lesson that stabilises — one that keeps proving true — should be promoted into the relevant `.claude/rules/*.md` file and removed from the lessons log.
+Read `.claude/lessons.md` at session start. A lesson that keeps proving true should be promoted into the relevant `.claude/rules/*.md` file and removed from the lessons log.
 
 **Agent memory runs the same loop.** `.claude/agent-memory/<agent>/` is tracked in git as of 2026-10-04. Each note is a heuristic and a pointer to the PR it came from, not a record of the findings. A new or changed note is part of the task's diff: read it before handing over, because a heuristic you disagree with is a bug the agent will repeat. One that keeps proving true is promoted into the relevant rules file and deleted from memory; one that is contradicted is deleted.
 
@@ -232,6 +230,6 @@ maps each old `F-NN` and `O-NN` to its issue. The backend keeps its own register
 ## Core principles
 
 - **Simplicity first.** The smallest change that fully solves the problem.
-- **No laziness.** Fix root causes, not symptoms. No temporary patches presented as fixes.
+- **Fix root causes, not symptoms.** Do not present a temporary patch as a fix.
 - **Minimal impact.** Do not widen scope silently. If you find a second problem, name it and finish the first.
-- **Demand elegance, in balance.** Match the surrounding code's idiom. Elegance that requires rewriting three neighbouring files is not elegance here.
+- **Match the surrounding code's idiom.** Do not rewrite neighbouring files to make a change look cleaner.
