@@ -26,9 +26,14 @@ import {
 
 // Only the redirect cases point this at a server; every other case mocks fetch.
 let mockApiBaseUrl = "http://backend.test/api/v1";
+/** Set to make `getApiBaseUrl` throw, as an unset or refused URL does in production (ADR-0068). */
+let mockApiBaseUrlError: Error | undefined;
 jest.mock("@/lib/env", () => ({
   ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
-  getApiBaseUrl: () => mockApiBaseUrl,
+  getApiBaseUrl: () => {
+    if (mockApiBaseUrlError) throw mockApiBaseUrlError;
+    return mockApiBaseUrl;
+  },
 }));
 
 const b64 = (value: object) =>
@@ -106,7 +111,16 @@ describe("refreshAccessToken", () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+    mockApiBaseUrlError = undefined;
     jest.restoreAllMocks();
+  });
+
+  it("is unavailable, and makes no request, when the backend URL is refused", async () => {
+    mockApiBaseUrlError = new Error("[env] API_URL uses plain http to api.example.com");
+    const spy = jest.fn();
+    global.fetch = spy as unknown as typeof fetch;
+    expect(await refreshAccessToken("tok")).toEqual(UNAVAILABLE);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("is rejected without a refresh token, and makes no request", async () => {

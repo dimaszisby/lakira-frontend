@@ -66,7 +66,7 @@ Do not scatter `process.env` reads through feature code. `src/lib/env.ts` is the
 
 Each variable is referenced as a **literal** `process.env.X` inside that module. Next.js substitutes those literals at build time; a dynamic lookup like `process.env[name]` is never substituted and resolves to `undefined`.
 
-Parsing is deliberately lenient — every field is optional and nothing throws at module load — because `npm run build` runs in CI with no environment at all. Values that are genuinely required fail at the point of use instead: `getApiBaseUrl()` throws in production when nothing is configured, rather than interpolating `undefined` into a request URL.
+Parsing is deliberately lenient — every field is optional and nothing throws at module load — because `npm run build` runs in CI with no environment at all. Values that are genuinely required fail at the point of use instead: `getApiBaseUrl()` throws in production when nothing is configured, rather than interpolating `undefined` into a request URL, and when the URL uses plain `http` to a host that is not private: loopback, a private IP address, `host.docker.internal` or a single-label name ([ADR-0068](../../docs/explanation/decisions/adr-0068-the-hop-to-the-backend-uses-tls-unless-the-backend-is-on-a-private-host.md)).
 
 `NODE_ENV` is exempt and can be read directly.
 

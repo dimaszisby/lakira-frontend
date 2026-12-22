@@ -18,9 +18,12 @@ import { GET, OPTIONS, POST } from "../route";
 
 /** The log actor's key; `undefined` keeps every line actor-free unless a case sets it. */
 let mockLogActorKey: string | undefined;
+const BACKEND_BASE_URL = "http://backend.test/api/v1";
+/** What `getApiBaseUrl` does; a case replaces it to make it throw, as a refused URL does. */
+let mockApiBaseUrl: () => string = () => BACKEND_BASE_URL;
 jest.mock("@/lib/env", () => ({
   ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
-  getApiBaseUrl: () => "http://backend.test/api/v1",
+  getApiBaseUrl: () => mockApiBaseUrl(),
   resolveAppOrigin: jest.fn(() => "https://app.test"),
   getLogActorKey: () => mockLogActorKey,
 }));
@@ -96,6 +99,7 @@ const setCookies = (response: Response) =>
 const originalFetch = global.fetch;
 
 beforeEach(() => {
+  mockApiBaseUrl = () => BACKEND_BASE_URL;
   mockRefresh.mockReset();
   mockRefresh.mockResolvedValue(REJECTED);
 });
@@ -401,6 +405,34 @@ describe("a backend the proxy cannot reach", () => {
     } finally {
       stdout.mockRestore();
     }
+  });
+});
+
+describe("a backend URL the environment refuses", () => {
+  // getApiBaseUrl() throws in production when API_URL is unset or breaks the
+  // transport rule (ADR-0068). Nothing may reach the network either way.
+  it("answers 500 without calling the backend, and logs the refusal at error", async () => {
+    mockApiBaseUrl = () => {
+      throw new Error("[env] API_URL uses plain http to api.example.com");
+    };
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as typeof fetch;
+
+    const lines = await loggedLines(async () => {
+      const response = await GET(
+        request("metrics", { [SESSION_COOKIE_NAME]: "valid" }),
+        context("metrics"),
+      );
+      expect(response.status).toBe(500);
+      await expect(response.json()).resolves.toEqual({
+        error: "API base URL is not configured",
+      });
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(lines).toEqual([
+      expect.objectContaining({ level: "error", msg: "proxy.api_base_url_missing" }),
+    ]);
   });
 });
 

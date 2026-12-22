@@ -202,6 +202,76 @@ describe("getApiBaseUrl", () => {
     const { getApiBaseUrl } = loadEnv({ API_URL: `${API_URL_FIXTURE}/` });
     expect(getApiBaseUrl()).toBe(API_URL_FIXTURE);
   });
+
+  // ADR-0068: in production the hop to the backend uses TLS unless the backend
+  // is on a private host.
+  describe("the transport rule in production", () => {
+    const inProduction = (apiUrl: string) =>
+      loadEnv({ API_URL: apiUrl, NEXT_PUBLIC_API_BASE_URL: undefined, NODE_ENV: "production" });
+
+    it("accepts https to a public host", () => {
+      expect(inProduction(API_URL_FIXTURE).getApiBaseUrl()).toBe(API_URL_FIXTURE);
+    });
+
+    it.each([
+      "http://localhost:8001/api/v1",
+      "http://app.localhost:8001",
+      "http://127.0.0.1:8001",
+      "http://[::1]:8001",
+      "http://10.1.2.3",
+      "http://172.16.0.1",
+      "http://172.31.255.1",
+      "http://192.168.1.1",
+      "http://[fd00::1]",
+      "http://backend:5000/api/v1",
+      "http://host.docker.internal:8001/api/v1",
+      "http://LOCALHOST:8001",
+      "http://127.1",
+      "http://backend.:5000",
+      "http://localhost.:8001",
+    ])("accepts http to the private host of %s", (url) => {
+      expect(inProduction(url).getApiBaseUrl()).toBe(url);
+    });
+
+    it.each([
+      "http://api.example.com/api/v1",
+      "http://172.32.0.1",
+      "http://172.15.0.1",
+      "http://8.8.8.8",
+      "http://backend.example",
+      "http://[2001:db8::1]",
+      "http://[fc0::1]",
+      "http://[fe80::1]",
+      "http://[::ffff:127.0.0.1]",
+      "http://11.0.0.1",
+      "http://192.169.0.1",
+      "http://169.254.169.254",
+      "http://localhost.example.com",
+    ])("refuses http to the public host of %s", (url) => {
+      expect(() => inProduction(url).getApiBaseUrl()).toThrow(/not a private host/);
+    });
+
+    it("applies to NEXT_PUBLIC_API_BASE_URL when API_URL is unset", () => {
+      const { getApiBaseUrl } = loadEnv({
+        API_URL: undefined,
+        NEXT_PUBLIC_API_BASE_URL: "http://public.example.com/api/v1",
+        NODE_ENV: "production",
+      });
+      expect(() => getApiBaseUrl()).toThrow(/NEXT_PUBLIC_API_BASE_URL uses plain http/);
+    });
+
+    it("names API_URL when the refused value came from it", () => {
+      expect(() => inProduction("http://api.example.com").getApiBaseUrl()).toThrow(
+        /API_URL uses plain http to api\.example\.com/,
+      );
+    });
+
+    it("does not apply outside production", () => {
+      const url = "http://api.example.com/api/v1";
+      const { getApiBaseUrl } = loadEnv({ API_URL: url, NODE_ENV: "development" });
+      expect(getApiBaseUrl()).toBe(url);
+    });
+  });
 });
 
 describe("isDummyActionsEnabled", () => {
