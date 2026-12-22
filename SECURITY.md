@@ -42,6 +42,29 @@ Out of scope:
 - Denial of service through volumetric traffic.
 - Issues in the staging backend deployment rather than this codebase.
 
+## Dependency advisories
+
+Every advisory `npm audit` reports is fixed within a time set by its severity, counted from when
+the audit first reports it on `dev`
+([ADR-0067](docs/explanation/decisions/adr-0067-dependency-advisories-are-fixed-within-a-set-time-per-severity.md)):
+
+| Severity | Production dependencies | Development dependencies                              |
+| -------- | ----------------------- | ----------------------------------------------------- |
+| Critical | 7 days                  | 30 days                                               |
+| High     | 14 days                 | 30 days                                               |
+| Moderate | 30 days                 | at the next routine dependency update, within 90 days |
+| Low      | 90 days                 | at the next routine dependency update, within 90 days |
+
+A high or critical advisory in a production dependency also fails every pull request
+([ADR-0023](docs/explanation/decisions/adr-0023-pull-requests-block-on-production-advisories-only.md)).
+
+When no fix can be taken without `npm audit fix --force`, an `overrides` entry or a major version
+change, the advisory gets an issue labelled `state:upstream`, naming the advisory, the dependency
+path, why the fix cannot be taken and a review date, counted from the day the issue is filed, no
+later than the time above. The clock stops until a compatible fix ships. A high or critical one in a
+production dependency still fails every pull request meanwhile; its issue records how merges
+proceed, which is the maintainer's decision.
+
 ## Known gaps
 
 This repo publishes its own readiness assessment rather than implying it has none. See

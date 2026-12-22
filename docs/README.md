@@ -60,6 +60,7 @@ from a clean clone.
 - [`decisions/`](./explanation/decisions/) — architecture decision records, one per file
 - [`testing-strategy.md`](./explanation/testing-strategy.md) — the pyramid and its gates
 - [`product-requirements.md`](./explanation/product-requirements.md) — as-built product scope
+- [`data-classification.md`](./explanation/data-classification.md): what data the frontend holds, where and for how long
 - [`documentation-standards.md`](./explanation/documentation-standards.md) — how these docs are organised
 
 ---

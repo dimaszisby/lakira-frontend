@@ -18,6 +18,9 @@ npm run security:audit:full  # npm audit --audit-level=high, every dependency
 gitleaks `secret-scan`. It blocks on production dependencies only; `security:audit:full` runs
 nightly in the `dependency-audit` workflow, where an advisory in development tooling surfaces
 ([ADR-0023](../../explanation/decisions/adr-0023-pull-requests-block-on-production-advisories-only.md)).
+What the audits report below the gate still has a deadline, set by severity in
+[`SECURITY.md`](../../../SECURITY.md#dependency-advisories)
+([ADR-0067](../../explanation/decisions/adr-0067-dependency-advisories-are-fixed-within-a-set-time-per-severity.md)).
 A dated run does not replace these; it grades what they cannot see.
 
 ## Before you start
