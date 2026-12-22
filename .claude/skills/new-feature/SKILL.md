@@ -62,10 +62,10 @@ Omit files for concerns the feature genuinely does not have. Do not relocate a c
 
 7. **Zod schema**, if the feature has forms: `src/types/api/zod-<name>.schema.ts`, composing `z`-prefixed atoms from `src/constants/zod-rules.ts`, messages from `src/constants/zod-messages.ts`. See `.claude/rules/forms-and-validation.md`.
 
-8. **Proxy allowlist** — if the backend resource requires auth, add its first path segment to the list in `src/app/api/proxy/[...path]/route.ts`. Miss this and the endpoint looks protected but is not.
+8. **Proxy** — nothing to add. `src/app/api/proxy/[...path]/route.ts` denies by default, so a new resource needs a session from the moment it exists. Only an operation the contract marks unauthenticated goes in `PUBLIC_API_PATHS` (`src/lib/auth-paths.ts`), covered in `src/lib/__tests__/auth-paths.test.ts`.
 
 ## Finish
 
 - `npm run typecheck && npm run lint` — boundary violations surface here.
-- Write at least the mapper and key-factory tests. Both are pure and both are currently untested repo-wide.
+- Write at least the mapper and key-factory tests. Both are pure. Add every new key to `src/features/__tests__/key-tenant-scoping.test.ts`; mappers have no suite of their own yet.
 - Report which files you created and which you deliberately omitted, with the reason.

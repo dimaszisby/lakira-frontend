@@ -1,7 +1,7 @@
 # Claude Lessons — Lakira Frontend
 
 Persistent record of corrections and patterns learned on this project.
-Updated after any correction per `.claude/rules/workflow.md`.
+What belongs here: `.claude/rules/workflow.md` § Self-improvement loop.
 
 <!-- Entries added below as lessons are learned. Format:
 ## [YYYY-MM-DD] <short title>

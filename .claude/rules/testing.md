@@ -73,8 +73,6 @@ expect(await axe(container)).toHaveNoViolations();
 
 That is deliberate and stricter than a shared handler list — a test cannot pass while silently depending on a response it never declared. **Write your handlers in the test that needs them.** Add to `handlers.ts` only for a request every integration suite would otherwise repeat.
 
-(An earlier version of this rule said existing tests "work around this by mocking feature hooks at the module level." That was wrong: 11 of 16 suites use `server.use()`, the other 5 are layout components with no network calls, and none mocks a feature hook. Corrected 2026-08-27.)
-
 ## E2E
 
 Cypress, in four folders. The first pair differ in what they may touch (kit `cypress-a11y-e2e`, D-01); the second pair repeat that split with the Content Security Policy enforced by the browser, which Cypress otherwise strips (ADR-0026):
@@ -147,9 +145,7 @@ failure is named as one in the run, and `test:e2e:public` takes the rest. Name a
 
 **Never lower a threshold to make a build pass.** Raise them as suites grow.
 
-(This section previously described all of it as placeholders — 3/2/3/3 % with `--strict` passed by nothing — and said coverage "gates nothing". That was true until 2026-08-27 and wrong afterwards; corrected 2026-09-13.)
-
-The genuinely untested areas, in rough priority order: `src/services/**` (the whole API and error layer), every feature `hooks/` directory, and all `mappers.ts` / `keys.ts` / `cache.ts` files. `src/components/ui/` is well covered — 28 files, roughly one per primitive.
+The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own, and the retry policy in `src/services/api/api.ts`. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is well covered, roughly one suite per primitive.
 
 ## Rules
 

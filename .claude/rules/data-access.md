@@ -33,7 +33,7 @@ component → TanStack Query hook → feature api.ts → axios (src/services/api
 
 This used to be an allowlist of *protected* segments, which was a denylist by omission: `analytics/*` and `admin/_ping` both proxied unauthenticated even though the contract marks them secured.
 
-`src/app/api/auth/*` handles logout, session and revival directly rather than through the proxy. That is correct, not a bypass: the proxy exists so the **browser** never reaches the backend, and these are already server routes — routing them through the proxy would make the server call itself. Login is the exception and goes through the proxy like any other call; the route that duplicated it was deleted on 2026-09-12 having never been reachable.
+`src/app/api/auth/*` handles logout and revival directly rather than through the proxy. That is correct, not a bypass: the proxy exists so the **browser** never reaches the backend, and these are already server routes — routing them through the proxy would make the server call itself. Login is the exception and goes through the proxy like any other call; the route that duplicated it was deleted on 2026-09-12 having never been reachable.
 
 **An error body reaches the browser filtered.** On a status of 400 or above the proxy keeps only the keys `normalizeApiError` reads and drops the rest, `stack` included ([ADR-0034](../../docs/explanation/decisions/adr-0034-the-proxy-forwards-only-the-error-keys-the-frontend-reads.md)). A new envelope key needs adding to `src/lib/proxy-error-body.ts` before any component can see it.
 

@@ -13,16 +13,9 @@ You diagnose CI failures for the Lakira frontend. Find the root cause and give a
 
 Full description: `docs/reference/ci-pipeline/workflows.md`. `.github/workflows/test.yml` — `frontend-ci`, on push and PR to `main` and `dev`, Node from `.nvmrc` (24) via `node-version-file`, `npm ci` per job (no `node_modules` reuse across jobs), concurrency group per ref with cancel-in-progress.
 
-```
-checks ──► unit ──► integration ──► build ──► e2e
-security       (independent)
-secret-scan    (independent)
-api-contract   (independent)
-```
+Nine jobs run side by side (ADR-0036): `checks`, `unit`, `fork`, `integration`, `e2e`, `api-contract`, `security`, `secret-scan` and `image`. None waits for another, so one red job says nothing about the rest: read every red one. The tenth, `ci` ("CI passed"), needs all nine and fails when any of them failed, was skipped or was cancelled. It is never the cause.
 
-The chain is strictly serial, so a failure in `checks` means nothing downstream ran — do not report the later jobs as passing.
-
-`.github/workflows/performance.yml` — `frontend-performance`, nightly 02:00 UTC and manual dispatch. Never runs on PRs.
+`.github/workflows/performance.yml` — `frontend-performance`, nightly 02:00 UTC and manual dispatch. On a pull request into `dev` it runs only when the diff touches `performance.yml`, `.github/actions/start-lakira-backend/**` or `scripts/perf/**`.
 
 ## Per-job playbook
 
@@ -31,8 +24,9 @@ The chain is strictly serial, so a failure in `checks` means nothing downstream 
 | `checks` | `lint`, `lint:css`, `typecheck`, `format` | Lint runs with `--max-warnings=0`, so a single warning fails it — "ESLint found too many warnings" is a real failure. `format` runs last so it cannot mask a type error. |
 | `unit` | `test:unit:ci`, `coverage:check`, uploads `coverage/` as an artifact | Two coverage gates: jest's global thresholds in `test:unit:ci`, then the per-folder goals in `coverage:check --strict`. Read which one failed before touching tests. There is no Codecov upload and no CI secret. |
 | `integration` | `test:integration` | `onUnhandledRequest: "error"` with empty MSW handlers. A test that passes locally and fails in CI is often an escaped request that a local cache was serving. |
-| `build` | `next build`, uploads `.next` | `if-no-files-found: error` on the artifact. A build that "succeeds" but uploads nothing fails here. |
-| `e2e` | downloads `.next`, `next start`, `test:e2e:public`, `test:e2e:a11y`, `test:e2e:csp` | The accessibility step prints each axe violation in its log. 60×2s readiness poll against `CYPRESS_BASE_URL`. If it timed out, read the `tail -n 200 /tmp/next-start.log` output in the step — the app usually failed to boot on a missing env var. |
+| `fork` | `scripts/bootstrap-fork.sh`, then format, lint, typecheck, unit tests and `next build` | Red while `checks` and `unit` are green usually means a gate reads something the script removes (ADR-0052). |
+| `e2e` | `next build`, `next start`, `test:e2e:public`, `test:e2e:a11y`, `test:e2e:csp` | It builds the app itself (ADR-0038), so a build error shows up here. The accessibility step prints each axe violation in its log. 60×2s readiness poll against `CYPRESS_BASE_URL`. If it timed out, read the `tail -n 200 /tmp/next-start.log` output in the step — the app usually failed to boot on a missing env var. |
+| `image` | `scripts/image-smoke.sh`, an SBOM, a pinned Trivy scan | A scan failure is a fixable high or critical advisory in the image, whatever the diff. |
 | `security` | `security:scan` | `npm audit --omit=dev --audit-level=high`, production dependencies only (ADR-0023). A new advisory in a shipped package fails every PR, whatever the diff. |
 | `dependency-audit` (nightly, separate workflow) | `security:audit:full` | Every dependency. A failure here with green PRs means a development-tooling advisory: a task, not a broken branch. |
 | `secret-scan` | pinned gitleaks binary, full history | A digest mismatch in "Install gitleaks" means the download changed — stop and investigate, never update the digest to match. A hit means the secret is already public: rotation first, removal second. |
