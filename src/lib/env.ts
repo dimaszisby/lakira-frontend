@@ -129,19 +129,77 @@ export const resolveAppOrigin = (): string => {
  */
 export const DEV_API_BASE_URL = "http://localhost:8001/api/v1";
 
+/** A dotted-quad IPv4 literal, as `URL` writes one. */
+const IPV4_LITERAL = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+/** A full first hextet in `fc00::/7`, the IPv6 unique local range. */
+const IPV6_UNIQUE_LOCAL = /^f[cd][0-9a-f]{2}:/;
+
+const isPrivateIpv4 = (hostname: string): boolean => {
+  const match = IPV4_LITERAL.exec(hostname);
+  if (!match) return false;
+  const [a, b] = [Number(match[1]), Number(match[2])];
+  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+};
+
+/**
+ * Whether the backend may be reached over plain `http` at this host (ADR-0068):
+ * loopback, a private IP literal, `host.docker.internal`, or a single-label name
+ * such as the backend's Compose service on the stack's private network
+ * (ADR-0047). Takes `URL.hostname`, so an IPv6 literal arrives in brackets, and
+ * a name may end in the dot of its fully qualified form (`backend.`).
+ */
+export const isPrivateHttpHost = (hostname: string): boolean => {
+  const host = hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^\[(.*)\]$/, "$1");
+  if (!host) return false;
+  if (host.includes(":")) return host === "::1" || IPV6_UNIQUE_LOCAL.test(host);
+  if (IPV4_LITERAL.test(host)) return isPrivateIpv4(host);
+  return !host.includes(".") || host.endsWith(".localhost") || host === "host.docker.internal";
+};
+
+/**
+ * Throws when a production backend URL would carry the session over plain
+ * `http` to a host that is not private (ADR-0068; audit finding S-22). A value
+ * `URL` cannot parse is left to fail where it is used, as before.
+ */
+const assertTransportAllowed = (baseUrl: string, variable: string): void => {
+  if (process.env.NODE_ENV !== "production") return;
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    return;
+  }
+  if (parsed.protocol === "http:" && !isPrivateHttpHost(parsed.hostname)) {
+    throw new Error(
+      `[env] ${variable} uses plain http to ${parsed.hostname}, which is not a private host. ` +
+        "In production the backend is reached over https, or over http only to loopback, " +
+        "a private IP address or a single-label host on the stack's network. " +
+        "See docs/reference/configuration.md.",
+    );
+  }
+};
+
 /**
  * Backend API base URL. Server-only.
  *
  * Throws when nothing is configured in production rather than interpolating
  * `undefined` into a request URL, which is how `undefined/auth/login` used to
- * reach the network.
+ * reach the network, and when the configured URL breaks the transport rule
+ * ({@link isPrivateHttpHost}).
  */
 export const getApiBaseUrl = (): string => {
-  const configured =
-    normalizeOriginCandidate(process.env.API_URL) ??
-    normalizeOriginCandidate(clientEnv.NEXT_PUBLIC_API_BASE_URL);
+  const fromApiUrl = normalizeOriginCandidate(process.env.API_URL);
+  const configured = fromApiUrl ?? normalizeOriginCandidate(clientEnv.NEXT_PUBLIC_API_BASE_URL);
 
-  if (configured) return configured.replace(/\/$/, "");
+  if (configured) {
+    const baseUrl = configured.replace(/\/$/, "");
+    assertTransportAllowed(baseUrl, fromApiUrl ? "API_URL" : "NEXT_PUBLIC_API_BASE_URL");
+    return baseUrl;
+  }
 
   if (process.env.NODE_ENV === "production") {
     throw new Error(

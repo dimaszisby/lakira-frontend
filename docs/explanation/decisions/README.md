@@ -92,7 +92,8 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0064](./adr-0064-the-proxy-mints-the-request-id-it-sends-the-backend.md)                            | The proxy mints the request id it sends the backend                                            | Accepted       | 2026-12-12 | kit `security-logging` (#270)       |
 | [ADR-0065](./adr-0065-a-page-restored-from-the-back-forward-cache-reloads.md)                            | A signed-in page restored from the back-forward cache reloads                                  | Accepted       | 2026-12-14 | #286                                |
 | [ADR-0066](./adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)         | The proxy sends the backend only the refresh cookie an operation takes                         | Accepted       | 2026-12-20 | #305                                |
-| [ADR-0067](./adr-0067-dependency-advisories-are-fixed-within-a-set-time-per-severity.md)                 | Dependency advisories are fixed within a set time per severity                                 | Proposed       | 2026-12-22 | #271                                |
+| [ADR-0067](./adr-0067-dependency-advisories-are-fixed-within-a-set-time-per-severity.md)                 | Dependency advisories are fixed within a set time per severity                                 | Accepted       | 2026-12-22 | #271                                |
+| [ADR-0068](./adr-0068-the-hop-to-the-backend-uses-tls-unless-the-backend-is-on-a-private-host.md)        | The hop to the backend uses TLS unless the backend is on a private host                        | Proposed       | 2026-12-22 | #268                                |
 
 ## Where the other decisions went
 

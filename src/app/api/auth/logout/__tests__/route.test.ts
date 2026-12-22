@@ -16,11 +16,16 @@ import { POST } from "../route";
 const BACKEND = "http://backend.test/api/v1";
 // Only the redirect case points this at a server; every other case mocks fetch.
 let mockApiBaseUrl = BACKEND;
+/** Set to make `getApiBaseUrl` throw, as an unset or refused URL does in production (ADR-0068). */
+let mockApiBaseUrlError: Error | undefined;
 
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 jest.mock("@/lib/env", () => ({
   ...jest.requireActual<Record<string, unknown>>("@/lib/env"),
-  getApiBaseUrl: () => mockApiBaseUrl,
+  getApiBaseUrl: () => {
+    if (mockApiBaseUrlError) throw mockApiBaseUrlError;
+    return mockApiBaseUrl;
+  },
 }));
 
 const mockCookies = cookies as jest.MockedFunction<typeof cookies>;
@@ -47,6 +52,7 @@ const originalFetch = global.fetch;
 
 afterEach(() => {
   global.fetch = originalFetch;
+  mockApiBaseUrlError = undefined;
   jest.clearAllMocks();
 });
 
@@ -97,6 +103,21 @@ describe("POST /api/auth/logout", () => {
 
     expect(response.status).toBe(200);
     expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
+  it("still clears the session, calling nothing, when the backend URL is refused", async () => {
+    mockApiBaseUrlError = new Error("[env] API_URL uses plain http to api.example.com");
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    withCookies({ [SESSION_COOKIE_NAME]: "access", [REFRESH_COOKIE_NAME]: "refresh" });
+
+    const response = await POST(logoutRequest());
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const cleared = setCookies(response);
+    expect(cleared[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(cleared[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
   });
 
   it("still clears the session when the backend rejects the call", async () => {

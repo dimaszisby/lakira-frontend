@@ -1,6 +1,6 @@
 # ADR-0067 - Dependency advisories are fixed within a set time per severity
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Related:** ADR-0023 (pull requests block on production advisories only)
 - **Origin:** issue #271; security audit 2026-11-28, finding S-25
