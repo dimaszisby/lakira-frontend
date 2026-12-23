@@ -1,10 +1,14 @@
 # The production image (ADR-0048), run as a service in lakira-backend's Compose stacks
 # (ADR-0047). Its contract is docs/reference/production-image.md; scripts/image-smoke.sh proves it.
-#
-# The node:24 tag follows .nvmrc (ADR-0018); the smoke test fails when they disagree.
+
+# ── The base of both stages ─────────────────────────────────────────────────
+# Pinned by version and digest (ADR-0071). Docker reads only the digest, so change the two together.
+# Dependabot proposes updates weekly, and nothing else reports a vulnerable Node here: merge them
+# promptly. The major follows .nvmrc (ADR-0018); the smoke test fails when they disagree.
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 
 # ── Stage 1: build ──────────────────────────────────────────────────────────
-FROM node:24-alpine AS build
+FROM base AS build
 WORKDIR /app
 
 # NEXT_PUBLIC_* values are inlined by `next build`, the API origin into the Content Security
@@ -37,12 +41,12 @@ RUN NEXT_OUTPUT=standalone npm run build \
   && chmod -R go-w .next/standalone .next/static public
 
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
-FROM node:24-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production \
   NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000
-# Alpine's fixes are taken at build time rather than whenever the base tag is next rebuilt. Node as
+# Alpine's fixes are taken at build time rather than whenever the base is next updated. Node as
 # PID 1 ignores SIGTERM unless it installs a handler; dumb-init forwards it. `node server.js` runs
 # no Node package manager, so the base image's npm, npx, corepack and yarn are removed (ADR-0060).
 RUN apk upgrade --no-cache \

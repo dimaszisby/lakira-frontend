@@ -1,6 +1,10 @@
 # Keeps the SHA-pinned actions in .github/workflows/ current. Every `uses:` is pinned to a full
 # commit SHA with the version as a trailing comment; Dependabot updates both together.
 # npm is deliberately not listed here: dependency bumps stay a manual decision for now.
+#
+# The docker entry keeps the Dockerfile's base image current, version and digest together. It is the
+# only thing that reports a Node security release for the image, so merge its pull requests promptly
+# (ADR-0071). It proposes no new Node major: .nvmrc decides that (ADR-0018).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -14,3 +18,14 @@ updates:
       github-actions:
         patterns:
           - "*"
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: dev
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major

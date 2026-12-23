@@ -19,6 +19,7 @@ This page is the one description of the pipeline. What to do when a job goes red
 | Install         | `npm ci` in every job; `node_modules` is never shared between jobs                                                                                             |
 | Install scripts | Per `allowScripts`; any unlisted one still runs, with a notice. See [ADR-0019](../../explanation/decisions/adr-0019-dependency-install-scripts-are-opt-in.md). |
 | Actions         | `actions/*` only, each pinned to a full commit SHA with the version as a comment; Dependabot bumps them weekly (`.github/dependabot.yml`)                      |
+| Base image      | Pinned by version and digest; Dependabot bumps it weekly. See [updating the base image](../production-image.md#updating-the-base-image)                        |
 | Secrets         | None. No job reads a repository secret, and coverage is not sent to any external service.                                                                      |
 
 The pinning and install-script rules are in `.claude/rules/security.md`.
