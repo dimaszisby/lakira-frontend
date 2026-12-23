@@ -2,7 +2,12 @@
 
 ## Plan mode default
 
-Use plan mode for any non-trivial task — 3+ steps, or anything involving an architectural decision. Explore first, then plan, then execute.
+Use plan mode for every task, so the thinking comes before the change: explore, plan, wait for
+approval, then execute. Three kinds of work skip it:
+
+- a trivial edit: a typo, a comment, formatting
+- failing CI on an open branch, fixed on that branch
+- a normal bug, once you have said the cause and the intended fix (§ Bugs)
 
 If something goes sideways mid-execution, **stop and re-plan immediately**. Do not push through a plan that has stopped matching reality.
 
@@ -14,7 +19,7 @@ trace the next step can find.
 ```
 issue #N → plan → size → branch → (2+ days: plan.md → checklist.md) → ⏸ approve
         → implement (+ a decision entry at each decision) → gates → review → fix
-        → docs → hand over commit → hand over PR (Closes #N)
+        → docs → commit → push → PR (Closes #N) → the owner merges
 ```
 
 Sizing is the table in `.claude/rules/documentation.md`. **Say which size you picked before
@@ -27,7 +32,8 @@ dependency, or an auth/routing boundary, stop and re-size rather than carrying o
 lighter rules. An ADR is owed for those whatever the size.
 
 No issue yet? File one first, from the form that fits (`.github/ISSUE_TEMPLATE/`), with its labels
-(`docs/reference/issue-tracker.md`). Its creation is outward-facing, so confirm it with the owner.
+(`docs/reference/issue-tracker.md`). Its creation is outward-facing, so confirm it with the owner,
+unless it is a normal bug or work the owner has already approved.
 
 This ordering is the whole of it. Do not run a second, parallel checklist alongside it.
 
@@ -84,31 +90,62 @@ Every subagent prompt for implementation work must say `branch off dev`.
 
 ## Commit and PR ownership
 
-**Claude does not run `git commit`, `git push`, `git merge`, `git rebase`, or `gh pr create`.** Only the user does these, manually. This is enforced twice: in `.claude/settings.json` `permissions.deny` and in `.claude/hooks/validate-bash.sh`.
+**Claude commits, pushes a feature branch and opens its pull request into `dev`. The owner chooses
+the work, approves the plan, merges, and promotes `dev` to `main`** (ADR-0070). The owner's global
+rules leave this to each repository; this section is that permission, for this repository only.
 
-If the user says "commit it," surface the message and the exact commands instead of running them.
+- **When:** the owner has approved the plan, or the work needs none (§ Plan mode default), and the
+  gates and the review are done. Don't ask again before committing. If a gate fails and you can't fix
+  it, report it instead of opening the pull request.
+- **Never:**
+  - merge, approve or close a pull request, mark one ready, or turn on auto-merge, through `gh pr`
+    or `gh api`. The `dev` ruleset asks for no approval, so nothing on GitHub would stop it
+  - rebase, force-push, or push to `dev` or `main`. A follow-up to a pushed commit is a new commit,
+    not an amend
+  - open a promotion pull request, or skip a git hook with `--no-verify`
+- **No attribution** in a commit, a pull request or an issue: no `Co-Authored-By` for Claude, no
+  session link, no "Generated with" line. The owner is the only author.
+- **Stage explicit paths** from `git status`, and account for every entry. Work that is not part of
+  the task is named to the owner, not committed. Leave out a path `git mv` or `git rm` already
+  staged: it is gone from the working tree, and `git add` fails on it (2026-09-15).
+- **The message goes in a file, never in a heredoc.** Write `.git/COMMIT_DRAFT-<branch>`, with `/` in
+  the branch name as `-`, after the gates, then `git commit -F <path>`. Nothing here checks it:
+  there is no commitlint or husky, and the older half of the history is free-form. So check that
+  the subject is a Conventional Commit, the footer says `refs: #N`, and `grep -nE '^[a-zA-Z-]+: '`
+  finds only footers.
+- **The pull request** has a Conventional Commits title, `--base dev`, and a body from
+  `.github/pull_request_template.md`, written to `.git/PR_BODY-<branch>`: `Closes #N`, each gate by
+  name, and links to the kit README, if there is one, and every ADR it adds.
+- **Afterwards,** compare the body GitHub stored with the file (`.claude/lessons.md`, 2026-12-16),
+  give the owner the link, wait for the checks, and report them. A check this branch broke is fixed
+  on this branch.
 
-End every completed task with a ready-to-use PR message:
+`.claude/settings.json` `permissions.deny` and `.claude/hooks/validate-bash.sh` enforce most of this.
+When one refuses a command, don't look for another way to run it: hand it over.
 
-- Title in Conventional Commits form (`feat(scope): …`, `fix(scope): …`, `docs: …`, `chore(scope): …`).
-- Body covering what changed and why, and how it was verified.
-- `Closes #N` for the issue it finishes, so the merge closes it, and links to the kit README, if
-  there is one, and every ADR the work promoted.
+**Handing over.** What stays with the owner is given as commands, run verbatim in a shell whose state
+you cannot see:
 
-**Handing over.** The commands are run verbatim, in a shell whose state you cannot see:
-
-- **Never name a path that `git mv` or `git rm` already staged.** Both remove it from the working
-  tree, so a later `git add` fails with `pathspec ... did not match` and stops the commit. Run
-  `git add --dry-run` on each path before handing over (2026-09-15).
-- **One path per `git add` line**, or a directory when all of it belongs to the task. A long line
-  wraps on paste and the cut-off path runs as a command, silently; a dry run proves the command, not
-  the paste (2026-09-24, #50).
+- **Keep each line short,** with one path per `git add` line. A long line wraps on paste and the
+  cut-off path runs as a command, silently; a dry run proves the command, not the paste
+  (2026-09-24, #50).
 - **No `cd` in a handover.** It outlives the command, and the next block runs in the wrong repo.
   Point the tool at the other repo instead (`git -C`, `docker compose -f`), and make the first line
   prove where it runs, such as a check of the branch. `!` means "run here" only at the Claude Code
   prompt; in plain zsh, `! cmd` inverts the exit status, so a failure reads as success (2026-09-29).
 
-Note that this repo's commit history is only partly conventional — the older half is free-form (`update …`, `add …`), and there is no commitlint or husky. Write conventional messages anyway; that is the direction the recent history moved in.
+## Bugs
+
+Find the cause from the logs, the errors and a failing test, without asking the owner to
+investigate. The owner still chooses the work: a bug they report is fixed now, and one found during
+other work is filed and waits for its rank. Which flow depends on the bug (ADR-0070):
+
+| Case                         | Flow |
+| ---------------------------- | ---- |
+| Normal bug                   | File a short issue from the bug form, without asking. Say the cause and the intended fix, then go ahead: `fix/<N>-<slug>`, a test that fails because of the bug, the fix, gates, review, pull request. If the fix changes an interface, a data contract, a dependency, or an auth or routing boundary, it needs plan mode first |
+| Failing CI on an open branch | Fix it on that branch, with no new issue. A failure the branch did not cause, such as a flaky test, is a normal bug |
+| Production down              | Give the owner the one smallest change that restores service, and stop. Once they agree, it takes the usual route: a pull request into `dev`, "CI passed", then promotion. Afterwards: an issue for the cause, a full review, and a record in `docs/internal/incidents/` |
+| Security hole                | Tell the owner and track it in a private advisory (`SECURITY.md`), never in an issue: this repository is public. The branch, the commits and the pull request name the advisory and don't explain how to exploit it. The plan needs approval |
 
 ## Gates are named, not asserted
 
@@ -150,7 +187,7 @@ why. CI typechecks and lints their specs on every pull request either way.
 
 **Two gates depend on state outside this repo:** `npm run security:audit` (new advisories) and
 `npm run api:spec:check` (the backend's live spec). `api:types:check` compares local files only.
-Rerun both immediately before every handover, whatever the change, since an earlier result is
+Rerun both immediately before every pull request, whatever the change, since an earlier result is
 stale. When both are red, fix them in one PR as separate commits: split, each PR fails the other's
 gate (2026-10-01, #63).
 
@@ -173,7 +210,7 @@ When a correction from the user would help most future sessions, append the patt
 
 Read `.claude/lessons.md` at session start. A lesson that keeps proving true should be promoted into the relevant `.claude/rules/*.md` file and removed from the lessons log.
 
-**Agent memory runs the same loop.** `.claude/agent-memory/<agent>/` is tracked in git as of 2026-10-04. Each note is a heuristic and a pointer to the PR it came from, not a record of the findings. A new or changed note is part of the task's diff: read it before handing over, because a heuristic you disagree with is a bug the agent will repeat. One that keeps proving true is promoted into the relevant rules file and deleted from memory; one that is contradicted is deleted.
+**Agent memory runs the same loop.** `.claude/agent-memory/<agent>/` is tracked in git as of 2026-10-04. Each note is a heuristic and a pointer to the PR it came from, not a record of the findings. A new or changed note is part of the task's diff: read it before committing, because a heuristic you disagree with is a bug the agent will repeat. One that keeps proving true is promoted into the relevant rules file and deleted from memory; one that is contradicted is deleted.
 
 ## Small work is an issue
 
@@ -219,9 +256,9 @@ maps each old `F-NN` and `O-NN` to its issue. The backend keeps its own register
 - **If `FINAL-AUDIT-SUMMARY.md` or `SAAS-BASE-CHECKLIST.md` orders things differently, say so**
   and name both. They record what a dated run asked for; the issues are where that is ranked
   against everything else.
-- **A new finding, audit item or Notion record gets an issue**, labelled by the tracker reference,
-  filed with the owner's confirmation in the handover of the PR that found it. A "Found, out of
-  scope" line in a kit's checklist names its issue.
+- **A new finding, audit item or Notion record gets an issue**, labelled by the tracker reference. A
+  normal bug is filed without asking (§ Bugs); for anything else, ask the owner when reporting the
+  PR that found it. A "Found, out of scope" line in a kit's checklist names its issue.
 - **A fix PR says `Closes #N`.** A finding a dated audit must confirm says so in the issue, which
   stays open until the run does.
 - **Re-rank only by the labels.** If the rank gives the wrong answer, change the issue's labels,

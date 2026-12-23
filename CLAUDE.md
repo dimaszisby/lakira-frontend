@@ -16,7 +16,7 @@ Branches: `dev` (working) and `main`. No `staging`.
 
 | File                                                               | Covers                                                                         |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| [`workflow.md`](.claude/rules/workflow.md)                         | Plan mode, branching, commit/PR ownership, self-improvement loop, verification |
+| [`workflow.md`](.claude/rules/workflow.md)                         | Plan mode, branching, commits & PRs, bugs, self-improvement loop, verification |
 | [`commands.md`](.claude/rules/commands.md)                         | Pointer to the canonical command list                                          |
 | [`documentation.md`](.claude/rules/documentation.md)               | Where docs go, kit sizing, ADR promotion                                       |
 | [`architecture.md`](.claude/rules/architecture.md)                 | Layer boundaries, feature-module anatomy, App Router and `@modal` routing      |
@@ -44,11 +44,11 @@ Those are CI's `checks` job, except its format check, and its `unit` job. Run th
 
 ## Task defaults
 
-**Commit and PR ownership:** Claude does not run `git commit`, `git push`, `git merge`, `git rebase`, or `gh pr create`. Those are the user's, manually. End every completed task with a ready-to-use PR message instead. Enforced in `.claude/settings.json` and `.claude/hooks/validate-bash.sh`.
+**Commit and PR ownership:** in this repository Claude commits, pushes a feature branch and opens its pull request into `dev`, once the owner has approved the plan and the gates pass. The owner chooses the work and merges. Never merge, approve, rebase, force-push, push to `dev` or `main`, or add Claude attribution. Full rule: `.claude/rules/workflow.md` § Commit and PR ownership (ADR-0070), enforced in `.claude/settings.json` and `.claude/hooks/validate-bash.sh`.
 
 **Branching:** always off `dev`, never `main`. `.claude/hooks/guard-branch.sh` blocks edits on `main`.
 
-Plan mode for anything non-trivial — 3+ steps or an architectural decision.
+**Plan mode** for every task except a trivial edit, failing CI on an open branch, and a normal bug. An outage and a security hole have flows of their own: `.claude/rules/workflow.md` § Bugs.
 
 **Task ids are issue numbers.** Every task starts from a GitHub issue: the branch is `<type>/<N>-<slug>`, commits carry `refs: #N`, and the PR says `Closes #N`. A kit is written only for work of two days or more (ADR-0044).
 

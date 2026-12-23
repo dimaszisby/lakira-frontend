@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-25
-- **Related:** completes [ADR-0042](./adr-0042-open-work-moves-to-github-issues.md), steps 3 and 4
+- **Related:** completes [ADR-0042](./adr-0042-open-work-moves-to-github-issues.md), steps 3 and 4.
+  Decision 2 is amended by [ADR-0070](./adr-0070-claude-commits-and-opens-pull-requests.md)
 - **Origin:** kit `open-work-to-issues`, D-01 — [`decisions.md`](../../internal/initiatives/open-work-to-issues/decisions.md)
 
 ---

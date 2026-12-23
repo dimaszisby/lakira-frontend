@@ -65,12 +65,4 @@ End with `Result: READY TO PUSH` or `Result: BLOCKED at gate <n>`. Never report 
 
 ## When green
 
-Provide the commit and push commands for the user to run — do not run them:
-
-```
-git add <explicit paths>
-git commit -m "<conventional commit message>"
-git push -u origin <branch>
-```
-
-Then the PR title and body, per `.claude/rules/workflow.md`.
+If the owner has approved the work, commit, push and open the pull request as `.claude/rules/workflow.md` § Commit and PR ownership says, with the results above in its Verification table. If they asked only for the checks, report and stop.

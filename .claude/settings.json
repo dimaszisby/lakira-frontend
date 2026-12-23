@@ -33,11 +33,8 @@
       "Bash(mkdir *)"
     ],
     "deny": [
-      "Bash(git commit *)",
-      "Bash(git push *)",
       "Bash(git merge *)",
       "Bash(git rebase *)",
-      "Bash(gh pr create*)",
       "Bash(gh pr merge*)",
       "Bash(gh pr close*)",
       "Bash(gh release *)",
