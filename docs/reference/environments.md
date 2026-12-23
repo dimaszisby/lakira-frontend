@@ -6,10 +6,10 @@ This matrix captures FE-relevant CI/CD environment values based on current FE re
 
 ## 2. Current Status
 
-- Staging backend `https://lakira-backend-staging.onrender.com/api/v1` is **not usable** as of
-  2026-08-22. Its Render Postgres instance was deleted, so `start:staging` fails at `db:migrate`
-  with `getaddrinfo ENOTFOUND dpg-…` and the service crash-loops. TCP connects and no response ever
-  arrives. Restoring it needs a new database provisioned and `DATABASE_URL` repointed.
+- The backend has a staging deployment of its own, which this frontend does not use. Its URL and
+  setup are in lakira-backend's
+  [environments page](https://github.com/dimaszisby/lakira-backend/blob/dev/docs/reference/environments.md);
+  its `/health` endpoint says whether it is up.
 - Local development runs the backend directly — see
   [`../how-to/development/run-against-a-local-backend.md`](../how-to/development/run-against-a-local-backend.md).
 - Hosting is decided: the frontend runs as a container in lakira-backend's staging and production
@@ -38,6 +38,7 @@ This matrix captures FE-relevant CI/CD environment values based on current FE re
 - `NEXT_PUBLIC_SITE_URL`
 - `NEXT_PUBLIC_VERCEL_URL`
 - `VERCEL_URL`
+- `NEXT_PUBLIC_ENABLE_DUMMY_ACTIONS` (off unless `true`; shows the buttons that create dummy data)
 - `SENTRY_DSN` and `APP_RELEASE` (server-only, optional; error monitoring is off without a DSN)
 - `LOG_ACTOR_KEY` (server-only secret, optional; log lines carry no actor without it, see
   [log events](./log-events.md))

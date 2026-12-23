@@ -87,9 +87,10 @@ Read by scripts, never by the app:
 | `CYPRESS_BASE_URL`      | `cypress.config.ts`                 | Target for the e2e suite.                                                                |
 | `NEXT_OUTPUT`           | `next.config.ts`                    | `standalone` builds the self-contained server; only the `Dockerfile` sets it (ADR-0048). |
 
-> The OpenAPI spec lives only on the backend's `dev` branch — not `staging`, not `main`. The
-> contract this repo generates against is therefore **ahead of** the staging deployment that preview
-> builds actually call. Override `LAKIRA_OPENAPI_BRANCH` once the backend promotes it.
+> The spec is read from the backend's `dev` branch, where a contract change lands first. The contract
+> this repo generates against can therefore be **ahead of** any deployed backend.
+> `LAKIRA_OPENAPI_BRANCH=staging npm run api:spec:check` compares it with what the backend has
+> promoted.
 
 ## Where secrets are not
 

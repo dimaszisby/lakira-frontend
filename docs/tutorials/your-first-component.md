@@ -223,7 +223,7 @@ npx jest --config jest.unit.config.ts src/components/ui/__tests__/Badge.test.tsx
 Then the full gate:
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
 `lint:css` is the one people forget. Stylelint covers `src/**/*.{css,pcss}`, so a malformed recipe

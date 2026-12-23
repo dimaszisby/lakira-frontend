@@ -94,7 +94,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0066](./adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)         | The proxy sends the backend only the refresh cookie an operation takes                         | Accepted       | 2026-12-20 | #305                                |
 | [ADR-0067](./adr-0067-dependency-advisories-are-fixed-within-a-set-time-per-severity.md)                 | Dependency advisories are fixed within a set time per severity                                 | Accepted       | 2026-12-22 | #271                                |
 | [ADR-0068](./adr-0068-the-hop-to-the-backend-uses-tls-unless-the-backend-is-on-a-private-host.md)        | The hop to the backend uses TLS unless the backend is on a private host                        | Accepted       | 2026-12-22 | #268                                |
-| [ADR-0069](./adr-0069-the-jest-environment-runs-on-an-overridden-parse5.md)                              | The Jest environment runs on an overridden parse5                                              | Proposed       | 2026-12-23 | #312                                |
+| [ADR-0069](./adr-0069-the-jest-environment-runs-on-an-overridden-parse5.md)                              | The Jest environment runs on an overridden parse5                                              | Accepted       | 2026-12-23 | #312                                |
 | [ADR-0070](./adr-0070-claude-commits-and-opens-pull-requests.md)                                         | Claude commits and opens pull requests; each kind of bug has its own flow (amends ADR-0044)    | Accepted       | 2026-12-23 | #318                                |
 
 ## Where the other decisions went

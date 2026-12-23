@@ -80,16 +80,15 @@ Component work should carry a `jest-axe` assertion — see
 
 ## Before opening a PR
 
-These four are CI's `checks` and `unit` jobs:
+These five are CI's `checks` and `unit` jobs:
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
-`npm run pre-push` — available as the `/pre-push` skill — runs the full CI sequence locally.
+In Claude Code, the `/pre-push` skill runs the full CI sequence locally.
 
-Leave every file you touch warning-free. Lint currently emits a non-blocking warning backlog
-across the repo; do not add to it.
+A lint warning fails CI like an error does: `npm run lint` runs with `--max-warnings=0`.
 
 ## Forking this repo
 

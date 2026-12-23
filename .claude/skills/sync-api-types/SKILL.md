@@ -1,7 +1,6 @@
 ---
 name: sync-api-types
 description: Resync the OpenAPI snapshot from lakira-backend and regenerate the TypeScript types, reporting what changed. Use when the backend ships an API change, when the api-contract CI job fails, or when the user says "sync types", "update the API contract", or "openapi".
-disable-model-invocation: true
 ---
 
 # Sync API Types
@@ -37,7 +36,7 @@ Then report:
 Default is `dev` on GitHub:
 `https://raw.githubusercontent.com/dimaszisby/lakira-backend/dev/docs/reference/api/lakira-backend-openapi.json`
 
-**The spec exists only on the backend's `dev` branch** — it has never been promoted to `staging` or `main`. That means the contract we generate against can be *ahead of* any deployed backend. This app has no staging or preview deployment yet (ADR-0047) that would show the gap. Check before building a feature on a newly-appeared path.
+**The backend's `dev` branch is where a contract change lands first**, before `staging`. So the contract we generate against can be *ahead of* any deployed backend. This app has no staging or preview deployment yet (ADR-0047) that would show the gap. Check before building a feature on a newly-appeared path.
 
 Overrides: `LAKIRA_OPENAPI_BRANCH` for a different branch, `LAKIRA_OPENAPI_URL` for a different URL, `LAKIRA_BACKEND_PATH` to read from a local checkout. The local path is opt-in only, because a sibling clone is usually on some feature branch and syncing from it would commit a spec that exists on no shared branch.
 

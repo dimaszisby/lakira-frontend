@@ -2,7 +2,6 @@
 name: new-route
 description: Scaffold an App Router route, including parallel @modal slots and intercepting routes. Use when adding a page, a nested route level, or an "edit in a modal over the list" flow.
 argument-hint: "[route-path] [plain|modal]"
-disable-model-invocation: true
 ---
 
 # Scaffold an App Router Route

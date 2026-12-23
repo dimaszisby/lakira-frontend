@@ -5,9 +5,8 @@ What runs, when, and what to do when a job goes red.
 ## The workflows
 
 Which jobs run, in what order and on what: [`ci-pipeline/workflows.md`](../../reference/ci-pipeline/workflows.md).
-The short version: `checks → unit → integration → build → e2e` in series, with `api-contract`,
-`security` and `secret-scan` alongside, and `frontend-performance`, `dependency-audit` and
-`frontend-stack-e2e` nightly.
+The short version: every job of `frontend-ci` starts at once and "CI passed" needs all of them, while
+`frontend-performance`, `dependency-audit` and `frontend-stack-e2e` run nightly.
 
 ## Reproduce a failure locally
 

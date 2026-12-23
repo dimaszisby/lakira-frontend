@@ -18,12 +18,11 @@
  * The backend's runtime /api/v1/docs/openapi.json requires auth unless
  * SWAGGER_REQUIRE_AUTH=false, so it is not used as a source here.
  *
- * NOTE ON THE BRANCH: the committed spec exists only on lakira-backend's `dev`
- * branch — it has never been promoted to `staging` or `main`. So `dev` is the
- * only usable source, and it therefore describes a backend that is *ahead of*
- * the staging deployment this app's preview environment talks to. Endpoints in
- * the generated types may not exist on staging yet. Override with
- * $LAKIRA_OPENAPI_BRANCH once the backend starts promoting the spec.
+ * NOTE ON THE BRANCH: a contract change lands on lakira-backend's `dev` branch
+ * first and reaches `staging` when the backend promotes. So the spec read here
+ * can be *ahead of* any deployed backend, and an endpoint in the generated
+ * types may not exist there yet. Override with $LAKIRA_OPENAPI_BRANCH to
+ * compare with another branch.
  */
 
 import { existsSync } from "node:fs";

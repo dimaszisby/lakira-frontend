@@ -15,10 +15,10 @@ npm run test:integration     # *.int.test.ts(x) only
 
 The filename decides which suite a test belongs to. Never put both kinds in one file.
 
-These cover CI's `checks` job, except its format check, and its `unit` job. Run them before proposing a change is complete:
+These are CI's `checks` and `unit` jobs. Run them before proposing a change is complete:
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
 `/pre-push` runs the full CI sequence locally.

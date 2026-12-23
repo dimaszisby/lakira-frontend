@@ -145,14 +145,13 @@ from the cookie and forwards the call.
 ## 8. Run the checks
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
-That is exactly what CI's `checks` and `unit` jobs run. All four should pass on a clean clone.
+That is exactly what CI's `checks` and `unit` jobs run. All five should pass on a clean clone.
 
-`npm run lint` prints a backlog of pre-existing warnings (import order, Tailwind class order, and
-others). Warnings do not fail the build. The rule is to leave every file you touch warning-free
-rather than to clear the backlog.
+`npm run lint` runs with `--max-warnings=0`, so a warning (import order, Tailwind class order, and
+others) fails it as an error does. `npm run lint:fix` clears most of them.
 
 ## Where to go next
 

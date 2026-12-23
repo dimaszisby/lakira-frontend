@@ -17,7 +17,7 @@ This page is the one description of the pipeline. What to do when a job goes red
 | Runner          | `ubuntu-26.04`, pinned; not `ubuntu-latest`. Moving to the next Ubuntu is a deliberate PR, like a Node major.                                                  |
 | Node            | `setup-node` with `node-version-file: .nvmrc` (24), `cache: npm`. See [ADR-0018](../../explanation/decisions/adr-0018-node-24-runtime-pinned-in-nvmrc.md).     |
 | Install         | `npm ci` in every job; `node_modules` is never shared between jobs                                                                                             |
-| Install scripts | Only packages allowed in `package.json` `allowScripts` run one. See [ADR-0019](../../explanation/decisions/adr-0019-dependency-install-scripts-are-opt-in.md). |
+| Install scripts | Per `allowScripts`; any unlisted one still runs, with a notice. See [ADR-0019](../../explanation/decisions/adr-0019-dependency-install-scripts-are-opt-in.md). |
 | Actions         | `actions/*` only, each pinned to a full commit SHA with the version as a comment; Dependabot bumps them weekly (`.github/dependabot.yml`)                      |
 | Secrets         | None. No job reads a repository secret, and coverage is not sent to any external service.                                                                      |
 

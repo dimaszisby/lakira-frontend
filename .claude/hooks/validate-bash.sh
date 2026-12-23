@@ -103,7 +103,7 @@ fi
 
 # --- Block: deploys ---
 if echo "$COMMAND" | grep -qE '(^|\s|&&|\||;)(npx\s+)?vercel(\s|$)'; then
-  echo "Blocked: deploys run through the Vercel Git integration, not the CLI." >&2
+  echo "Blocked: the frontend is not hosted on Vercel. It deploys with lakira-backend's Compose stacks (ADR-0047), and a deploy is the user's action." >&2
   exit 2
 fi
 

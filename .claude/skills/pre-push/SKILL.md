@@ -1,7 +1,6 @@
 ---
 name: pre-push
-description: Run the full local validation checklist before pushing. Use when the user says "pre-push", "ready to push", "check before I push", or asks whether a branch is safe to open a PR from.
-disable-model-invocation: true
+description: Run the full local validation checklist before pushing. Use before committing and opening a pull request, or when the user says "pre-push", "ready to push", "check before I push", or asks whether a branch is safe to open a PR from.
 ---
 
 # Pre-Push Validation
@@ -19,7 +18,8 @@ npm run test:unit       # 5
 npm run test:integration # 6
 npm run api:spec:check  # 7
 npm run api:types:check # 8
-npm run build           # 9
+npm run security:audit  # 9
+npm run build           # 10
 ```
 
 Notes on reading the output:
@@ -27,7 +27,9 @@ Notes on reading the output:
 - **Gate 1** runs with `--max-warnings=0`, so any warning fails it, the same as an error. There is no pre-existing backlog to discount: `dev` has been at zero since 2026-09-24.
 - **Gate 4** is `prettier --check`. It fails whole, not per-file, and `npm run format:fix` resolves it — never hand-format. It runs last of the four static gates in CI for the same reason it sits here: a formatting slip must not mask a type error.
 - **Gates 7 and 8** failing means the backend shipped a contract change, not that this branch is broken. Report it as drift and point at `/sync-api-types`.
-- **Gate 9** is the slowest. If gates 1–8 are green and the diff is test-only, say so and let the user decide whether to skip it.
+- **Gate 9** fails when an advisory is published, whatever this branch changed. `SECURITY.md` says how long one may stay.
+- **Gates 7 and 9** depend on state outside this repo. If anything delays the pull request, run both again right before opening it.
+- **Gate 10**: if gates 1–9 are green and the diff is test-only, say so and let the user decide whether to skip it.
 
 E2E is deliberately not in this list — it needs a running app and takes minutes. Run it separately when the change touches a user journey:
 

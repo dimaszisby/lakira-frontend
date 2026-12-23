@@ -1,6 +1,6 @@
 # ADR-0069 - The Jest environment runs on an overridden parse5
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Related:** ADR-0023 (pull requests block on production advisories only), ADR-0067 (dependency
   advisories are fixed within a set time)

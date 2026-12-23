@@ -2,7 +2,6 @@
 name: new-feature
 description: Scaffold a feature module under src/features/ with the full api/keys/cache/mappers/hooks convention. Use when the user wants to create a new feature, resource, or domain module in the frontend.
 argument-hint: "[feature-name] [brief description]"
-disable-model-invocation: true
 ---
 
 # Scaffold a Feature Module
