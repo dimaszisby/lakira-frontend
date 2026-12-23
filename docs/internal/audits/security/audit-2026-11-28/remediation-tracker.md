@@ -31,9 +31,9 @@
 | S-08 | Low | No image scan, SBOM or provenance | frontend | Filed | #258 (scan and SBOM, ADR-0061), #194 (provenance) | — |
 | S-09 | Low | No workflow-level token permissions in `test.yml` | frontend | Fixed | #259 | — |
 | S-10 | Low | Checkouts keep their credentials | frontend | Fixed | #259 | — |
-| S-11 | Low | Dependabot security updates off; no npm entry | repo owner | Filed | #260 | — |
-| S-12 | Low | Secret scanning, validity checks and push protection off | repo owner | Filed | #260 | — |
-| S-13 | Low | Code scanning not configured | repo owner | Filed | #260 | — |
+| S-11 | Low | Dependabot security updates off; no npm entry | repo owner | Fixed | #260 (ADR-0072) | — |
+| S-12 | Low | Secret scanning, validity checks and push protection off | repo owner | Fixed | #260 (validity checks are not available, below) | — |
+| S-13 | Low | Code scanning not configured | repo owner | Fixed | #260 | — |
 | S-14 | Low | Cookie names without prefixes | frontend | Fixed | #261 | — |
 | S-15 | Low | Passwords may be 6 characters | backend | Filed | #263 | — |
 | S-16 | Low | No change-password form | frontend | Fixed | #262 | — |
@@ -42,10 +42,10 @@
 | S-19 | Low | Sign-out leaves query data in memory | frontend | Fixed | #264, #286 | — |
 | S-20 | Low | CSP nonce of 122 bits | frontend | Fixed | #265 | — |
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Fixed | #266 | — |
-| S-22 | Low | `API_URL` may be plain http | repo owner | Filed | #268 | — |
+| S-22 | Low | `API_URL` may be plain http | repo owner | Fixed | #268 (ADR-0068) | — |
 | S-23 | Low | Auth calls follow redirects | frontend | Fixed | #269 | — |
 | S-24 | Low | Logging gaps | frontend | Fixed | #270 (16.4.3 waits on #194) | — |
-| S-25 | Low | No remediation time frame below high | repo owner | Filed | #271 | — |
+| S-25 | Low | No remediation time frame below high | repo owner | Fixed | #271 (ADR-0067) | — |
 | S-26 | Low | Relayed JSON without `Cache-Control` | frontend | Fixed | #255 | — |
 | S-27 | Low | Own JSON without a charset | frontend | Fixed | #255 | — |
 | S-28 | Low | Forwarded host and scheme passed through | frontend | Fixed | #255 | — |
@@ -53,7 +53,7 @@
 | S-30 | Info | `TRACE` answers a bare 500 | frontend | Accepted | #254 (refused at the reverse proxy: #194) | — |
 | S-31 | Info | No `security.txt` | frontend | Fixed | #254 (expires 2027-12-14) | — |
 | S-32 | Info | Username rule not mirrored | frontend | Fixed | #267 | — |
-| S-33 | Info | No data classification | repo owner | Filed | #271 | — |
+| S-33 | Info | No data classification | repo owner | Fixed | #271 | — |
 | S-34 | Low | Inline style allowed by the CSP | — | Accepted | — (ADR-0030) | — |
 | S-35 | Info | TLS not provisioned | repo owner | Filed | #194 | — |
 | S-36 | Low | Telemetry budget per process | — | Accepted | — (T-09) | — |
@@ -65,9 +65,10 @@ the date each is switched on.
 
 | Setting | On 2026-11-28 | Switched on | Finding |
 | --- | --- | --- | --- |
-| Dependabot security updates | disabled | — | S-11 |
-| Secret scanning | disabled | — | S-12 |
-| Secret scanning validity checks | disabled | — | S-12 |
-| Push protection | disabled | — | S-12 |
-| Code scanning default setup | not-configured | — | S-13 |
+| Dependabot alerts | not recorded; off on 2026-12-24 | 2026-12-24 | S-11 |
+| Dependabot security updates | disabled | 2026-12-24 | S-11 |
+| Secret scanning | disabled | 2026-12-24 | S-12 |
+| Secret scanning validity checks | disabled | not available: GitHub offers them only to organization-owned repositories on a paid plan | S-12 |
+| Push protection | disabled | 2026-12-24 | S-12 |
+| Code scanning default setup | not-configured | 2026-12-24 | S-13 |
 | Private vulnerability reporting | enabled the same day (#216) | 2026-11-28 | — |

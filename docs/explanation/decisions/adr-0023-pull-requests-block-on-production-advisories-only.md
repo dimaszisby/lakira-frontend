@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-02
+- **Related:** amended by [ADR-0072](./adr-0072-dependabot-opens-npm-security-fixes-and-routine-bumps-stay-manual.md),
+  which turns on the npm security updates deferred here
 - **Origin:** `D-01` in the dependency-audit-split kit — [`decisions.md`](../../internal/initiatives/dependency-audit-split/decisions.md)
 
 ---

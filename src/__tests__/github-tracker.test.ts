@@ -72,8 +72,10 @@ describe(".github/labels.json", () => {
     );
   });
 
-  it("keeps the two labels Dependabot applies, so the sync does not delete them", () => {
-    expect(names).toEqual(expect.arrayContaining(["dependencies", "github_actions"]));
+  it("keeps the labels Dependabot applies, so the sync does not delete them", () => {
+    expect(names).toEqual(
+      expect.arrayContaining(["dependencies", "github_actions", "javascript", "docker"]),
+    );
   });
 });
 
