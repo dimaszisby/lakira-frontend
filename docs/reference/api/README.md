@@ -43,9 +43,8 @@ You cannot, from this repo. The order is:
 3. Run `npm run api:spec:sync && npm run api:types:generate` here.
 4. Commit both the snapshot and the regenerated types together.
 
-> The spec exists only on the backend's `dev` branch. Preview builds call the **staging**
-> deployment, which may be behind the contract this repo generates against. That gap is expected
-> today; see [`../configuration.md`](../configuration.md).
+> The spec is read from the backend's `dev` branch, so it can be ahead of any deployed backend. That
+> gap is expected; see [`../configuration.md`](../configuration.md).
 
 ## Related
 

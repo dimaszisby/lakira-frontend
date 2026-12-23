@@ -24,13 +24,12 @@ npm run api:types:check
 | Variable                                | Effect                                                          |
 | --------------------------------------- | --------------------------------------------------------------- |
 | _(none)_                                | `lakira-backend` `dev` branch on GitHub. The default.           |
-| `LAKIRA_OPENAPI_BRANCH=main`            | A different backend branch.                                     |
+| `LAKIRA_OPENAPI_BRANCH=staging`         | A different backend branch.                                     |
 | `LAKIRA_BACKEND_PATH=../lakira-backend` | A local checkout. Use while developing against a local backend. |
 | `LAKIRA_OPENAPI_URL=…`                  | An arbitrary URL. Escape hatch.                                 |
 
-> The spec exists only on the backend's `dev` branch — not `staging`, not `main`. The contract this
-> repo generates against is therefore ahead of the staging deployment that preview builds call.
-> That gap is known and expected today.
+> The backend's `dev` branch is where a contract change lands first, so the contract this repo
+> generates against can be ahead of any deployed backend. That gap is known and expected.
 
 ## Never hand-edit either file
 

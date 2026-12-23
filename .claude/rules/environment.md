@@ -52,7 +52,7 @@ Per environment:
 | Env | `API_URL` and `NEXT_PUBLIC_API_BASE_URL` |
 |---|---|
 | local | `http://localhost:8001/api/v1` |
-| staging | not provisioned: the stack on the VPS (ADR-0047). The backend's own staging runs on Render again since lakira-backend #273 (2026-11-07) |
+| staging | not provisioned: the stack on the VPS (ADR-0047). The backend's own staging is described in [its environments page](https://github.com/dimaszisby/lakira-backend/blob/dev/docs/reference/environments.md) |
 | production | not provisioned; no domain yet |
 
 Keep `API_URL` and `NEXT_PUBLIC_API_BASE_URL` **equal** within an environment.
@@ -70,9 +70,8 @@ Parsing is deliberately lenient — every field is optional and nothing throws a
 
 `NODE_ENV` is exempt and can be read directly.
 
-## Known problems — do not propagate
+## Known problem — do not propagate
 
-- **`NEXT_PUBLIC_ENABLE_DUMMY_ACTIONS` is absent from both CI/CD env docs.** Fix that when you next touch them.
 - **`next.config.ts` still reads `process.env.NEXT_PUBLIC_API_BASE_URL` directly** to derive the CSP `connect-src` origin. It runs before the app's module graph exists and cannot import from `src/`, so this one read stays raw. Keep it in sync with `.env.example` by hand.
 
 ## The local port
@@ -85,6 +84,6 @@ The backend runs on `:8001` locally, not on its own default of `5000`, which cla
 2. Read it in exactly one place and pass the value down. Do not scatter `process.env` reads through feature code.
 3. Give it a fallback, or fail loudly at startup. Never let it silently become `undefined` in a URL.
 4. Add it to the table above **and** `docs/reference/environments.md`.
-5. If it is needed in CI, add it to the workflow; if it is a secret, it goes in GitHub/Vercel secrets and never in the repo.
+5. If it is needed in CI, add it to the workflow; if it is a secret, it goes in GitHub Actions secrets and never in the repo.
 
 `.env*` files are gitignored and Claude must not edit them — with one deliberate exception. The global guardrail at `~/.claude/hooks/protect-files.sh` **explicitly allows `.env.example`**, because it is a committed template that holds no secrets. Everything else (`.env`, `.env.local`, …) is blocked; ask the user to make those changes by hand.

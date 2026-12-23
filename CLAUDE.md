@@ -37,10 +37,10 @@ Read [`.claude/lessons.md`](.claude/lessons.md) at session start.
 Canonical list: [`docs/reference/commands.md`](docs/reference/commands.md). Do not keep a second copy anywhere.
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
-Those are CI's `checks` job, except its format check, and its `unit` job. Run them before proposing a change is complete; `/pre-push` runs the full sequence.
+Those are CI's `checks` and `unit` jobs. Run them before proposing a change is complete; `/pre-push` runs the full sequence.
 
 ## Task defaults
 
@@ -87,7 +87,7 @@ Things a reasonable reader would otherwise assume are true, and are not:
 - **No file is exempt from the layer rule**, `src/components/**` included. Do not start an exemption list: when a shared component needs application state, pass it down as props, as `src/app/(app)/_components/AppShell.tsx` does for sign-out (`.claude/rules/architecture.md`).
 - **Integration tests are MSW-backed, per test rather than globally.** `src/test-utils/msw/handlers.ts` is an empty array _by design_: the server runs `onUnhandledRequest: "error"` and each suite declares its own requests via `server.use()`. That is stricter than a shared handler list.
 - **Coverage thresholds are real gates.** They sit just below measured coverage and count source, not test files, and `coverage:check --strict` runs in CI. The figures are in `.claude/rules/testing.md` § Coverage. Do not lower them to make a build pass, and ratchet them again when measured coverage is two points clear.
-- **The OpenAPI snapshot drifts whenever the backend publishes a spec change**, even a description-only one; last synced 2026-12-20 (backend #428). The `api-contract` check then fails on `dev` and on every open PR at once. Run `npm run api:spec:check` before trusting `src/types/dtos/**` and before handing over any PR — `api:types:check` compares only local files. It is a gate that works, not a known gap.
+- **The OpenAPI snapshot drifts whenever the backend publishes a spec change**, even a description-only one. The `api-contract` check then fails on `dev` and on every open PR at once. Run `npm run api:spec:check` before trusting `src/types/dtos/**` and before opening any PR — `api:types:check` compares only local files. It is a gate that works, not a known gap.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

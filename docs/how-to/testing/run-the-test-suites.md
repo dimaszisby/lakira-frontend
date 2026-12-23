@@ -54,32 +54,25 @@ Override the target with `CYPRESS_BASE_URL`.
 
 ## What CI runs
 
-Serial chain, each step gated on the last:
+Every job starts at once, and a pull request needs all of them. The jobs and what each runs are in
+[`ci-pipeline/workflows.md`](../../reference/ci-pipeline/workflows.md).
 
-```
-checks (lint → lint:css → typecheck) → unit → integration → build → e2e
-```
-
-plus three independent jobs: `security` (`security:scan`, production dependencies only),
-`secret-scan` (gitleaks), and `api-contract` (`api:spec:check` + `api:types:check`). The full
-dependency audit runs nightly in a separate workflow, `dependency-audit`.
-
-Reproduce the serial part locally:
+Reproduce the `checks` and `unit` jobs locally:
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
 `/pre-push` runs the full sequence.
 
 ## Two things that are not what they look like
 
-- **Integration tests are not MSW-backed in practice.** `src/test-utils/msw/handlers.ts` is an empty
-  array while the server runs with `onUnhandledRequest: "error"`. Existing tests mock feature hooks
-  at the module level instead. Copy that approach rather than adding a handler and expecting the
-  rest of the suite to keep working.
-- **Coverage thresholds gate nothing.** They sit at 3/2/3/3 %, and `coverage:check` only fails with
-  `--strict`, which nothing passes.
+- **MSW has no shared handlers, on purpose.** `src/test-utils/msw/handlers.ts` is an empty array, and
+  the server runs with `onUnhandledRequest: "error"`. Each integration test declares the requests it
+  expects with `server.use()`, and any other request fails it.
+- **Coverage fails the build in two places.** `jest.config.ts` sets the global thresholds, and
+  `npm run coverage:check` holds each folder in `coverage-goals.json` to its own goal. Raise them as
+  coverage grows; never lower one to pass.
 
 ## Rendering with providers
 

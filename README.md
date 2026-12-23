@@ -27,9 +27,6 @@ reads the same file. See [ADR-0018](docs/explanation/decisions/adr-0018-node-24-
 [`lakira-backend`](https://github.com/dimaszisby/lakira-backend) running locally. See
 [`docs/how-to/development/run-against-a-local-backend.md`](docs/how-to/development/run-against-a-local-backend.md).
 
-> The hosted staging backend that earlier versions of this guide pointed at has been down since
-> 2026-08-22. Run the backend locally instead.
-
 Full walkthrough: [`docs/tutorials/getting-started.md`](docs/tutorials/getting-started.md).
 To run against a local backend instead, see
 [`docs/how-to/development/run-against-a-local-backend.md`](docs/how-to/development/run-against-a-local-backend.md).
@@ -37,7 +34,7 @@ To run against a local backend instead, see
 ## Checks
 
 ```bash
-npm run lint && npm run lint:css && npm run typecheck && npm run test:unit
+npm run lint && npm run lint:css && npm run typecheck && npm run format && npm run test:unit
 ```
 
 Those are CI's `checks` and `unit` jobs. Every script is documented in
