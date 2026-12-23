@@ -53,6 +53,8 @@ Test tooling only, read in `cypress.config.ts` and never by the app:
   checks, default `node_app`.
 - `E2E_ALLOW_STALE_BACKEND`: `1` lets a stack run go on against a backend image older than
   backend `dev`, and says so in the output.
+- `E2E_EXPECTED_BACKEND_COMMIT`: the commit `/health` must report for the stack specs to run, in
+  place of the comparison with backend `dev`. Set in CI by the backend start step, unset elsewhere.
 
 The stack specs refuse to run unless all three URLs are local hosts.
 
