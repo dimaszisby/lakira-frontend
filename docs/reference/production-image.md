@@ -18,7 +18,7 @@ No registry holds it yet; publishing and deploying it is
 
 | Property     | Value                                                                                                                                                                                                             |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base         | `node:24-alpine`, the major `.nvmrc` pins (ADR-0018), with Alpine's fixes taken at build time (`apk upgrade`)                                                                                                     |
+| Base         | `node:<version>-alpine`, pinned by version and digest (ADR-0071), on the major `.nvmrc` pins (ADR-0018), with Alpine's fixes taken at build time (`apk upgrade`)                                                  |
 | Contents     | no Node package manager: npm, npx, corepack and yarn are removed (ADR-0060)                                                                                                                                       |
 | Process      | `node server.js`, Next.js standalone output, under `dumb-init` as PID 1                                                                                                                                           |
 | User         | `node` (uid 1000), never root. Root owns the app's files and no one else can write them; the server owns `.next/cache` only (ADR-0060)                                                                            |
@@ -48,6 +48,27 @@ needs more than 2 GB of memory, while the running server needs about 115 MB. A b
 competes for memory with the live stack, and on a small VPS the kernel's out-of-memory killer may
 stop the backend or Postgres rather than the build. The registry and the job that publishes to it
 are [#194](https://github.com/dimaszisby/lakira-frontend/issues/194).
+
+## Updating the base image
+
+The `Dockerfile` names its base once, by version and digest
+([ADR-0071](../explanation/decisions/adr-0071-the-production-base-image-is-pinned-by-digest.md)).
+Docker reads only the digest, so the two always change together.
+
+**Dependabot checks weekly for a newer image of the same Node major and opens a pull request when
+there is one** (`.github/dependabot.yml`). CI's `image` job builds, smoke-tests and scans it. Merge it
+promptly: it may carry a Node security release, and nothing else reports one, since the scan does not
+see Node.
+
+To take a fix without waiting for that pull request:
+
+1. Run `docker pull node:<version>-alpine`. The `Digest:` line it prints is the one to pin.
+2. In the `Dockerfile`, change the version and the digest on the `FROM node:` line.
+3. Run `npm run docker:smoke`, and open a pull request.
+
+Dependabot proposes no new Node major. Moving to one changes `.nvmrc`, `engines` and `@types/node`
+in `package.json`, and the `FROM node:` line, in one pull request (ADR-0018). The smoke test fails
+when `.nvmrc` and the image disagree.
 
 ## Runtime environment
 

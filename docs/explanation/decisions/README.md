@@ -96,6 +96,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0068](./adr-0068-the-hop-to-the-backend-uses-tls-unless-the-backend-is-on-a-private-host.md)        | The hop to the backend uses TLS unless the backend is on a private host                        | Accepted       | 2026-12-22 | #268                                |
 | [ADR-0069](./adr-0069-the-jest-environment-runs-on-an-overridden-parse5.md)                              | The Jest environment runs on an overridden parse5                                              | Accepted       | 2026-12-23 | #312                                |
 | [ADR-0070](./adr-0070-claude-commits-and-opens-pull-requests.md)                                         | Claude commits and opens pull requests; each kind of bug has its own flow (amends ADR-0044)    | Accepted       | 2026-12-23 | #318                                |
+| [ADR-0071](./adr-0071-the-production-base-image-is-pinned-by-digest.md)                                  | The production base image is pinned by version and digest (amends ADR-0048)                    | Accepted       | 2026-12-24 | #257 (no kit)                       |
 
 ## Where the other decisions went
 

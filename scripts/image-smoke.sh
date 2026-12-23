@@ -69,12 +69,12 @@ in_image() {
 # 1. Build
 # ---------------------------------------------------------------------------
 if [[ -z "$IMAGE" ]]; then
-  # Left in place afterwards on purpose: the next build reuses its layers. --pull, so a cached
-  # node:24-alpine never holds back a Node security release. It does not refresh the cached
-  # `apk upgrade` layer, which is rebuilt only when the base changes; CI builds with no cache.
+  # Left in place afterwards on purpose: the next build reuses its layers. No --pull: the base is
+  # pinned by digest, so there is no newer one to fetch (ADR-0071). A cached `apk upgrade` layer is
+  # rebuilt only when the base changes; CI builds with no cache.
   IMAGE="lakira-frontend-image-smoke:local"
   echo "[image-smoke] building ${IMAGE} from ./Dockerfile"
-  docker build --pull "${BUILD_ARGS[@]}" -t "$IMAGE" . || fail "1. image builds"
+  docker build "${BUILD_ARGS[@]}" -t "$IMAGE" . || fail "1. image builds"
   pass "1. image builds"
 
   # Stops at the argument check, before any install, so it costs seconds. It must fail with the

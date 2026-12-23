@@ -4,7 +4,8 @@
 - **Date:** 2026-11-08
 - **Related:** implements the image half of
   [ADR-0047](./adr-0047-the-frontend-runs-on-the-backends-vps.md); follows lakira-backend
-  ADR-0055, whose image smoke test it mirrors
+  ADR-0055, whose image smoke test it mirrors. Decision 1's base image tag is amended by
+  [ADR-0071](./adr-0071-the-production-base-image-is-pinned-by-digest.md)
 - **Origin:** issue #160 (register row F-01), under two days and so without a kit
 
 ---
