@@ -42,12 +42,6 @@ The history is only partly conventional — the older half is free-form, and the
 commitlint or husky. Write conventional messages anyway; that is the direction recent history
 moved in.
 
-For AI-assisted commits, add a co-author trailer:
-
-```
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
-```
-
 ## Code Style
 
 Follow `.claude/rules/code-style.md`. Prettier owns formatting — do not hand-format.
