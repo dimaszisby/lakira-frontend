@@ -64,8 +64,9 @@ export const preflightStack = (): void => {
     }
   });
 
-  // An image older than backend `dev` fails the run; one the run allows, or one whose age could
-  // not be read, is reported and the run goes on (register row F-51).
+  // An image older than backend `dev`, or in CI any but the one the run built (#319), fails the
+  // run; one the run allows, or one whose age could not be read, is reported and the run goes on
+  // (register row F-51).
   cy.task<BackendFreshness>("backendFreshness", null, { log: false }).then(
     ({ status, message }) => {
       if (status === "stale") throw new Error(message);

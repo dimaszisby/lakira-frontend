@@ -74,7 +74,13 @@ gh workflow run frontend-stack-e2e
 
 Add `--ref <branch>` to test a branch other than `dev`. The run's summary names the backend commit
 it tested, and a failed run uploads `stack-cypress-videos` and `stack-cypress-screenshots`. A pull
-request runs it only when it changes the workflow file itself.
+request runs it only when it changes the workflow file itself or the backend start it shares
+(`.github/actions/start-lakira-backend/`).
+
+There the preflight does not ask GitHub what `dev` holds, because `dev` can move while the run
+builds. The start step sets `E2E_EXPECTED_BACKEND_COMMIT` to the commit it built, and the specs run
+only if `/health` reports that commit. Leave it unset on your own machine; while it is set,
+`E2E_ALLOW_STALE_BACKEND` has no effect.
 
 ## Point it elsewhere
 
@@ -90,6 +96,8 @@ sending a request.
 ## When it fails
 
 - **"The local stack is not fully running"**: start what it names.
+- **"The backend reports release … not the commit this run expects"**: something other than the
+  image the run built answers on `:8001`. On your own machine, unset `E2E_EXPECTED_BACKEND_COMMIT`.
 - **"No verify email to … arrived in Mailpit"**, or **"Found the … email … but no link"**: the
   backend changed an email's subject or link. Update the patterns in
   `cypress/support/mailpit.ts`; nothing else knows about them.

@@ -6,10 +6,12 @@ import { probe, tokenFromMailpit } from "./cypress/support/mailpit";
 
 const MAILPIT_URL = process.env.E2E_MAILPIT_URL || "http://localhost:8025";
 
-// The stack preflight refuses a backend image older than backend `dev` (cypress/support/backend-image.ts).
+// The stack preflight refuses a backend image older than backend `dev`, or, when CI names the commit
+// it built, any other backend (cypress/support/backend-image.ts).
 // `node_app` is the backend's Compose `container_name`.
 const BACKEND_CONTAINER = process.env.E2E_BACKEND_CONTAINER || "node_app";
 const ALLOW_STALE_BACKEND = process.env.E2E_ALLOW_STALE_BACKEND === "1";
+const EXPECTED_BACKEND_COMMIT = process.env.E2E_EXPECTED_BACKEND_COMMIT;
 const BACKEND_URL = process.env.E2E_BACKEND_URL || "http://localhost:8001/api/v1";
 
 /**
@@ -54,7 +56,12 @@ export default defineConfig({
           return tokenFromMailpit(MAILPIT_URL, email, kind);
         },
         backendFreshness() {
-          return backendFreshness(BACKEND_CONTAINER, ALLOW_STALE_BACKEND, BACKEND_URL);
+          return backendFreshness(
+            BACKEND_CONTAINER,
+            ALLOW_STALE_BACKEND,
+            BACKEND_URL,
+            EXPECTED_BACKEND_COMMIT,
+          );
         },
       });
     },

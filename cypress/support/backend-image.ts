@@ -6,6 +6,10 @@
 // `/health` reports it, so the check asks GitHub which `dev` commits that commit lacks (row F-61).
 // Otherwise by date, the image's creation time against the commits on backend `dev`, which an
 // image built from another branch after the newest `dev` commit still passes.
+//
+// A CI run builds the image itself, so there the question is whether the backend is that build, not
+// how old it is: `dev` can move while the run builds, and asking GitHub then failed a correct run
+// (#319). When the run names the commit it built, only that is compared.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -95,6 +99,27 @@ export const assessBackendFreshness = ({
   };
 };
 
+/** The verdict when the run names the commit it built: is that what answers on `/health`? */
+const assessExpectedBackend = (expected: string, release: unknown): BackendFreshness => {
+  if (release === expected) {
+    return {
+      status: "fresh",
+      message: `Backend image built from ${expected.slice(0, 7)}, the commit this run expects.`,
+    };
+  }
+  return {
+    status: "stale",
+    message: [
+      `The backend reports release ${JSON.stringify(release)} on /health, not the commit this run expects:`,
+      `  ${expected} (E2E_EXPECTED_BACKEND_COMMIT)`,
+      "",
+      "CI sets that variable to the commit it built (.github/actions/start-lakira-backend).",
+      "On your own machine, unset it to compare the image with backend dev instead.",
+      "See docs/how-to/testing/run-stack-e2e.md.",
+    ].join("\n"),
+  };
+};
+
 /** The creation time of the image `container` runs, not of the container itself. */
 const imageCreatedAt = async (container: string): Promise<string> => {
   const { stdout: image } = await run("docker", ["inspect", "--format", "{{.Image}}", container]);
@@ -153,11 +178,19 @@ let memo: Promise<BackendFreshness> | undefined;
 
 /**
  * Reads the image's commit or age, and backend `dev`'s commits, once per Cypress run: every stack
- * spec's preflight asks, and GitHub allows 60 unauthenticated calls an hour.
+ * spec's preflight asks, and GitHub allows 60 unauthenticated calls an hour. With `expectedCommit`,
+ * neither GitHub nor Docker is asked, and `allowStale` does not apply.
  */
-export const backendFreshness = (container: string, allowStale: boolean, backendUrl: string) => {
+export const backendFreshness = (
+  container: string,
+  allowStale: boolean,
+  backendUrl: string,
+  expectedCommit?: string,
+) => {
   memo ??= (async () => {
     const release = await healthRelease(backendUrl);
+    if (expectedCommit) return assessExpectedBackend(expectedCommit, release);
+
     let dateNote = `Checked by date: the backend reports no commit (release ${JSON.stringify(release)}).`;
     if (isCommitSha(release)) {
       try {

@@ -1,8 +1,15 @@
+/**
+ * @jest-environment node
+ *
+ * The module runs on Cypress's Node side.
+ */
+
+import type * as BackendImage from "../../cypress/support/backend-image";
 import { assessBackendFreshness, isCommitSha } from "../../cypress/support/backend-image";
 
-// The stack preflight's verdict on the local backend image (register row F-51). The parts that
-// call Docker and GitHub are not tested here; this is the decision they feed. Jest ignores
-// `cypress/`, so the test sits here.
+// The stack preflight's verdict on the backend image (register row F-51): the decision, and which
+// question the check asks when the run names the commit it built (#319). The calls to Docker are
+// not tested here. Jest ignores `cypress/`, so the test sits here.
 
 const CREATED = "2026-10-13T13:08:08.000Z";
 const SECOND = "fix(auth): two";
@@ -116,4 +123,97 @@ describe("isCommitSha", () => {
     expect(isCommitSha("")).toBe(false);
     expect(isCommitSha(null)).toBe(false);
   });
+});
+
+describe("backendFreshness, when backend dev moves while the run builds (#319)", () => {
+  const BUILT = "8e53b6028c475fc5891a3071b853de95ce66f974";
+  const OTHER = "cb2553101d80f142c08b601341f50d235bd1b3f9";
+  const BACKEND_URL = "http://backend.test/api/v1";
+  const GITHUB = "https://api.github.com/";
+
+  const realFetch = global.fetch;
+  const fetchMock = jest.fn<Promise<Response>, [string]>();
+
+  /** `/health` reports `release`; GitHub says `dev` has one commit that release lacks. */
+  const serve = (release: unknown) => {
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        url.startsWith(GITHUB)
+          ? Response.json({
+              ahead_by: 1,
+              commits: [
+                {
+                  sha: "f00dfeed",
+                  commit: { committer: { date: "2026-12-23T11:16:44Z" }, message: "docs: moved" },
+                },
+              ],
+            })
+          : Response.json({ status: "ok", release }),
+      ),
+    );
+  };
+
+  /** The check answers once per process, so each case loads the module afresh. */
+  const check = (expected?: string) => {
+    let mod!: typeof BackendImage;
+    jest.isolateModules(() => {
+      mod = require("../../cypress/support/backend-image") as typeof BackendImage;
+    });
+    return mod.backendFreshness("node_app", false, BACKEND_URL, expected);
+  };
+
+  const askedGitHub = () => fetchMock.mock.calls.some(([url]) => url.startsWith(GITHUB));
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it("passes the commit the run built, without asking what dev holds now", async () => {
+    serve(BUILT);
+
+    const result = await check(BUILT);
+
+    expect(result.status).toBe("fresh");
+    expect(result.message).toContain("8e53b60");
+    expect(askedGitHub()).toBe(false);
+  });
+
+  it("fails a backend built from another commit, naming both", async () => {
+    serve(OTHER);
+
+    const result = await check(BUILT);
+
+    expect(result.status).toBe("stale");
+    expect(result.message).toContain(BUILT);
+    expect(result.message).toContain(OTHER);
+    expect(result.message).toContain("E2E_EXPECTED_BACKEND_COMMIT");
+  });
+
+  it.each([["unknown"], [undefined]])(
+    "fails a backend that reports release %p",
+    async (release) => {
+      serve(release);
+
+      expect((await check(BUILT)).status).toBe("stale");
+      expect(askedGitHub()).toBe(false);
+    },
+  );
+
+  it.each([[undefined], [""]])(
+    "still asks GitHub when the run names no commit (%p)",
+    async (unset) => {
+      serve(BUILT);
+
+      const result = await check(unset);
+
+      expect(askedGitHub()).toBe(true);
+      expect(result.status).toBe("stale");
+      expect(result.message).toContain("backend dev has 1 commits it lacks");
+    },
+  );
 });
