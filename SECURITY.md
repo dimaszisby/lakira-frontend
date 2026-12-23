@@ -99,6 +99,10 @@ one.
   secret is already public and must be rotated, not merely deleted.
 - `npm audit --omit=dev --audit-level=high` gates every pull request: a high-severity advisory in a
   production dependency fails the build. A nightly workflow audits every dependency, development
-  tooling included.
+  tooling included. Dependabot opens a pull request when a vulnerable package has a fix
+  ([ADR-0072](docs/explanation/decisions/adr-0072-dependabot-opens-npm-security-fixes-and-routine-bumps-stay-manual.md)).
+- GitHub's secret scanning, push protection and code scanning are on. They are repository settings,
+  which a fork does not copy: see `docs/reference/ci-pipeline/workflows.md`, "Repository security
+  settings".
 - Nothing sensitive goes behind a `NEXT_PUBLIC_` name — that prefix inlines the value into the
   client bundle at build time and publishes it permanently. See `.claude/rules/environment.md`.

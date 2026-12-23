@@ -36,7 +36,8 @@ owner's open questions. A pull request that finishes an issue says `Closes #N`.
 | `state:ready`                                    | Nothing blocks it                                                                                                |
 | `state:owner`, `state:backend`, `state:upstream` | Waiting on the owner, on lakira-backend, or on a package's maintainers                                           |
 | `state:deferred`                                 | Considered and set aside until something changes                                                                 |
-| `dependencies`, `github_actions`                 | Applied by Dependabot to its pull requests                                                                       |
+| `dependencies`                                   | Applied by Dependabot to all of its pull requests                                                                |
+| `github_actions`, `javascript`, `docker`         | Applied by Dependabot too, by what the pull request updates                                                      |
 
 ## Forms
 

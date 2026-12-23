@@ -1,6 +1,7 @@
 # Keeps the SHA-pinned actions in .github/workflows/ current. Every `uses:` is pinned to a full
 # commit SHA with the version as a trailing comment; Dependabot updates both together.
-# npm is deliberately not listed here: dependency bumps stay a manual decision for now.
+# npm is deliberately not listed here: routine bumps stay a manual decision. Fixes for vulnerable npm
+# packages still arrive as pull requests, from a repository setting that needs no entry (ADR-0072).
 #
 # The docker entry keeps the Dockerfile's base image current, version and digest together. It is the
 # only thing that reports a Node security release for the image, so merge its pull requests promptly

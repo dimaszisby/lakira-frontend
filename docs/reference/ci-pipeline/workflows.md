@@ -240,6 +240,53 @@ Each call prints the new ruleset's id. "CI passed" is matched with GitHub Action
 which is the same in every repository. Labels are not copied either: run
 `npm run labels:sync -- --apply` once ([`issue-tracker.md`](../issue-tracker.md)).
 
+## Repository security settings
+
+These are settings of the repository on GitHub, not files, so nothing in a commit shows them. The
+states below were read back on 2026-12-24 (#260).
+
+| Setting                       | State         | What it does                                                                                |
+| ----------------------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| Dependabot alerts             | on            | Reports a package with a known vulnerability                                                |
+| Dependabot security updates   | on            | Opens the pull request that fixes it, without an `npm` entry in `dependabot.yml` (ADR-0072) |
+| Secret scanning               | on            | Reports a recognised secret anywhere in the history                                         |
+| Push protection               | on            | Refuses a push that contains a recognised secret                                            |
+| Code scanning, default setup  | on            | CodeQL reads the TypeScript, JavaScript and workflow files                                  |
+| Private vulnerability reports | on            | Lets a reporter reach the maintainer privately (`SECURITY.md`)                              |
+| Validity checks               | not available | Would say whether a leaked secret still works                                               |
+
+- **Validity checks need a repository owned by an organization on a paid plan.** This one belongs to
+  a personal account. GitHub accepts the request and leaves the setting off.
+- **Code scanning does not block a merge.** The rulesets require only "CI passed", and CodeQL is not
+  one of its jobs. It has no workflow file; its runs appear in Actions as `CodeQL`.
+- Findings are in the repository's Security tab.
+
+To read the settings and the open findings:
+
+```bash
+gh api repos/dimaszisby/lakira-frontend --jq .security_and_analysis
+gh api repos/dimaszisby/lakira-frontend/vulnerability-alerts -i | head -1    # 204 is on, 404 is off
+gh api repos/dimaszisby/lakira-frontend/code-scanning/default-setup --jq .state
+gh api 'repos/dimaszisby/lakira-frontend/dependabot/alerts?state=open' --jq length
+gh api 'repos/dimaszisby/lakira-frontend/code-scanning/alerts?state=open' --jq length
+gh api 'repos/dimaszisby/lakira-frontend/secret-scanning/alerts?state=open' --jq length
+```
+
+**In a fork.** Forking copies none of them. An admin of a public fork switches them on, replacing
+`<owner>/<repo>`; the alerts come first, since security updates depend on them:
+
+```bash
+gh api -X PUT repos/<owner>/<repo>/vulnerability-alerts
+gh api -X PUT repos/<owner>/<repo>/automated-security-fixes
+gh api -X PATCH repos/<owner>/<repo> -F 'security_and_analysis[secret_scanning][status]=enabled'
+gh api -X PATCH repos/<owner>/<repo> -F 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
+gh api -X PATCH repos/<owner>/<repo>/code-scanning/default-setup -f state=configured
+```
+
+Private vulnerability reporting has its own command, with the rest of a fork's tracker setup, in
+[`issue-tracker.md`](../issue-tracker.md#in-a-fork). Read the settings back afterwards with the
+commands above: a reply without an error does not prove that one is on.
+
 ## Changing a workflow
 
 - Update this page in the same change.
