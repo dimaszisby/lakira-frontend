@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 
 import MetricChart from "@/features/data-visualizations/components/MetricChart";
 import type { VizResponse } from "@/features/data-visualizations/types";
@@ -98,6 +98,93 @@ describe("MetricChart", () => {
     expect(props.data.datasets[0]?.label).toBe("kg");
     expect(props.options.plugins.legend.display).toBe(false);
     expect(props.options.scales.x.time.unit).toBe("day");
+  });
+
+  // A line needs two neighbouring values, so without dots a value logged on its own was not drawn
+  // at all: eleven weigh-ins, one every other day, gave an empty chart (#327).
+  it("draws a dot for each value, so one with no neighbour is visible", () => {
+    render(
+      <MetricChart
+        metricName={METRIC_NAME}
+        data={{
+          ...baseData,
+          series: [
+            { bucketStartISO: BUCKET_1, value: 12 },
+            { bucketStartISO: BUCKET_2, value: null },
+          ],
+        }}
+      />,
+    );
+
+    const props = lineSpy.mock.calls[0]?.[0] as {
+      data: { datasets: Array<{ pointRadius: number }> };
+    };
+
+    expect(props.data.datasets[0]?.pointRadius).toBeGreaterThan(0);
+  });
+
+  describe("colours", () => {
+    const root = document.documentElement;
+    const setTokens = (line: string, axis: string) => {
+      root.style.setProperty("--chart-line", line);
+      root.style.setProperty("--chart-axis", axis);
+    };
+    const lastColours = () => {
+      const props = lineSpy.mock.calls.at(-1)?.[0] as {
+        data: { datasets: Array<{ borderColor?: string; pointBackgroundColor?: string }> };
+        options: { scales: Record<"x" | "y", { ticks: { color?: string } }> };
+      };
+      const [metric] = props.data.datasets;
+      return {
+        line: metric?.borderColor,
+        dot: metric?.pointBackgroundColor,
+        x: props.options.scales.x.ticks.color,
+        y: props.options.scales.y.ticks.color,
+      };
+    };
+
+    afterEach(() => {
+      cleanup(); // before the attributes go, or the mounted chart reacts to that as a theme change
+      root.removeAttribute("style");
+      root.removeAttribute("data-theme");
+    });
+
+    it("come from the tokens and follow a theme change while the chart is open", async () => {
+      setTokens("194 28% 48%", "0 0% 36%");
+      render(<MetricChart metricName={METRIC_NAME} data={baseData} />);
+
+      expect(lastColours()).toEqual({
+        line: "hsl(194 28% 48%)",
+        dot: "hsl(194 28% 48%)",
+        x: "hsl(0 0% 36%)",
+        y: "hsl(0 0% 36%)",
+      });
+
+      // next-themes switches the theme by setting this attribute on <html>.
+      await act(async () => {
+        setTokens("196 36% 79%", "0 0% 85%");
+        root.setAttribute("data-theme", "dark");
+        await Promise.resolve();
+      });
+
+      expect(lastColours()).toEqual({
+        line: "hsl(196 36% 79%)",
+        dot: "hsl(196 36% 79%)",
+        x: "hsl(0 0% 85%)",
+        y: "hsl(0 0% 85%)",
+      });
+    });
+
+    it("are left to the chart library when the tokens are missing", () => {
+      render(<MetricChart metricName={METRIC_NAME} data={baseData} />);
+
+      expect(lastColours()).toEqual({
+        line: undefined,
+        dot: undefined,
+        x: undefined,
+        y: undefined,
+      });
+    });
   });
 
   it("names the metric in the label instead of its id", () => {

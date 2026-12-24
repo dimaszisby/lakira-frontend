@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 
 import { chartHeightStyle } from "../chartHeightStyle";
 import type { VizResponse } from "../types";
+import { useChartColors } from "../useChartColors";
 import { buildChartSummary, isAllMissing, seriesToXY, toTimeUnit } from "../viz-helpers";
 
 // Prevent double register on HMR
@@ -28,6 +29,10 @@ if (!registered) {
   ChartJS.register(LineElement, PointElement, LinearScale, TimeScale, Tooltip, Legend, Filler);
   registered = true;
 }
+
+// A line joins neighbouring buckets only, and an empty bucket stays a gap. The dots are what show a
+// value whose neighbours are empty (#327).
+const DOT_RADIUS = 2.5;
 
 type Props = {
   data: VizResponse;
@@ -39,6 +44,7 @@ type Props = {
 
 const MetricChart = ({ data, metricName, goalValue, height = 260, className }: Props) => {
   const summaryId = useId();
+  const colors = useChartColors();
   const xy = useMemo(() => seriesToXY(data.series), [data.series]);
   const hasGoal = Number.isFinite(goalValue ?? Number.NaN);
   const normalizedUnit = normalizeUnit(data.meta.unit);
@@ -68,8 +74,11 @@ const MetricChart = ({ data, metricName, goalValue, height = 260, className }: P
     {
       label: metricLabel,
       data: metricSeries,
+      borderColor: colors.line,
       borderWidth: 2,
-      pointRadius: 0,
+      pointRadius: DOT_RADIUS,
+      pointBackgroundColor: colors.line,
+      pointBorderColor: colors.line,
       tension: 0.25,
       spanGaps: false,
       fill: false,
@@ -81,6 +90,7 @@ const MetricChart = ({ data, metricName, goalValue, height = 260, className }: P
     datasets.push({
       label: "Goal",
       data: metricSeries.map((p) => ({ x: p.x, y: goal })),
+      borderColor: colors.goal,
       borderDash: [6, 6],
       borderWidth: 1,
       pointRadius: 0,
@@ -93,6 +103,7 @@ const MetricChart = ({ data, metricName, goalValue, height = 260, className }: P
     maintainAspectRatio: false,
     animation: false,
     normalized: true,
+    color: colors.axis,
     plugins: {
       legend: { display: hasGoal },
       tooltip: {
@@ -112,9 +123,16 @@ const MetricChart = ({ data, metricName, goalValue, height = 260, className }: P
       x: {
         type: "time",
         time: { unit: toTimeUnit(data.meta.bucket) },
-        ticks: { maxRotation: 0, autoSkip: true },
+        ticks: { maxRotation: 0, autoSkip: true, color: colors.axis },
+        grid: { color: colors.grid },
+        border: { color: colors.grid },
       },
-      y: { beginAtZero: false },
+      y: {
+        beginAtZero: false,
+        ticks: { color: colors.axis },
+        grid: { color: colors.grid },
+        border: { color: colors.grid },
+      },
     },
   };
 
