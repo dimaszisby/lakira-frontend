@@ -187,7 +187,8 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
             onChange={setSearchValue}
             onClear={() => setSearchValue("")}
             isLoading={pages.isFetching ? !!pages.items.length : undefined}
-            placeholder="Search logs…"
+            aria-label="Search by value"
+            placeholder="Search by value…"
           />
           <Button
             ref={addButtonRef}
