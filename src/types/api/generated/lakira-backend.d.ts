@@ -3657,7 +3657,10 @@ export interface components {
             /** @enum {string} */
             goalType: "cumulative" | "incremental";
             goalValue: number;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The metric these settings belong to, which an update cannot change: any other is refused with 400. It need not be sent.
+             */
             metricId?: string;
             /**
              * Format: date-time
@@ -3686,7 +3689,10 @@ export interface components {
             goalEnabled?: false;
             goalType?: ("cumulative" | "incremental") | null;
             goalValue?: number | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The metric these settings belong to, which an update cannot change: any other is refused with 400. It need not be sent.
+             */
             metricId?: string;
             /**
              * Format: date-time
