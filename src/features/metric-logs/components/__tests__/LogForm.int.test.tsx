@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 
+import { ZodMessages } from "@/constants/zod-messages";
 import MetricLogForm from "@/features/metric-logs/components/LogForm";
 import type { MetricLogVM } from "@/features/metric-logs/view-models";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const metricId = "11111111-1111-4111-8111-111111111111";
+const UNIT = "kg";
 const loggedAtIso = "2026-02-18T08:00:00.000Z";
 const METRIC_LOGS_API = "/api/proxy/metric-logs";
 const LOG_UPDATED = "Log updated";
@@ -34,13 +36,101 @@ async function settleAsyncUpdates() {
 
 describe("MetricLogForm integration", () => {
   it("declares the post method in its markup", () => {
-    renderWithProviders(<MetricLogForm metricId={metricId} onClose={jest.fn()} />);
+    renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />);
     // Every form declares POST, whatever the state of the page's scripts (ADR-0058).
     expect(document.querySelector("form")).toHaveAttribute("method", "post");
   });
 
   afterEach(async () => {
     await settleAsyncUpdates();
+  });
+
+  // Until #329 a new log opened at 0 with Add active: one tap saved a 0 nobody measured.
+  describe("the value of a new log", () => {
+    const openNewLog = () => {
+      const createPayloadSpy = jest.fn();
+      server.use(
+        http.post(METRIC_LOGS_API, async ({ request }) => {
+          const { logValue } = (await request.json()) as { logValue: number };
+          createPayloadSpy(logValue);
+          return HttpResponse.json({
+            status: "success",
+            message: LOG_CREATED,
+            data: { ...existingLog, id: "log-new", logValue },
+          });
+        }),
+      );
+      renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />);
+
+      return {
+        user: userEvent.setup(),
+        createPayloadSpy,
+        input: screen.getByLabelText(/log value/i),
+        add: screen.getByRole("button", { name: /^add$/i }),
+      };
+    };
+
+    it("starts empty, and cannot be added until a value is typed", async () => {
+      const { user, input, add } = openNewLog();
+      await settleAsyncUpdates();
+
+      expect(input).toHaveValue(null);
+      expect(add).toBeDisabled();
+      // Nothing is wrong yet, so the form does not say so.
+      expect(screen.queryByText(ZodMessages.metricLog.logValueRequired)).not.toBeInTheDocument();
+
+      await user.type(input, "7");
+      await waitFor(() => expect(add).toBeEnabled());
+    });
+
+    // That the field also shows 72.5, and not 072.5, takes a browser: `metric-to-dashboard.cy.ts`.
+    it("sends the decimal value that is typed", async () => {
+      const { user, createPayloadSpy, input, add } = openNewLog();
+
+      await user.type(input, "72.5");
+      await user.click(add);
+
+      await waitFor(() => expect(createPayloadSpy).toHaveBeenCalledWith(72.5));
+    });
+
+    it("accepts a 0 that is typed", async () => {
+      const { user, createPayloadSpy, input, add } = openNewLog();
+
+      await user.type(input, "0");
+      await waitFor(() => expect(add).toBeEnabled());
+      await user.click(add);
+
+      await waitFor(() => expect(createPayloadSpy).toHaveBeenCalledWith(0));
+    });
+
+    it("asks for a value again when the field is cleared", async () => {
+      const { user, input, add } = openNewLog();
+
+      await user.type(input, "7");
+      await user.clear(input);
+
+      expect(await screen.findByText(ZodMessages.metricLog.logValueRequired)).toBeInTheDocument();
+      expect(add).toBeDisabled();
+    });
+  });
+
+  it("names the metric's unit in the value's label, for a new log and an existing one", async () => {
+    const { rerender } = renderWithProviders(
+      <MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />,
+    );
+    await settleAsyncUpdates();
+    expect(screen.getByLabelText("Log Value (kg)")).toBeInTheDocument();
+
+    rerender(
+      <MetricLogForm
+        metricId={metricId}
+        unit={UNIT}
+        initialLog={existingLog}
+        onClose={jest.fn()}
+      />,
+    );
+    await settleAsyncUpdates();
+    expect(screen.getByLabelText("Log Value (kg)")).toHaveValue(existingLog.logValue);
   });
 
   it("creates a metric log and closes modal on success", async () => {
@@ -66,7 +156,7 @@ describe("MetricLogForm integration", () => {
       }),
     );
 
-    renderWithProviders(<MetricLogForm metricId={metricId} onClose={onClose} />);
+    renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={onClose} />);
 
     const logValueInput = screen.getByLabelText(/log value/i);
     await user.clear(logValueInput);
@@ -127,7 +217,7 @@ describe("MetricLogForm integration", () => {
         }),
       );
 
-      renderWithProviders(<MetricLogForm metricId={metricId} onClose={jest.fn()} />);
+      renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />);
 
       await user.type(screen.getByLabelText(/log value/i), "5");
       await user.click(screen.getByRole("button", { name: /^add$/i }));
@@ -160,7 +250,12 @@ describe("MetricLogForm integration", () => {
     );
 
     renderWithProviders(
-      <MetricLogForm metricId={metricId} initialLog={logWithSeconds} onClose={jest.fn()} />,
+      <MetricLogForm
+        metricId={metricId}
+        unit={UNIT}
+        initialLog={logWithSeconds}
+        onClose={jest.fn()}
+      />,
     );
 
     const logValueInput = screen.getByLabelText(/log value/i);
@@ -192,7 +287,12 @@ describe("MetricLogForm integration", () => {
     );
 
     renderWithProviders(
-      <MetricLogForm metricId={metricId} initialLog={logWithSeconds} onClose={jest.fn()} />,
+      <MetricLogForm
+        metricId={metricId}
+        unit={UNIT}
+        initialLog={logWithSeconds}
+        onClose={jest.fn()}
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: /log date and time/i }));
@@ -244,7 +344,7 @@ describe("MetricLogForm integration", () => {
         }),
       );
 
-      renderWithProviders(<MetricLogForm metricId={metricId} onClose={jest.fn()} />);
+      renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />);
 
       await user.type(screen.getByLabelText(/log value/i), "5");
       await user.click(screen.getByRole("button", { name: /log date and time/i }));
@@ -285,7 +385,7 @@ describe("MetricLogForm integration", () => {
     );
 
     renderWithProviders(
-      <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+      <MetricLogForm metricId={metricId} unit={UNIT} initialLog={existingLog} onClose={onClose} />,
     );
 
     const logValueInput = screen.getByLabelText(/log value/i);
@@ -326,7 +426,12 @@ describe("MetricLogForm integration", () => {
       );
 
       renderWithProviders(
-        <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+        <MetricLogForm
+          metricId={metricId}
+          unit={UNIT}
+          initialLog={existingLog}
+          onClose={onClose}
+        />,
       );
 
       await user.click(screen.getByRole("button", { name: /^save$/i }));
@@ -360,7 +465,7 @@ describe("MetricLogForm integration", () => {
     );
 
     renderWithProviders(
-      <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+      <MetricLogForm metricId={metricId} unit={UNIT} initialLog={existingLog} onClose={onClose} />,
     );
 
     await user.click(screen.getByRole("button", { name: /^delete log$/i }));
@@ -393,7 +498,7 @@ describe("MetricLogForm integration", () => {
         ),
       );
 
-      renderWithProviders(<MetricLogForm metricId={metricId} onClose={onClose} />);
+      renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={onClose} />);
 
       const logValueInput = screen.getByLabelText(/log value/i);
       await user.clear(logValueInput);
@@ -426,7 +531,7 @@ describe("MetricLogForm integration", () => {
         ),
       );
 
-      renderWithProviders(<MetricLogForm metricId={metricId} onClose={onClose} />);
+      renderWithProviders(<MetricLogForm metricId={metricId} unit={UNIT} onClose={onClose} />);
 
       const logValueInput = screen.getByLabelText(/log value/i);
       await user.clear(logValueInput);
@@ -444,7 +549,7 @@ describe("MetricLogForm integration", () => {
 
   it("has no critical accessibility violations on initial render", async () => {
     const { container } = renderWithProviders(
-      <MetricLogForm metricId={metricId} onClose={jest.fn()} />,
+      <MetricLogForm metricId={metricId} unit={UNIT} onClose={jest.fn()} />,
     );
     await settleAsyncUpdates();
     const results = await axe(container);
@@ -452,7 +557,7 @@ describe("MetricLogForm integration", () => {
   });
 
   it("shows metric-id guard message and does not render form controls when metricId is empty", () => {
-    renderWithProviders(<MetricLogForm metricId="" onClose={jest.fn()} />);
+    renderWithProviders(<MetricLogForm metricId="" unit={UNIT} onClose={jest.fn()} />);
 
     expect(screen.getByText(/metric id is required to add a log/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^add$/i })).not.toBeInTheDocument();
@@ -478,7 +583,12 @@ describe("MetricLogForm integration", () => {
       );
 
       renderWithProviders(
-        <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+        <MetricLogForm
+          metricId={metricId}
+          unit={UNIT}
+          initialLog={existingLog}
+          onClose={onClose}
+        />,
       );
 
       await user.click(screen.getByRole("button", { name: /^delete log$/i }));
@@ -518,7 +628,12 @@ describe("MetricLogForm integration", () => {
       );
 
       renderWithProviders(
-        <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+        <MetricLogForm
+          metricId={metricId}
+          unit={UNIT}
+          initialLog={existingLog}
+          onClose={onClose}
+        />,
       );
 
       await user.click(screen.getByRole("button", { name: /^save$/i }));
@@ -554,7 +669,12 @@ describe("MetricLogForm integration", () => {
       );
 
       renderWithProviders(
-        <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+        <MetricLogForm
+          metricId={metricId}
+          unit={UNIT}
+          initialLog={existingLog}
+          onClose={onClose}
+        />,
       );
 
       await user.click(screen.getByRole("button", { name: /^delete log$/i }));
@@ -573,7 +693,7 @@ describe("MetricLogForm integration", () => {
   it("resets displayed defaults when initialLog prop changes", async () => {
     const onClose = jest.fn();
     const { rerender } = renderWithProviders(
-      <MetricLogForm metricId={metricId} initialLog={existingLog} onClose={onClose} />,
+      <MetricLogForm metricId={metricId} unit={UNIT} initialLog={existingLog} onClose={onClose} />,
     );
 
     const nextLog: MetricLogVM = {
@@ -584,7 +704,9 @@ describe("MetricLogForm integration", () => {
       updatedAt: "2026-02-19T11:00:00.000Z",
     };
 
-    rerender(<MetricLogForm metricId={metricId} initialLog={nextLog} onClose={onClose} />);
+    rerender(
+      <MetricLogForm metricId={metricId} unit={UNIT} initialLog={nextLog} onClose={onClose} />,
+    );
 
     await waitFor(() => {
       expect(screen.getByLabelText(/log value/i)).toHaveValue(315);

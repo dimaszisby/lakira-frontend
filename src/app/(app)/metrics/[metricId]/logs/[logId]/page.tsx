@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 
 import { getMetricLogDetail } from "@/features/metric-logs/api";
-import MetricLogFormDialog from "@/features/metric-logs/components/MetricLogFormDialog";
 import { toMetricLogVM } from "@/features/metric-logs/mappers";
 import { NEW_RECORD_SEGMENT } from "@/lib/routes";
 import { getServerAuthHeaders } from "@/services/api/serverHeaders";
+
+import MetricLogDialog from "../_components/MetricLogDialog";
 
 /**
  * Serves both "add a log" (`/logs/new`) and "edit a log" (`/logs/:logId`).
@@ -41,7 +42,7 @@ const MetricLogDialogPage = async ({
   const { metricId, logId } = await params;
 
   if (logId === NEW_RECORD_SEGMENT) {
-    return <MetricLogFormDialog metricId={metricId} />;
+    return <MetricLogDialog />;
   }
 
   const serverHeaders = await getServerAuthHeaders();
@@ -53,7 +54,7 @@ const MetricLogDialogPage = async ({
     notFound();
   }
 
-  return <MetricLogFormDialog metricId={metricId} initialLog={toMetricLogVM(log)} />;
+  return <MetricLogDialog initialLog={toMetricLogVM(log)} />;
 };
 
 export default MetricLogDialogPage;

@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FloppyDisk, Lightning, Trash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { DefaultValues } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
 
 import {
@@ -30,17 +31,20 @@ import { parseDate, toISOZExact } from "@/utils/date-io";
 interface Props {
   onClose: () => void;
   metricId: string; // non-nullable; ensure ownership
+  /** The metric's unit, shown in the value's label. */
+  unit: string;
   initialLog?: MetricLogVM | null;
 }
 
-const MetricLogForm = ({ onClose, metricId, initialLog }: Props) => {
+const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
   const isEditMode = !!initialLog;
   const formTitle = isEditMode ? "Edit Log Entry" : "Add Log Entry";
 
   const makeDefaults = useCallback(
-    (m?: MetricLogVM | null): LogFormInputs => ({
+    (m?: MetricLogVM | null): DefaultValues<LogFormFields> => ({
       metricId,
-      logValue: m?.logValue ?? 0,
+      // Empty for a new log: a default number could be saved without anyone typing it (#329).
+      logValue: m?.logValue,
       loggedAt: m?.loggedAt ? new Date(m.loggedAt) : new Date(),
       type: m?.type || "manual",
     }),
@@ -168,12 +172,12 @@ const MetricLogForm = ({ onClose, metricId, initialLog }: Props) => {
           <input type="hidden" {...register("metricId")} value={metricId} />
 
           <FormField invalid={!!errors.logValue} error={errors.logValue?.message}>
-            <FormField.Label>Log Value</FormField.Label>
+            <FormField.Label>Log Value ({unit})</FormField.Label>
             <FormField.Control>
               <TextField
                 type="number"
                 {...register("logValue", { valueAsNumber: true })}
-                placeholder="e.g., 10000"
+                placeholder="Enter a value"
                 leftAddon={<Lightning weight="duotone" className="text-ink-secondary" />}
                 invalid={!!errors.logValue}
                 disabled={isBusyInputs}

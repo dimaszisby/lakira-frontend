@@ -17,7 +17,12 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("@/features/metric-logs/components/LogForm", () => ({
   __esModule: true,
-  default: (props: { metricId: string; initialLog?: MetricLogVM | null; onClose: () => void }) => {
+  default: (props: {
+    metricId: string;
+    unit: string;
+    initialLog?: MetricLogVM | null;
+    onClose: () => void;
+  }) => {
     metricLogFormSpy(props);
     return (
       <button type="button" onClick={props.onClose} aria-label="close metric log form">
@@ -51,21 +56,23 @@ describe("MetricLogFormDialog", () => {
       updatedAt: FIXED_ISO,
     };
 
-    render(<MetricLogFormDialog metricId="metric-1" initialLog={initialLog} />);
+    render(<MetricLogFormDialog metricId="metric-1" unit="kg" initialLog={initialLog} />);
 
     const props = metricLogFormSpy.mock.calls[0]?.[0] as {
       metricId: string;
+      unit: string;
       initialLog?: MetricLogVM | null;
       onClose: () => void;
     };
 
     expect(props.metricId).toBe("metric-1");
+    expect(props.unit).toBe("kg");
     expect(props.initialLog).toEqual(initialLog);
     expect(typeof props.onClose).toBe("function");
   });
 
   it("navigates back and refreshes on close", () => {
-    render(<MetricLogFormDialog metricId="metric-1" initialLog={null} />);
+    render(<MetricLogFormDialog metricId="metric-1" unit="kg" initialLog={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: /close metric log form/i }));
 

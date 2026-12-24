@@ -9,10 +9,11 @@ import MetricLogForm from "./LogForm";
 
 type MetricLogFormDialogProps = {
   metricId: string;
+  unit: string;
   initialLog?: MetricLogVM | null;
 };
 
-const MetricLogFormDialog = ({ metricId, initialLog }: MetricLogFormDialogProps) => {
+const MetricLogFormDialog = ({ metricId, unit, initialLog }: MetricLogFormDialogProps) => {
   const router = useRouter();
 
   const handleClose = useCallback(() => {
@@ -22,7 +23,9 @@ const MetricLogFormDialog = ({ metricId, initialLog }: MetricLogFormDialogProps)
     }, 0);
   }, [router]);
 
-  return <MetricLogForm metricId={metricId} initialLog={initialLog} onClose={handleClose} />;
+  return (
+    <MetricLogForm metricId={metricId} unit={unit} initialLog={initialLog} onClose={handleClose} />
+  );
 };
 
 export default MetricLogFormDialog;
