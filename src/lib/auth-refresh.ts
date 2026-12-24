@@ -60,6 +60,22 @@ export type RefreshOutcome = RefreshResult | { status: "rejected" } | { status: 
 const REJECTED: RefreshOutcome = { status: "rejected" };
 const UNAVAILABLE: RefreshOutcome = { status: "unavailable" };
 
+/** The browser a refresh is made for, as its request described itself. */
+export type RefreshClient = {
+  /** From `clientAddress()`. */
+  address: string | null;
+  /** Its `User-Agent` header, as sent. */
+  userAgent: string | null;
+};
+
+const UNKNOWN_CLIENT: RefreshClient = { address: null, userAgent: null };
+
+/**
+ * The backend keeps the `User-Agent` in a column of 512 characters. A longer one would fail the
+ * refresh with a 500, which reads as an outage.
+ */
+const MAX_USER_AGENT_LENGTH = 512;
+
 /** Statuses that say the backend could not answer now, not that the token is bad. */
 const isTransientStatus = (status: number): boolean => status === 429 || status >= 500;
 
@@ -82,11 +98,14 @@ const readSetCookie = (headers: Headers, name: string): string | null => {
 /** The single un-coalesced round trip. Only {@link refreshAccessToken} calls it. */
 const performRefresh = async (
   refreshToken: string,
-  address: string | null,
+  { address, userAgent }: RefreshClient,
 ): Promise<RefreshOutcome> => {
   const headers = new Headers({ cookie: `${BACKEND_REFRESH_COOKIE_NAME}=${refreshToken}` });
   // The browser's address, so the refresh counts against its user's rate-limit budget (ADR-0050).
   if (address) headers.set("X-Forwarded-For", address);
+  // The browser's name for itself. The backend lists a session under that of its last refresh, so
+  // without it every session would be listed as this server's (ADR-0075).
+  if (userAgent) headers.set("User-Agent", userAgent.slice(0, MAX_USER_AGENT_LENGTH));
   // The calling request's id, so the backend's refresh lines join its own (D-04).
   // A refresh shared by concurrent callers carries the first caller's.
   const requestId = currentRequestId();
@@ -231,16 +250,15 @@ const forgetStale = (now: number): void => {
  * round trip; see the note above for why that is a correctness requirement and
  * not an optimisation.
  *
- * `address` is the browser's, from `clientAddress()`. A caller that joins a
- * shared round trip does not send its own: the round trip carries the address of
- * the caller that started it. Sharing a refresh token means sharing a session,
- * so that is normally the same browser, or a server-side prefetch that forwarded
- * its address. A stolen cookie replayed elsewhere is the exception, and the
- * backend revokes the family on replay anyway.
+ * `client` is the browser the refresh is for. A caller that joins a shared round
+ * trip does not send its own: the round trip carries that of the caller that
+ * started it. Sharing a refresh token means sharing a session, so that is
+ * normally the same browser. A stolen cookie replayed elsewhere is the exception,
+ * and the backend revokes the family on replay anyway.
  */
 export const refreshAccessToken = async (
   refreshToken: string | undefined | null,
-  address: string | null = null,
+  client: RefreshClient = UNKNOWN_CLIENT,
 ): Promise<RefreshOutcome> => {
   if (!refreshToken) return REJECTED;
 
@@ -253,7 +271,7 @@ export const refreshAccessToken = async (
   const pending = inFlight.get(refreshToken);
   if (pending) return pending;
 
-  const attempt = performRefresh(refreshToken, address).finally(() => {
+  const attempt = performRefresh(refreshToken, client).finally(() => {
     inFlight.delete(refreshToken);
   });
 

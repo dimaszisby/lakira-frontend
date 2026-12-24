@@ -85,7 +85,7 @@ describe("GET /api/auth/revive", () => {
   it("redeems the refresh cookie the request carried", async () => {
     mockRefresh.mockResolvedValue(refreshed(makeToken(900), null));
     await GET(request(DASHBOARD, CARRIED_COOKIE));
-    expect(mockRefresh).toHaveBeenCalledWith(CARRIED_COOKIE, null);
+    expect(mockRefresh).toHaveBeenCalledWith(CARRIED_COOKIE, { address: null, userAgent: null });
   });
 
   it("falls back to the dashboard when there is nowhere to return to", async () => {
@@ -241,13 +241,19 @@ describe("GET /api/auth/revive", () => {
     expect(response.headers.get(CACHE_CONTROL)).toBe(NO_STORE);
   });
 
-  it("sends the refresh the address the reverse proxy reported (ADR-0050)", async () => {
+  it("tells the refresh the browser's address and name (ADR-0050, ADR-0075)", async () => {
     mockRefresh.mockResolvedValue(refreshed(makeToken(900), null));
     await GET(
-      request(DASHBOARD, CARRIED_COOKIE, { "x-forwarded-for": "198.51.100.9, 203.0.113.7" }),
+      request(DASHBOARD, CARRIED_COOKIE, {
+        "x-forwarded-for": "198.51.100.9, 203.0.113.7",
+        "user-agent": "Firefox/140.0",
+      }),
     );
 
-    expect(mockRefresh).toHaveBeenCalledWith(CARRIED_COOKIE, "203.0.113.7");
+    expect(mockRefresh).toHaveBeenCalledWith(CARRIED_COOKIE, {
+      address: "203.0.113.7",
+      userAgent: "Firefox/140.0",
+    });
   });
 
   // In the production image `request.url` is the bind address, whatever the proxy sent (#218).

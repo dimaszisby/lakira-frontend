@@ -100,6 +100,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0072](./adr-0072-dependabot-opens-npm-security-fixes-and-routine-bumps-stay-manual.md)              | Dependabot opens npm security fixes; routine bumps stay manual (amends ADR-0023)               | Accepted       | 2026-12-24 | #260 (no kit)                       |
 | [ADR-0073](./adr-0073-the-session-operations-get-the-refresh-cookie.md)                                  | The two session operations that read the refresh cookie are sent it (amends ADR-0066)          | Accepted       | 2026-12-24 | #263 (no kit)                       |
 | [ADR-0074](./adr-0074-the-confirmation-page-reads-the-session-cookies-presence.md)                       | The email confirmation page chooses where to go next by whether a session cookie is present    | Accepted       | 2026-12-25 | #331 (no kit)                       |
+| [ADR-0075](./adr-0075-a-refresh-carries-the-browsers-user-agent.md)                                      | A refresh carries the browser's User-Agent (extends ADR-0050)                                  | Accepted       | 2026-12-25 | #334 (no kit)                       |
 
 ## Where the other decisions went
 

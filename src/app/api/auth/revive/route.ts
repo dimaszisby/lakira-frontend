@@ -126,7 +126,10 @@ async function handleRevive(request: NextRequest) {
     return redirectTo(authRoutes.login(returnUrl));
   }
 
-  const refreshed = await refreshAccessToken(refreshToken, clientAddress(request.headers));
+  const refreshed = await refreshAccessToken(refreshToken, {
+    address: clientAddress(request.headers),
+    userAgent: request.headers.get("user-agent"),
+  });
 
   if (refreshed.status === "unavailable") {
     logger.warn("auth.revive.unavailable");

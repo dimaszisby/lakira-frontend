@@ -61,7 +61,11 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    The response body is streamed, except an error response's (step 8) and a token-issuing one's
    (see "Switching organization" and ADR-0025).
 5. Uses `redirect: "manual"` — upstream redirects are passed through, not followed.
-6. On a `401`, redeems the refresh cookie once and retries. If the backend refuses the refresh,
+6. On a `401`, redeems the refresh cookie once and retries. The refresh carries the browser's address
+   and `User-Agent`, the latter cut at 512 characters: the backend lists a session under the name of
+   its last refresh
+   ([ADR-0075](../explanation/decisions/adr-0075-a-refresh-carries-the-browsers-user-agent.md)).
+   `/api/auth/revive` sends the same two. If the backend refuses the refresh,
    clears both session cookies so the next navigation reaches the login form rather than looping
    on a dead token. If it cannot answer (unreachable, 5xx, 429 or a redirect), answers `502` and keeps both
    cookies, so a backend restart does not end the session (#220). A request whose
