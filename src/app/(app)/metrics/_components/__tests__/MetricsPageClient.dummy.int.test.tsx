@@ -44,7 +44,7 @@ describe("MetricsPageClient with dummy actions on", () => {
 
     const { container } = renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
     // Waits for the list to settle, as the sibling suite does, so nothing renders after axe.
-    await screen.findByRole("heading", { name: /no data available/i });
+    await screen.findByRole("heading", { name: "No metrics yet" });
     expect(screen.getByRole("button", { name: /add dummy/i })).toBeInTheDocument();
 
     expect(await axe(container)).toHaveNoViolations();

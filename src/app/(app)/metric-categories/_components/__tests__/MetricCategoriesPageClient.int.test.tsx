@@ -22,6 +22,8 @@ jest.mock("next/navigation", () => ({
 }));
 
 const CREATED_AT = "2026-02-22T10:00:00.000Z";
+const EMPTY_TITLE = "No categories yet";
+const CREATE_FIRST = "Create your first category";
 
 const initialParams: MetricCategoryListSearchParams = {
   ...DEFAULT_CATEGORY_LIST_PARAMS,
@@ -67,11 +69,36 @@ describe("MetricCategoriesPageClient integration", () => {
 
     renderWithProviders(<MetricCategoriesPageClient initialParams={initialParams} />);
 
-    expect(await screen.findByRole("heading", { name: /no categories yet/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
     expect(screen.getByText(/create a category to organize your metrics/i)).toBeInTheDocument();
     // The page's one h1 (register row F-63).
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "My Categories" })).toBeInTheDocument();
+  });
+
+  it("opens the create-category modal from the empty list", async () => {
+    const user = userEvent.setup();
+    server.use(mockCategoryListResponse([], 0));
+
+    renderWithProviders(<MetricCategoriesPageClient initialParams={initialParams} />);
+    await user.click(await screen.findByRole("button", { name: CREATE_FIRST }));
+
+    expect(mockPush).toHaveBeenCalledWith("/metric-categories/new");
+    // The dialog gives focus back to where it was, and this button is gone once something is saved.
+    expect(screen.getByRole("button", { name: "Create Category" })).toHaveFocus();
+  });
+
+  it("does not call the list empty when a search finds nothing", async () => {
+    server.use(mockCategoryListResponse([], 0));
+
+    renderWithProviders(
+      <MetricCategoriesPageClient initialParams={{ ...initialParams, q: "health" }} />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "No categories found" })).toBeInTheDocument();
+    expect(screen.getByText(/nothing matches “health”/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EMPTY_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CREATE_FIRST })).not.toBeInTheDocument();
   });
 
   it("shows loading then renders fetched categories list", async () => {
@@ -138,7 +165,7 @@ describe("MetricCategoriesPageClient integration", () => {
     server.use(mockCategoryListResponse([], 0));
 
     renderWithProviders(<MetricCategoriesPageClient initialParams={initialParams} />);
-    await screen.findByRole("heading", { name: /no categories yet/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
 
     await user.click(screen.getByRole("button", { name: /create category/i }));
 
@@ -152,7 +179,7 @@ describe("MetricCategoriesPageClient integration", () => {
       <MetricCategoriesPageClient initialParams={initialParams} />,
     );
 
-    await screen.findByRole("heading", { name: /no categories yet/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
     await settleAsyncUpdates();
 
     const results = await axe(container);

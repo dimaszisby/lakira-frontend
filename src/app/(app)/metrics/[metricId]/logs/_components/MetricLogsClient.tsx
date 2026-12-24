@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import LogTable from "@/features/metric-logs/components/LogTable";
 import { mobileColumns } from "@/features/metric-logs/components/table-config";
@@ -26,6 +26,7 @@ import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
@@ -112,6 +113,14 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
     router.push(`${baseLogsPath}/new`);
   }, [baseLogsPath, router]);
 
+  // The dialog returns focus to where it was, and the empty list's button is gone once something is
+  // saved, so this hands focus to the button above the list first (#330).
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const handleAddFirst = useCallback(() => {
+    addButtonRef.current?.focus();
+    handleAddLogClick();
+  }, [handleAddLogClick]);
+
   const handleEditLogClick = useCallback(
     (log: MetricLogVM) => {
       router.push(`${baseLogsPath}/${log.id}`);
@@ -180,7 +189,12 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
             isLoading={pages.isFetching ? !!pages.items.length : undefined}
             placeholder="Search logs…"
           />
-          <Button variant="primary" onClick={handleAddLogClick} aria-label="Create New Log">
+          <Button
+            ref={addButtonRef}
+            variant="primary"
+            onClick={handleAddLogClick}
+            aria-label="Create New Log"
+          >
             Add Logs
           </Button>
         </section>
@@ -188,11 +202,13 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
 
       {loading ? (
         <SkeletonLoader count={10} itemClassName="h-10" />
+      ) : empty && params.q ? (
+        <NoSearchResults items="logs" query={params.q} />
       ) : empty ? (
         <EmptyDataIndicator
-          title="No Data Available"
-          description="You haven't created any logs yet."
-          tooltip="Create your first log"
+          title="No logs yet"
+          description="Log a value to start this metric's chart."
+          action={<Button onClick={handleAddFirst}>Add your first log</Button>}
         />
       ) : (
         <>

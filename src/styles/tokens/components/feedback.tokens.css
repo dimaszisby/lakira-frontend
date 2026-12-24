@@ -23,8 +23,7 @@
     --empty-state-panel-min-height: 20rem;
     --empty-state-icon-box: 4rem;
     --empty-state-icon-size: 2rem;
-    --empty-state-tip-fg: var(--text-info);
-    --empty-state-tip-tint: var(--status-info);
+    --empty-state-tip-fg: var(--text-secondary);
 
     /* Data label */
     --data-label-title-fg: var(--text-secondary);

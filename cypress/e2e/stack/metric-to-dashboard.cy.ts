@@ -40,14 +40,16 @@ const VISIBLE = "be.visible";
 const DASHBOARD = "/dashboard";
 const HAVE_TEXT = "have.text";
 const HAVE_VALUE = "have.value";
+const CREATE_FIRST = "Create your first metric";
+const ADD_LOG = "Create New Log";
 const UNIT = "steps";
 const MOBILE_WIDTH = 600;
 const MOBILE_HEIGHT = 800;
 
 /** From the metric's page: opens the Logs tab, logs a value and waits for it in the list. */
-const logValue = (value: string) => {
+const logValue = (value: string, opener = `button[aria-label="${ADD_LOG}"]`) => {
   cy.contains(TABS, "Logs").click();
-  cy.get('button[aria-label="Create New Log"]').click();
+  cy.get(opener).click();
   cy.get(DIALOG).within(() => {
     // A new log starts empty, says which unit it wants and cannot be added yet. Until #329 it
     // started at 0 with the button active, and the field showed "08" once 8 was typed.
@@ -60,6 +62,8 @@ const logValue = (value: string) => {
 
   cy.get(DIALOG).should("not.exist");
   cy.contains(value).should(VISIBLE);
+  // Also after the empty list's own button, which is gone by now (#330).
+  cy.focused().should("have.attr", "aria-label", ADD_LOG);
 };
 
 // The list shows the table from 640 px and the cards below it, and renders both (ADR-0035), so this
@@ -103,6 +107,21 @@ describe("From a new metric to the dashboard", () => {
     signInSession(user);
   });
 
+  // Until #330 a new user's dashboard told them to change the settings of metrics they did not have,
+  // with nothing to click. `/metrics/new` is a page of its own from here, not a dialog over a list.
+  it("offers a new user the form from the empty dashboard, and returns there", () => {
+    cy.visitInTheme(DASHBOARD, THEME);
+    cy.contains("h2", "No metrics yet").should(VISIBLE);
+    cy.contains("button", CREATE_FIRST).click();
+
+    cy.location("pathname").should("eq", "/metrics/new");
+    cy.get(DIALOG).should(VISIBLE);
+    cy.get('button[aria-label="Close modal"]').click();
+
+    cy.location("pathname").should("eq", DASHBOARD);
+    cy.contains("button", CREATE_FIRST).should(VISIBLE);
+  });
+
   it("creates a metric from the metrics page", () => {
     cy.visitInTheme(METRICS, THEME);
     cy.get('button[aria-label="Create Metric"]').click();
@@ -131,7 +150,7 @@ describe("From a new metric to the dashboard", () => {
     });
     cy.get('nav[aria-label="Breadcrumb"] [aria-current="page"]').should(HAVE_TEXT, METRIC_NAME);
 
-    logValue(LOGGED_VALUE);
+    logValue(LOGGED_VALUE, 'button:contains("Add your first log")');
 
     // A fresh visit: the page's server prefetch supplies the data whatever the client holds.
     cy.visitInTheme(DASHBOARD, THEME);

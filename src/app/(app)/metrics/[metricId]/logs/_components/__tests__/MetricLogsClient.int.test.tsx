@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 
 import { MetricDetailProvider } from "@/app/(app)/metrics/[metricId]/_components/MetricDetailContext";
 import MetricLogsClient from "@/app/(app)/metrics/[metricId]/logs/_components/MetricLogsClient";
+import type { MetricLogListSearchParams } from "@/features/metric-logs/listSearchParams";
 import { DEFAULT_METRIC_LOG_LIST_PARAMS } from "@/features/metric-logs/listSearchParams";
 import type { MetricSettingsExtendedVM } from "@/features/metric-settings/view-models";
 import type { MetricHeaderVM } from "@/features/metrics/view-models";
@@ -13,6 +14,8 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const metricId = "metric-1";
 const fixedTimestamp = "2026-02-20T08:00:00.000Z";
+const EMPTY_TITLE = "No logs yet";
+const ADD_FIRST = "Add your first log";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -56,10 +59,12 @@ function mockMetricLogsCursor(items: Array<Record<string, unknown>>, totalCount:
   );
 }
 
-function renderMetricLogsClient() {
+function renderMetricLogsClient(
+  initialParams: MetricLogListSearchParams = DEFAULT_METRIC_LOG_LIST_PARAMS,
+) {
   return renderWithProviders(
     <MetricDetailProvider value={{ metricId, header, settings }}>
-      <MetricLogsClient initialParams={DEFAULT_METRIC_LOG_LIST_PARAMS} />
+      <MetricLogsClient initialParams={initialParams} />
     </MetricDetailProvider>,
   );
 }
@@ -86,8 +91,31 @@ describe("MetricLogsClient integration", () => {
 
     renderMetricLogsClient();
 
-    expect(await screen.findByRole("heading", { name: /no data available/i })).toBeInTheDocument();
-    expect(screen.getByText(/you haven't created any logs yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    expect(screen.getByText(/log a value to start this metric's chart/i)).toBeInTheDocument();
+  });
+
+  it("opens the create-log modal from the empty list", async () => {
+    const user = userEvent.setup();
+    server.use(mockMetricLogsCursor([], 0));
+
+    renderMetricLogsClient();
+    await user.click(await screen.findByRole("button", { name: ADD_FIRST }));
+
+    expect(mockPush).toHaveBeenCalledWith(`/metrics/${metricId}/logs/new`);
+    // The dialog gives focus back to where it was, and this button is gone once something is saved.
+    expect(screen.getByRole("button", { name: "Create New Log" })).toHaveFocus();
+  });
+
+  it("does not call the list empty when a search finds nothing", async () => {
+    server.use(mockMetricLogsCursor([], 0));
+
+    renderMetricLogsClient({ ...DEFAULT_METRIC_LOG_LIST_PARAMS, q: "42" });
+
+    expect(await screen.findByRole("heading", { name: "No logs found" })).toBeInTheDocument();
+    expect(screen.getByText(/nothing matches “42”/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EMPTY_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: ADD_FIRST })).not.toBeInTheDocument();
   });
 
   it("renders fetched logs list when data exists", async () => {
@@ -233,7 +261,7 @@ describe("MetricLogsClient integration", () => {
     server.use(mockMetricLogsCursor([], 0));
 
     renderMetricLogsClient();
-    await screen.findByRole("heading", { name: /no data available/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
 
     await user.click(screen.getByRole("button", { name: /create new log/i }));
 
@@ -244,7 +272,7 @@ describe("MetricLogsClient integration", () => {
     server.use(mockMetricLogsCursor([], 0));
 
     const { container } = renderMetricLogsClient();
-    await screen.findByRole("heading", { name: /no data available/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
     await settleAsyncUpdates();
 
     const results = await axe(container);

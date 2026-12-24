@@ -27,6 +27,7 @@ import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { useCategoryMetricSearchState } from "@/src/features/metrics/hooks/category-metric.search-state";
 import { Button } from "@/ui/Button";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
@@ -207,11 +208,13 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
 
       {isLoading ? (
         <SkeletonLoader count={10} itemClassName="h-10" />
+      ) : isEmpty && params.q ? (
+        <NoSearchResults items="metrics" query={params.q} />
       ) : isEmpty ? (
         <EmptyDataIndicator
-          title="No Metrics"
-          description="There are no metrics in this category yet."
-          tooltip="Add your first metric"
+          title="No metrics in this category yet"
+          description="Create a metric and choose this category in its form."
+          action={<Button onClick={handleAddMetric}>Create a metric</Button>}
         />
       ) : isPages ? (
         paginatedSection

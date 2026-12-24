@@ -123,18 +123,17 @@
   }
 
   .empty-state-description {
+    max-width: 100%;
     font-size: theme("fontSize.body1");
     line-height: 1.5rem;
     color: hsl(var(--text-secondary));
+
+    /* It can quote a search, which can be one long word. */
+    overflow-wrap: anywhere;
   }
 
+  /* Plain text: with a border and a tint it looked like a button (#330). */
   .empty-state-tip {
-    display: flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid hsl(var(--empty-state-tip-tint) / 30%);
-    border-radius: var(--radius-sm);
-    background-color: hsl(var(--empty-state-tip-tint) / 10%);
     font-size: theme("fontSize.body2");
     line-height: 1.25rem;
     color: hsl(var(--empty-state-tip-fg));
