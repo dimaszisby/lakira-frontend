@@ -1012,6 +1012,47 @@ describe("the headers a request carries to the backend", () => {
     expect(sentHeaders(fetchMock).get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=r1`);
   });
 
+  // lakira-backend #469: the list reads the cookie to mark the caller's own
+  // session, and ending the others to know which one stays (ADR-0073).
+  it.each([
+    ["auth/sessions", GET, "GET"],
+    ["auth/sessions/end-others", POST, "POST"],
+  ] as const)(
+    "sends the refresh cookie, and nothing else, to %s",
+    async (path, handler, method) => {
+      const fetchMock = jest.fn().mockResolvedValue(upstream(400));
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      await handler(
+        request(
+          path,
+          { [SESSION_COOKIE_NAME]: "session", [REFRESH_COOKIE_NAME]: "r1", theme: "dark" },
+          method,
+        ),
+        context(...path.split("/")),
+      );
+
+      expect(sentHeaders(fetchMock).get("cookie")).toBe(`${BACKEND_REFRESH_COOKIE_NAME}=r1`);
+    },
+  );
+
+  it("sends no cookie to end one session, which the backend finds by its id", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(upstream(400));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const segments = ["auth", "sessions", "0b7f3f0e-6d0c-4c0e-9d3b-6a2f4f1f2a10", "end"];
+
+    await POST(
+      request(
+        segments.join("/"),
+        { [SESSION_COOKIE_NAME]: "session", [REFRESH_COOKIE_NAME]: "r1" },
+        "POST",
+      ),
+      context(...segments),
+    );
+
+    expect(sentHeaders(fetchMock).has("cookie")).toBe(false);
+  });
+
   // Without the refresh cookie the backend answers 401, and a session with no
   // refresh cookie cannot be refreshed: it is over, and both cookies go.
   it("sends no cookie to switch-org without a refresh cookie, and ends the session on its 401", async () => {

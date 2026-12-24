@@ -40,8 +40,10 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
 3. Forwards all headers except `connection`, `cookie`, `content-length`, `host`, `x-request-id`,
    `x-real-ip`, `forwarded` and every `x-forwarded-*`. The browser's cookies are the proxy's to read:
    the backend is sent the access token as the bearer header, and the refresh token, as
-   `lakira_refresh`, only on an operation in `REFRESH_COOKIE_API_PATHS`, which is `auth/switch-org`
-   ([ADR-0066](../explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md)). The backend takes an incoming request id as its
+   `lakira_refresh`, only on an operation in `REFRESH_COOKIE_API_PATHS`: `auth/switch-org`,
+   `auth/sessions` and `auth/sessions/end-others`
+   ([ADR-0066](../explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md),
+   [ADR-0073](../explanation/decisions/adr-0073-the-session-operations-get-the-refresh-cookie.md)). The backend takes an incoming request id as its
    own, so a browser may not send one; the proxy sends the id it minted for its own log lines
    instead, and the backend echoes it on the response, which reaches the browser
    ([log events](./log-events.md#the-request-id)). The backend rate-limits by client address, so the proxy writes
@@ -125,7 +127,8 @@ Sign-out loads `/login?signedOut=1` as a new document; the flag only makes the l
 "Logged out successfully", and the page drops it from the address (S-19, #264).
 
 An expired token is **not** sent to `/login`. The backend pairs a 15-minute access token with a
-30-day refresh token, so expiry is routine rather than the end of a session. The refresh cookie is
+refresh token that lasts 14 days unused, and at most 30 days from the sign-in (lakira-backend #468),
+so expiry is routine rather than the end of a session. The refresh cookie is
 scoped to `/api` and a page navigation therefore does not carry it, which leaves the gate
 unable to read it, let alone redeem it — so the request is redirected to `/api/auth/revive`
 instead, which sits under that path and can. That route rotates the token, writes both cookies and

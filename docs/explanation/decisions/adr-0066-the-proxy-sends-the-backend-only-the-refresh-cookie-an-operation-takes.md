@@ -4,7 +4,8 @@
 - **Date:** 2026-12-20
 - **Related:** ADR-0025 (the proxy sets the session cookie), ADR-0062 (the session cookies carry
   `__Host-` and `__Secure-` name prefixes), ADR-0054 (a refresh the backend cannot answer keeps the
-  session)
+  session); amended by [ADR-0073](./adr-0073-the-session-operations-get-the-refresh-cookie.md),
+  which adds two operations to the list
 - **Origin:** issue #305; lakira-backend #428
 
 ---
