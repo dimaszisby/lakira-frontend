@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
-import { useMainFocusOnUnmount } from "@/hooks/useMainFocusOnUnmount";
-import { cn } from "@/lib/cn";
 import { reportClientError } from "@/lib/monitoring/report-client-error";
 
-import { Button } from "./Button";
+import { ErrorPanel } from "./ErrorPanel";
 
 export type RouteErrorPanelProps = {
   /** What Next hands an `error.tsx`. Its `message` is never shown; see below. */
@@ -40,39 +38,19 @@ export const RouteErrorPanel = ({
     reportClientError(error, "boundary");
   }, [error, title]);
 
-  const sectionRef = useRef<HTMLElement>(null);
-
-  // A successful retry unmounts the panel with focus on its button.
-  useMainFocusOnUnmount(sectionRef);
-
-  const Heading = headingLevel === 1 ? "h1" : "h2";
-
   return (
-    <section
-      ref={sectionRef}
-      role="alert"
-      className={cn("rounded-xl border border-status-error bg-surface p-8 text-center", className)}
+    <ErrorPanel
+      title={title}
+      message="Something went wrong on our side. Trying again often resolves it."
+      onRetry={retry}
+      headingLevel={headingLevel}
+      className={className}
     >
-      <Heading className="text-2xl font-semibold text-ink-error">{title}</Heading>
-      <p className="mt-2 text-sm text-ink-secondary">
-        Something went wrong on our side. Trying again often resolves it.
-      </p>
       {error.digest ? (
         <p className="mt-2 text-sm text-ink-secondary">
           Reference: <code>{error.digest}</code>
         </p>
       ) : null}
-      <div className="mt-6 flex justify-center">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            retry();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    </section>
+    </ErrorPanel>
   );
 };

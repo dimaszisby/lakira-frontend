@@ -24,14 +24,18 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useRouteParams } from "@/hooks/useRouteParams";
 import { metricRoutes } from "@/lib/routes";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
+import { handleApiError } from "@/services/api/handleApiError";
 import { useCategoryMetricSearchState } from "@/src/features/metrics/hooks/category-metric.search-state";
 import { Button } from "@/ui/Button";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { ErrorMessage } from "@/ui/ErrorMessage";
+import { ErrorPanel } from "@/ui/ErrorPanel";
 import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
 import { SortChipGroup } from "@/ui/SortChipGroup";
+import { listStatus } from "@/utils/list-status";
 
 type MetricListSectionProps = {
   initialParams: MetricListSearchParams;
@@ -119,10 +123,8 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
     [router],
   );
 
-  const isLoading = isPages
-    ? pages.isFetching && pages.items.length === 0
-    : infinite.isLoading && infinite.items.length === 0;
-  const isEmpty = isPages ? pages.items.length === 0 : infinite.items.length === 0;
+  const list = isPages ? pages : infinite;
+  const status = listStatus(list);
 
   const header = (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -147,25 +149,15 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   );
 
   const paginatedSection = (
-    <>
-      <MetricTable
-        metrics={pages.items}
-        sortBy={sortField}
-        sortOrder={sortDir}
-        onSort={(col) => onColumnSort(String(col))}
-        onEdit={handleEditMetric}
-        onRowClick={handleRowClick}
-        onRowHover={handlePrefetchMetric}
-      />
-      <Pagination
-        page={pages.page}
-        pageSize={limit}
-        total={pages.totalCount}
-        onChange={handlePageChange}
-        canPrev={pages.canPrev}
-        canNext={pages.canNext}
-      />
-    </>
+    <MetricTable
+      metrics={pages.items}
+      sortBy={sortField}
+      sortOrder={sortDir}
+      onSort={(col) => onColumnSort(String(col))}
+      onEdit={handleEditMetric}
+      onRowClick={handleRowClick}
+      onRowHover={handlePrefetchMetric}
+    />
   );
 
   const infiniteSection = (
@@ -181,7 +173,10 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         onRowHover={handlePrefetchMetric}
       />
       {infinite.hasNextPage ? (
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-2">
+          {infinite.isFetchNextPageError && !infinite.isFetchingNextPage ? (
+            <ErrorMessage message="Couldn't load more. Try again." className="w-auto" />
+          ) : null}
           <Button
             onClick={() => {
               void infinite.fetchNextPage();
@@ -206,11 +201,17 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         className="lg:hidden"
       />
 
-      {isLoading ? (
+      {status === "loading" ? (
         <SkeletonLoader count={10} itemClassName="h-10" />
-      ) : isEmpty && params.q ? (
+      ) : status === "error" ? (
+        <ErrorPanel
+          title="This category's metrics couldn't be loaded"
+          message={handleApiError(list.error).join(", ")}
+          onRetry={() => void list.refetch()}
+        />
+      ) : status === "empty" && params.q ? (
         <NoSearchResults items="metrics" query={params.q} />
-      ) : isEmpty ? (
+      ) : status === "empty" ? (
         <EmptyDataIndicator
           title="No metrics in this category yet"
           description="Create a metric and choose this category in its form."
@@ -221,6 +222,18 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
       ) : (
         infiniteSection
       )}
+
+      {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
+      {isPages && (status === "filled" || (status !== "empty" && pages.canPrev)) ? (
+        <Pagination
+          page={pages.page}
+          pageSize={limit}
+          total={pages.totalCount}
+          onChange={handlePageChange}
+          canPrev={pages.canPrev}
+          canNext={pages.canNext}
+        />
+      ) : null}
     </div>
   );
 };

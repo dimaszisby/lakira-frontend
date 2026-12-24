@@ -64,12 +64,14 @@ export function useMetricLogListCursorPage(params: {
   const items = useMemo(() => query.data?.items ?? [], [query.data?.items]);
   const totalCount = query.data?.totalCount;
   const totalPages = computeTotalPages(totalCount, limit);
-  const canNext = canNextUsing(query.data?.nextCursor);
+  // Without a loaded page, where the next one starts is not known.
+  const canNext = query.data !== undefined && canNextUsing(query.data.nextCursor);
 
   return {
     items,
     page,
     setPage,
+    isPending: query.isPending,
     isFetching: query.isFetching,
     isError: query.isError,
     error: query.error,
