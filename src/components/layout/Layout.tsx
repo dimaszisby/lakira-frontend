@@ -29,7 +29,9 @@ const Layout = ({ children, onLogout, isLoggingOut }: LayoutProps) => {
         isLoggingOut={isLoggingOut}
       />
 
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
+      {/* min-w-0: a flex item is otherwise never narrower than its content, so a chart drawn in
+          landscape kept the whole page that wide after a phone was turned (#333). */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-64">
         {/* pb-20 below lg clears the fixed BottomNavigationBar, which would otherwise cover the last
             control on the page (cypress-a11y-e2e, finding F-3). */}
         {/* tabIndex -1: the skip link's target, and where focus goes after an error boundary
@@ -37,7 +39,7 @@ const Layout = ({ children, onLogout, isLoggingOut }: LayoutProps) => {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 overflow-x-hidden bg-bg pb-20 focus:outline-none sm:px-6 lg:px-8 lg:pb-8 lg:pt-6"
+          className="flex-1 overflow-x-hidden bg-bg px-4 pb-20 pt-4 focus:outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
         >
           {children}
         </main>

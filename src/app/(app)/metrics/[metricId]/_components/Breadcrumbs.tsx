@@ -15,7 +15,7 @@ const BreadcrumbsBase = () => {
   return (
     <Card size="xs" className="w-full">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-row items-center text-caption text-ink-tertiary">
+        <ol className="flex flex-row flex-wrap items-center text-caption text-ink-tertiary">
           <li>
             <Link href={metricRoutes.list()} className="hover:underline">
               Metric Library

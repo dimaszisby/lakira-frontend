@@ -59,7 +59,7 @@ const DashboardContent = () => {
         ref={cardsRef}
         tabIndex={-1}
         aria-label="Dashboard metrics"
-        className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
       >
         {data.items.map((item) => (
           <MetricCardFromBatch key={item.metricId} item={item} tz={data.meta.tz} />

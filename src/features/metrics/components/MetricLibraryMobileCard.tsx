@@ -60,7 +60,7 @@ export const MetricLibraryMobileCardBase = ({
 
       <span className="flex flex-wrap items-center gap-3">
         <span>
-          <CategoryChip category={categoryUI} />
+          <CategoryChip category={categoryUI} className="whitespace-normal" />
         </span>
 
         <IconLabel icon={Tag} label={defaultUnit ?? "-"} tone="muted" size="sm" />
