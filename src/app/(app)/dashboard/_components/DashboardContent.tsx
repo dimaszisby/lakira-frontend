@@ -99,7 +99,7 @@ const SkeletonGrid = () => {
     <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="h-64 rounded-2xl border bg-surface p-3 shadow-sm">
-          <div className="h-full animate-pulse rounded-md bg-surface2" />
+          <div className="skeleton h-full" />
         </div>
       ))}
     </section>

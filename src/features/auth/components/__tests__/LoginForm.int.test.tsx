@@ -91,7 +91,6 @@ describe("LoginForm integration", () => {
               id: "user-1",
               username: "john",
               email,
-              role: "user",
               isPublicProfile: true,
               createdAt: FIXTURE_TIMESTAMP,
               updatedAt: FIXTURE_TIMESTAMP,

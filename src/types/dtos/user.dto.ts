@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import type { components } from "@/types/api/generated/lakira-backend";
 import type {
   createUserSchema,
   loginUserSchema,
@@ -17,60 +18,11 @@ import type {
 // * Response DTOs
 
 /**
- * @interface UserResponseDTO
- * @description Represents the structure of a User object as returned in API responses (e.g., on login, profile retrieval).
+ * A user as the backend returns one, on login, registration and the profile. Taken from the contract:
+ * the hand-written copy had a `role` the backend never sends, which the Account page then showed as a
+ * blank row (#332). Roles belong to a membership, `src/features/organizations/types.ts`.
  */
-export interface UserResponseDTO {
-  /**
-   * @property {string} id - The unique identifier for the user (typically a UUID).
-   * @readonly
-   */
-  readonly id: string;
-
-  /**
-   * @property {string} username - The user's unique username.
-   * @readonly
-   */
-  readonly username: string;
-
-  /**
-   * @property {string} email - The user's unique email address.
-   * @readonly
-   */
-  readonly email: string;
-
-  /**
-   *  @property {'user' | 'admin'} role - The role assigned to the user, determining their permissions.
-   * @readonly
-   */
-  readonly role: "user" | "admin";
-
-  /**
-   * @property {boolean} isPublicProfile - Indicates if the user's profile is publicly visible.
-   * @readonly
-   */
-  readonly isPublicProfile: boolean;
-
-  /**
-   * @property {string | null} emailVerifiedAt - When the address was confirmed,
-   * or null while unverified. Present in the generated types and returned by
-   * the live API; this hand-written DTO was missing it.
-   * @readonly
-   */
-  readonly emailVerifiedAt: string | null;
-
-  /**
-   * @property {string} createdAt - The timestamp when the user account was created, formatted as an ISO string.
-   * @readonly
-   */
-  readonly createdAt: string;
-
-  /**
-   * @property {string} updatedAt - The timestamp when the user account was last updated, formatted as an ISO string.
-   * @readonly
-   */
-  readonly updatedAt: string;
-}
+export type UserResponseDTO = Readonly<components["schemas"]["User"]>;
 
 /**
  * What the browser receives from login and registration.

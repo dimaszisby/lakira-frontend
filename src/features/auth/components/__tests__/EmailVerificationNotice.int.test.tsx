@@ -24,7 +24,6 @@ const UNVERIFIED = {
   id: "user-1",
   username: "ada",
   email: "ada@example.com",
-  role: "user",
   isPublicProfile: true,
   emailVerifiedAt: null,
 };

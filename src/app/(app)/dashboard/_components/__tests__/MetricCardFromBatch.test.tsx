@@ -74,6 +74,24 @@ describe("MetricCardFromBatch", () => {
     ).toBeInTheDocument();
   });
 
+  // The average arrives with every decimal the division gave it (#332).
+  it("rounds the figures under the chart", () => {
+    const stats = { average: 4273.80714285714285, min: 0.004, max: 6100, count: 14 };
+    renderWithProviders(<MetricCardFromBatch item={{ ...item, stats }} tz="Asia/Jakarta" />);
+
+    for (const text of ["avg: 4,273.81", "min: 0.004", "max: 6,100", "n: 14"]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  it("shows a dash for a figure the backend could not compute", () => {
+    renderWithProviders(<MetricCardFromBatch item={item} tz="Asia/Jakarta" />);
+
+    for (const text of ["avg: —", "min: —", "max: —", "n: 0"]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
   it("shows no notice and still renders when the category fields are null", () => {
     renderWithProviders(
       <MetricCardFromBatch

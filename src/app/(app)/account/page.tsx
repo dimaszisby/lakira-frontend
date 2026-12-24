@@ -84,24 +84,12 @@ const AccountPage = () => {
         </CardHeader>
         <CardContent>
           <dl className="divide-y divide-surface2 text-sm">
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Username</dt>
-              <dd className="font-medium text-ink">{data.username}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Email</dt>
-              <dd className="font-medium text-ink">{data.email}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Role</dt>
-              <dd className="font-medium capitalize text-ink">{data.role}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Profile Visibility</dt>
-              <dd className="font-medium text-ink">
-                {data.isPublicProfile ? "Public" : "Private"}
-              </dd>
-            </div>
+            <ProfileRow label="Username" value={data.username} />
+            <ProfileRow label="Email" value={data.email} />
+            <ProfileRow
+              label="Profile Visibility"
+              value={data.isPublicProfile ? "Public" : "Private"}
+            />
           </dl>
 
           <div className="mt-6 flex justify-end">
@@ -149,3 +137,12 @@ const AccountPage = () => {
 };
 
 export default AccountPage;
+
+// A long value wraps. Side by side with the label it kept its full width, and ran off a narrow
+// phone (#349).
+const ProfileRow = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex items-center justify-between gap-4 py-3">
+    <dt className="shrink-0 text-ink-secondary">{label}</dt>
+    <dd className="min-w-0 break-words text-right font-medium text-ink">{value}</dd>
+  </div>
+);

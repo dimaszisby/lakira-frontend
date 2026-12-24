@@ -9,6 +9,7 @@ import { newUser, preflightStack, registerUser, signInSession } from "../../supp
 // jsdom does no layout, so the unit tests cannot measure any of it.
 // Needs the local stack: `npm run test:e2e:stack`.
 const THEME = "light";
+const VISIBLE = "be.visible";
 const MARGIN = 16;
 const HEIGHT = 780;
 // A narrow phone, and the narrowest screen WCAG 2.1 asks a page to fit (1.4.10, Reflow).
@@ -95,7 +96,7 @@ describe("Signed-in pages on a phone", () => {
       })
       .then(({ body }) => {
         metric = `/metrics/${body.data.id}`;
-        // Three days, so the dashboard card shows its average with every decimal.
+        // Three days whose average is a long number, so the dashboard card has figures of every kind.
         [61, 64, 66].forEach((logValue, daysAgo) => {
           cy.request("POST", LOGS, {
             metricId: body.data.id,
@@ -173,7 +174,7 @@ describe("Signed-in pages on a phone", () => {
     it(`keeps a margin around a custom date range at ${width} px`, () => {
       cy.viewport(width, HEIGHT);
       cy.visitInTheme(metric, THEME);
-      cy.get(CHART).should("be.visible");
+      cy.get(CHART).should(VISIBLE);
       cy.get('select[aria-label="Range mode"]').select("Custom");
       cy.get('input[aria-label="End"]').should("exist");
       shouldKeepTheMargin();
@@ -201,10 +202,25 @@ describe("Signed-in pages on a phone", () => {
       for (const width of WIDTHS) {
         cy.viewport(width, HEIGHT);
         cy.visitInTheme(`/metrics/${body.data.id}`, THEME);
-        cy.contains("h1", String(STAMP)).should("be.visible");
+        cy.contains("h1", String(STAMP)).should(VISIBLE);
         shouldKeepTheMargin();
       }
     });
+  });
+
+  // The suite's own address has hyphens, where the browser can break the line, so the account page
+  // passed above while an ordinary address ran off the screen (#349).
+  it("keeps a long email without a hyphen inside the account page", () => {
+    const reader = { ...newUser("reader"), email: `christopher.wright${STAMP}@example.com` };
+    registerUser(reader);
+    signInSession(reader);
+
+    for (const width of WIDTHS) {
+      cy.viewport(width, HEIGHT);
+      cy.visitInTheme("/account", THEME);
+      cy.contains("dd", reader.email).should(VISIBLE);
+      shouldKeepTheMargin();
+    }
   });
 
   it("fits a metric's page and its chart to the screen after a turn to portrait", () => {

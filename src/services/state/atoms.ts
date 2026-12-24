@@ -2,15 +2,9 @@
 
 import { atom } from "jotai";
 
-export interface UserAtom {
-  id: string;
-  username: string;
-  email: string;
-  isPublicProfile: boolean;
-  /** When the address was confirmed, or null while unverified. */
-  emailVerifiedAt?: string | null;
-  role: "admin" | "user";
-  token?: string;
-}
+import type { UserResponseDTO } from "@/types/dtos/user.dto";
+
+/** The signed-in user, as the backend returns one. */
+export type UserAtom = UserResponseDTO;
 
 export const userAtom = atom<UserAtom | null>(null);

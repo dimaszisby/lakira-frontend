@@ -21,7 +21,13 @@ import { cn } from "@/lib/cn";
 import { chartHeightStyle } from "../chartHeightStyle";
 import type { VizResponse } from "../types";
 import { useChartColors } from "../useChartColors";
-import { buildChartSummary, isAllMissing, seriesToXY, toTimeUnit } from "../viz-helpers";
+import {
+  buildChartSummary,
+  formatFigure,
+  isAllMissing,
+  seriesToXY,
+  toTimeUnit,
+} from "../viz-helpers";
 
 // Prevent double register on HMR
 let registered = false;
@@ -199,7 +205,7 @@ function getTooltipValue(raw: unknown): number | null {
 }
 
 function formatTooltipLabel(value: number, unit?: string) {
-  return `${value} ${unit ?? ""}`.trim();
+  return `${formatFigure(value)} ${unit ?? ""}`.trim();
 }
 
 function normalizeUnit(unit: unknown): string {
