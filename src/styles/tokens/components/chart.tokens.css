@@ -1,0 +1,11 @@
+/* Chart colours. The chart is drawn on a canvas, which cannot read CSS variables, so
+   `useChartColors` reads these and hands them to Chart.js. Contrast on --surface is checked in
+   src/styles/__tests__/chart-contrast.test.ts. */
+@layer base {
+  :root {
+    --chart-line: var(--ring); /* the line and its dots: at least 3:1 */
+    --chart-goal: var(--text-secondary);
+    --chart-axis: var(--text-secondary); /* the axis and legend text: at least 4.5:1 */
+    --chart-grid: var(--border); /* decoration, faint on purpose */
+  }
+}

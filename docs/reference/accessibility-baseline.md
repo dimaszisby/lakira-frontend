@@ -282,6 +282,13 @@ built by `buildChartSummary` in `src/features/data-visualizations/viz-helpers.ts
 are written in the zone the backend bucketed in and in a fixed locale, because the dashboard
 renders the chart on the server too.
 
+Each value is drawn as a dot, and a line joins neighbours only, so a value with empty days on both
+sides is still visible (#327). The colours come from `src/styles/tokens/components/chart.tokens.css`
+through `useChartColors`, because a canvas cannot read CSS variables, and they follow a theme change
+while the chart is open. The browser accessibility checks cannot measure a canvas, so
+`src/styles/__tests__/chart-contrast.test.ts` holds the line, the dots and the goal line at 3:1 and
+the axis text at 4.5:1 on a card, in both themes.
+
 The label still names the metric by its id, not its name: register row F-55.
 
 ### 7.4 Toasts & Notifications
