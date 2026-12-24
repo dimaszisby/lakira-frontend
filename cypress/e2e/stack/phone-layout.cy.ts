@@ -12,6 +12,7 @@ const THEME = "light";
 const MARGIN = 16;
 const HEIGHT = 780;
 // A narrow phone, and the narrowest screen WCAG 2.1 asks a page to fit (1.4.10, Reflow).
+// On Linux, so in CI, the scrollbar takes 15 px of these: a row can pass on macOS and fail there.
 const WIDTHS = [360, 320] as const;
 const PORTRAIT = [390, 844] as const;
 const LANDSCAPE = [844, 390] as const;
