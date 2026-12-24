@@ -93,10 +93,6 @@ const AccountPage = () => {
               <dd className="font-medium text-ink">{data.email}</dd>
             </div>
             <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Role</dt>
-              <dd className="font-medium capitalize text-ink">{data.role}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
               <dt className="text-ink-secondary">Profile Visibility</dt>
               <dd className="font-medium text-ink">
                 {data.isPublicProfile ? "Public" : "Private"}

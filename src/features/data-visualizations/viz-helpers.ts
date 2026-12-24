@@ -75,7 +75,13 @@ export function isAllMissing(xs: XY[]) {
 // UTC, ranges in the response's zone): the dashboard renders this on the server as
 // well as in the browser, and the two must write the same text (kit chart-text-summary, D-02).
 const SUMMARY_LOCALE = "en-GB";
-const SUMMARY_NUMBER = new Intl.NumberFormat(SUMMARY_LOCALE, { maximumFractionDigits: 2 });
+const FIGURE = new Intl.NumberFormat(SUMMARY_LOCALE, { maximumFractionDigits: 2 });
+const SMALL_FIGURE = new Intl.NumberFormat(SUMMARY_LOCALE, { maximumSignificantDigits: 2 });
+
+// A metric's figure as people read it: at most two decimals. An average arrives with every decimal
+// the division gave it (#332). A value too small for that keeps two digits, so it does not read 0.
+export const formatFigure = (value: number): string =>
+  (value !== 0 && Math.abs(value) < 0.01 ? SMALL_FIGURE : FIGURE).format(value);
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -84,7 +90,7 @@ const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Num
 // exclusive and would overstate it. A figure the backend could not compute is left out.
 export function buildChartSummary(data: VizResponse, goalValue?: number | null): string {
   const unit = typeof data.meta.unit === "string" ? data.meta.unit.trim() : "";
-  const withUnit = (n: number) => `${SUMMARY_NUMBER.format(n)}${unit ? ` ${unit}` : ""}`;
+  const withUnit = (n: number) => `${formatFigure(n)}${unit ? ` ${unit}` : ""}`;
 
   const figures = (
     [

@@ -17,7 +17,7 @@ const METRICS_ENDPOINT = "/api/proxy/metrics";
 const EMPTY_TITLE = "No metrics yet";
 const CREATE_FIRST = "Create your first metric";
 const REFUSAL = "Bad request";
-const PLACEHOLDER = ".animate-pulse";
+const PLACEHOLDER = ".skeleton";
 const HIDDEN_TITLE = "No dashboard metrics yet";
 const HIDDEN_TEXT = /mark some metrics to show on the dashboard in their settings/i;
 

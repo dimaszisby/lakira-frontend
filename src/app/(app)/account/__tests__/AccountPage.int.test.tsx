@@ -7,6 +7,7 @@ import AccountPage from "@/app/(app)/account/page";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import type { components } from "@/types/api/generated/lakira-backend";
 
 const mockPush = jest.fn();
 
@@ -23,13 +24,18 @@ const PROFILE_ENDPOINT = "/api/proxy/auth/profile";
 const LOGOUT_ENDPOINT = "/api/auth/logout";
 const TEST_EMAIL = "testuser001@email.com";
 
-const profile = {
+const TIMESTAMP = "2026-02-20T08:00:00.000Z";
+
+// Typed to the contract: this once carried a `role` the backend never sends, so the page's test
+// passed while its Role row was blank for everyone (#332).
+const profile: components["schemas"]["User"] = {
   id: "user-1",
   username: "testuser001",
   email: TEST_EMAIL,
-  role: "user",
   isPublicProfile: true,
-  emailVerifiedAt: "2026-02-20T08:00:00.000Z",
+  emailVerifiedAt: TIMESTAMP,
+  createdAt: TIMESTAMP,
+  updatedAt: TIMESTAMP,
 };
 
 const mockProfile = (status: number, body?: unknown) =>
@@ -81,6 +87,18 @@ describe("AccountPage integration", () => {
 
     expect(await screen.findByText(TEST_EMAIL)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /account/i, level: 1 })).toBeInTheDocument();
+  });
+
+  // A role belongs to an organization, so the Organization page shows it (#332).
+  it("lists the profile's fields, each with a value", async () => {
+    server.use(mockProfile(200, profile));
+
+    renderWithProviders(<AccountPage />);
+
+    await screen.findByText(TEST_EMAIL);
+    const texts = (role: string) => screen.getAllByRole(role).map((node) => node.textContent);
+    expect(texts("term")).toEqual(["Username", "Email", "Profile Visibility"]);
+    expect(texts("definition")).toEqual(["testuser001", TEST_EMAIL, "Public"]);
   });
 
   // The notice itself is tested in EmailVerificationNotice.int.test.tsx. The dashboard's copy can

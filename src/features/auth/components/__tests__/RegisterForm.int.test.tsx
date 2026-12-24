@@ -56,7 +56,6 @@ describe("RegisterForm integration", () => {
               id: "user-1",
               username: "john",
               email: TEST_EMAIL,
-              role: "user",
               isPublicProfile: true,
               createdAt: FIXTURE_TIMESTAMP,
               updatedAt: FIXTURE_TIMESTAMP,

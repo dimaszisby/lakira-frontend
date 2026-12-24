@@ -5,10 +5,12 @@ import { memo } from "react";
 
 import MetricChart from "@/features/data-visualizations/components/MetricChart";
 import type { DashboardVizItem } from "@/features/data-visualizations/types";
-import { describeRange } from "@/features/data-visualizations/viz-helpers";
+import { describeRange, formatFigure } from "@/features/data-visualizations/viz-helpers";
 import CategoryChip from "@/features/metric-categories/components/CategoryChip";
 import { toCategoryUI } from "@/features/metric-categories/presenters/toCategoryUI";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
+
+const figure = (value: number | null) => (value == null ? "—" : formatFigure(value));
 
 const MetricCardFromBatch = memo(function MetricCardFromBatch({
   item,
@@ -64,9 +66,9 @@ const MetricCardFromBatch = memo(function MetricCardFromBatch({
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary">
-        <span>avg: {item.stats.average ?? "—"}</span>
-        <span>min: {item.stats.min ?? "—"}</span>
-        <span>max: {item.stats.max ?? "—"}</span>
+        <span>avg: {figure(item.stats.average)}</span>
+        <span>min: {figure(item.stats.min)}</span>
+        <span>max: {figure(item.stats.max)}</span>
         <span>n: {item.stats.count ?? 0}</span>
       </div>
     </Card>

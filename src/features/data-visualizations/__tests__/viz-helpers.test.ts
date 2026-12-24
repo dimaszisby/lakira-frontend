@@ -5,12 +5,29 @@ import type { VizResponse } from "@/features/data-visualizations/types";
 import {
   buildChartSummary,
   describeRange,
+  formatFigure,
   seriesToXY,
 } from "@/features/data-visualizations/viz-helpers";
 
 const JAKARTA = "Asia/Jakarta";
 const FIRST = "2026-02-01T00:00:00.000Z";
 const LAST = "2026-02-03T00:00:00.000Z";
+
+describe("formatFigure", () => {
+  it.each([
+    [73.80714285714285, "73.81"],
+    [69.5, "69.5"],
+    [4200, "4,200"],
+    [1_000_000, "1,000,000"],
+    [0, "0"],
+    // Two decimals would turn these into 0, or into twice what was logged.
+    [0.004, "0.004"],
+    [0.0051234, "0.0051"],
+    [0.01, "0.01"],
+  ])("writes %p as %s", (value, text) => {
+    expect(formatFigure(value)).toBe(text);
+  });
+});
 
 const data = (overrides: Partial<VizResponse> = {}): VizResponse => ({
   series: [
