@@ -11,6 +11,8 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const CARD_LIST = "Metrics mobile list";
 const TABLE = "Metrics table";
+const EMPTY_TITLE = "No metrics yet";
+const CREATE_FIRST = "Create your first metric";
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockPrefetch = jest.fn();
@@ -163,8 +165,31 @@ describe("MetricsPageClient integration", () => {
 
     renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
 
-    expect(await screen.findByRole("heading", { name: /no data available/i })).toBeInTheDocument();
-    expect(screen.getByText(/you haven't created any data yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    expect(screen.getByText(/a metric is something you track/i)).toBeInTheDocument();
+  });
+
+  it("opens the create-metric modal from the empty list", async () => {
+    const user = userEvent.setup();
+    server.use(mockMetricsListResponse([], 0));
+
+    renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
+    await user.click(await screen.findByRole("button", { name: CREATE_FIRST }));
+
+    expect(mockPush).toHaveBeenCalledWith("/metrics/new");
+    // The dialog gives focus back to where it was, and this button is gone once something is saved.
+    expect(screen.getByRole("button", { name: "Create Metric" })).toHaveFocus();
+  });
+
+  it("does not call the list empty when a search finds nothing", async () => {
+    server.use(mockMetricsListResponse([], 0));
+
+    renderWithProviders(<MetricsPageClient initialParams={{ ...initialParams, q: "sleep" }} />);
+
+    expect(await screen.findByRole("heading", { name: "No metrics found" })).toBeInTheDocument();
+    expect(screen.getByText(/nothing matches “sleep”/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EMPTY_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CREATE_FIRST })).not.toBeInTheDocument();
   });
 
   it("navigates to create-metric modal when create button is clicked", async () => {
@@ -174,7 +199,7 @@ describe("MetricsPageClient integration", () => {
 
     renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
 
-    await screen.findByRole("heading", { name: /no data available/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
 
     await user.click(screen.getByRole("button", { name: /create metric/i }));
 
@@ -211,7 +236,7 @@ describe("MetricsPageClient integration", () => {
 
     const { container } = renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
 
-    await screen.findByRole("heading", { name: /no data available/i });
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
 
     const results = await axe(container);
     expect(results).toHaveNoViolations();

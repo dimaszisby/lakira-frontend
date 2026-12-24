@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import MetricCategoryTable from "@/features/metric-categories/components/MetricCategoryTable";
 import { mobileColumns } from "@/features/metric-categories/components/table-config";
@@ -32,6 +32,7 @@ import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
 import { ListModeToggle } from "@/ui/ListModeToggle";
+import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
@@ -156,6 +157,14 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
     router.push(metricCategoryRoutes.modal.new());
   }, [router]);
 
+  // The dialog returns focus to where it was, and the empty list's button is gone once something is
+  // saved, so this hands focus to the button above the list first (#330).
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const handleCreateFirst = useCallback(() => {
+    createButtonRef.current?.focus();
+    handleAddCategory();
+  }, [handleAddCategory]);
+
   const handleEditCategory = useCallback(
     (category: MetricCategoryVM) => {
       router.push(metricCategoryRoutes.modal.edit(category.id));
@@ -217,7 +226,7 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
             </Button>
           ) : null}
 
-          <Button onClick={handleAddCategory} aria-label="Create Category">
+          <Button ref={createButtonRef} onClick={handleAddCategory} aria-label="Create Category">
             + Create Category
           </Button>
         </div>
@@ -307,11 +316,14 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
 
       {isInitialLoading ? (
         <SkeletonLoader count={8} itemClassName="h-10" />
+      ) : isEmpty && params.q ? (
+        <NoSearchResults items="categories" query={params.q} />
       ) : isEmpty ? (
         <EmptyDataIndicator
-          title="No Categories Yet"
+          title="No categories yet"
           description="Create a category to organize your metrics."
           tooltip="Categories help keep related metrics grouped."
+          action={<Button onClick={handleCreateFirst}>Create your first category</Button>}
         />
       ) : isPages ? (
         paginatedSection

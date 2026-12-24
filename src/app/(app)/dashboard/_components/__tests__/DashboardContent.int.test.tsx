@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -13,6 +13,13 @@ const mockReplace = jest.fn();
 let mockSearchParams = new URLSearchParams();
 const DASHBOARD_ENDPOINT = "/api/proxy/analytics/dashboard";
 const DASHBOARD_FETCHED_MESSAGE = "Dashboard fetched";
+const METRICS_ENDPOINT = "/api/proxy/metrics";
+const EMPTY_TITLE = "No metrics yet";
+const CREATE_FIRST = "Create your first metric";
+const REFUSAL = "Bad request";
+const PLACEHOLDER = ".animate-pulse";
+const HIDDEN_TITLE = "No dashboard metrics yet";
+const HIDDEN_TEXT = /mark some metrics to show on the dashboard in their settings/i;
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -106,8 +113,25 @@ const respondWith = (items: DashboardVizItem[], fallbackMetrics: number, delayMs
     }),
   );
 
+/** How often the empty dashboard asked the metrics list for its total. */
+let countRequests = 0;
+
+const respondWithMetricCount = (totalCount: number, delayMs = 0) =>
+  server.use(
+    http.get(METRICS_ENDPOINT, async () => {
+      countRequests += 1;
+      if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return HttpResponse.json({
+        status: "success",
+        message: "Metrics fetched",
+        data: { items: [], nextCursor: null, sort: "-createdAt", limit: 1, q: "", totalCount },
+      });
+    }),
+  );
+
 describe("DashboardContent integration", () => {
   beforeEach(() => {
+    countRequests = 0;
     mockPush.mockReset();
     mockReplace.mockReset();
     mockSearchParams = new URLSearchParams();
@@ -130,7 +154,7 @@ describe("DashboardContent integration", () => {
 
     const { container } = renderWithProviders(<DashboardContent />);
 
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(PLACEHOLDER).length).toBeGreaterThan(0);
     expect(await screen.findByText(BODY_WEIGHT)).toBeInTheDocument();
     expect(screen.getByText(/n:\s*3/i)).toBeInTheDocument();
     expect(
@@ -140,29 +164,88 @@ describe("DashboardContent integration", () => {
     );
   });
 
-  it("shows empty state when dashboard items are empty", async () => {
-    server.use(
-      http.get(DASHBOARD_ENDPOINT, () =>
-        HttpResponse.json({
-          status: "success",
-          message: DASHBOARD_FETCHED_MESSAGE,
-          data: {
-            items: [],
-            meta: {
-              ...dashboardMeta,
-              count: 0,
-            },
-          },
-        }),
-      ),
-    );
+  // The dashboard's own payload counts only the metrics shown on it, so an empty one asks the
+  // metrics list whether there are any at all (#330).
+  describe("with no cards", () => {
+    it("tells a user with no metrics to create the first one, and opens the form", async () => {
+      const user = userEvent.setup();
+      respondWith([], 0);
+      respondWithMetricCount(0);
 
-    renderWithProviders(<DashboardContent />);
+      renderWithProviders(<DashboardContent />);
 
-    expect(await screen.findByText(/no dashboard metrics yet/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/mark some metrics to show on the dashboard in their settings/i),
-    ).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+      expect(screen.queryByText(HIDDEN_TEXT)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: CREATE_FIRST }));
+      expect(mockPush).toHaveBeenCalledWith("/metrics/new");
+    });
+
+    it("points to the settings when every metric is hidden from the dashboard", async () => {
+      respondWith([], 0);
+      respondWithMetricCount(3);
+
+      renderWithProviders(<DashboardContent />);
+
+      expect(await screen.findByRole("heading", { name: HIDDEN_TITLE })).toBeInTheDocument();
+      expect(screen.getByText(HIDDEN_TEXT)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: CREATE_FIRST })).not.toBeInTheDocument();
+    });
+
+    it("keeps the loading placeholder until it knows which of the two to say", async () => {
+      respondWith([], 0);
+      respondWithMetricCount(0, 150);
+
+      const { container } = renderWithProviders(<DashboardContent />);
+      await waitFor(() => expect(countRequests).toBe(1));
+
+      expect(container.querySelectorAll(PLACEHOLDER).length).toBeGreaterThan(0);
+      expect(screen.queryByText(HIDDEN_TEXT)).not.toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    });
+
+    it("does not claim there are no metrics when it could not count them", async () => {
+      const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+      try {
+        respondWith([], 0);
+        server.use(
+          http.get(METRICS_ENDPOINT, () =>
+            HttpResponse.json({ status: "fail", message: REFUSAL, data: null }, { status: 400 }),
+          ),
+        );
+
+        renderWithProviders(<DashboardContent />);
+
+        expect(await screen.findByRole("heading", { name: HIDDEN_TITLE })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: CREATE_FIRST })).not.toBeInTheDocument();
+      } finally {
+        consoleErrorSpy.mockRestore();
+      }
+    });
+
+    it("does not count the metrics when there are cards", async () => {
+      respondWith([dashboardItem], 0);
+      respondWithMetricCount(1);
+
+      renderWithProviders(<DashboardContent />);
+
+      expect(await screen.findByText(BODY_WEIGHT)).toBeInTheDocument();
+      expect(countRequests).toBe(0);
+    });
+
+    it.each([
+      ["no metrics", 0, EMPTY_TITLE],
+      ["hidden metrics", 3, HIDDEN_TITLE],
+    ])("has no critical accessibility violations with %s", async (_state, total, title) => {
+      respondWith([], 0);
+      respondWithMetricCount(total);
+
+      const { container } = renderWithProviders(<DashboardContent />);
+      await screen.findByRole("heading", { name: title });
+
+      expect(await axe(container)).toHaveNoViolations();
+    });
   });
 
   it("shows error state when dashboard request fails", async () => {
@@ -174,7 +257,7 @@ describe("DashboardContent integration", () => {
           HttpResponse.json(
             {
               status: "fail",
-              message: "Bad request",
+              message: REFUSAL,
               data: null,
             },
             { status: 400 },
@@ -188,34 +271,10 @@ describe("DashboardContent integration", () => {
         await screen.findByText(/something went wrong/i, {}, { timeout: 5000 }),
       ).toBeInTheDocument();
       // The server's own sentence, not Axios's "Request failed with status code 400".
-      expect(screen.getByText("Bad request")).toBeInTheDocument();
+      expect(screen.getByText(REFUSAL)).toBeInTheDocument();
     } finally {
       consoleErrorSpy.mockRestore();
     }
-  });
-
-  it("has no critical accessibility violations on empty dashboard state", async () => {
-    server.use(
-      http.get(DASHBOARD_ENDPOINT, () =>
-        HttpResponse.json({
-          status: "success",
-          message: DASHBOARD_FETCHED_MESSAGE,
-          data: {
-            items: [],
-            meta: {
-              ...dashboardMeta,
-              count: 0,
-            },
-          },
-        }),
-      ),
-    );
-
-    const { container } = renderWithProviders(<DashboardContent />);
-    await screen.findByText(/no dashboard metrics yet/i);
-
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
   });
 
   describe("fallback range (#205)", () => {

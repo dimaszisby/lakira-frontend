@@ -10,6 +10,8 @@ import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const FIXED_TIMESTAMP = "2026-02-18T08:00:00.000Z";
+const EMPTY_TITLE = "No metrics in this category yet";
+const CREATE = "Create a metric";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -62,8 +64,29 @@ describe("MetricListSection integration", () => {
 
     renderWithProviders(<MetricListSection initialParams={initialParams} />);
 
-    expect(await screen.findByText("No Metrics")).toBeInTheDocument();
-    expect(screen.getByText(/there are no metrics in this category yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    expect(screen.getByText(/choose this category in its form/i)).toBeInTheDocument();
+  });
+
+  it("opens the create-metric form from the empty category", async () => {
+    const user = userEvent.setup();
+    server.use(mockMetricsCursorResponse([], 0));
+
+    renderWithProviders(<MetricListSection initialParams={initialParams} />);
+    await user.click(await screen.findByRole("button", { name: CREATE }));
+
+    expect(mockPush).toHaveBeenCalledWith("/metrics/new");
+  });
+
+  it("does not call the category empty when a search finds nothing", async () => {
+    server.use(mockMetricsCursorResponse([], 0));
+
+    renderWithProviders(<MetricListSection initialParams={{ ...initialParams, q: "sleep" }} />);
+
+    expect(await screen.findByRole("heading", { name: "No metrics found" })).toBeInTheDocument();
+    expect(screen.getByText(/nothing matches “sleep”/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EMPTY_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CREATE })).not.toBeInTheDocument();
   });
 
   it("renders fetched metrics and prefetches detail on hover", async () => {
@@ -150,7 +173,7 @@ describe("MetricListSection integration", () => {
     server.use(mockMetricsCursorResponse([], 0));
 
     const { container } = renderWithProviders(<MetricListSection initialParams={initialParams} />);
-    await screen.findByText("No Metrics");
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
 
     const results = await axe(container);
     expect(results).toHaveNoViolations();

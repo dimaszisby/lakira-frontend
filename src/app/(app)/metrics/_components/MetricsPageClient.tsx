@@ -2,7 +2,7 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
@@ -34,6 +34,7 @@ import { Button } from "@/ui/Button";
 import { Card, CardHeader } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
 import { ListModeToggle } from "@/ui/ListModeToggle";
+import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
@@ -133,6 +134,14 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
   const handleAddMetric = useCallback(() => {
     router.push(metricRoutes.modal.new());
   }, [router]);
+
+  // The dialog returns focus to where it was, and the empty list's button is gone once something is
+  // saved, so this hands focus to the button above the list first (#330).
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const handleCreateFirst = useCallback(() => {
+    createButtonRef.current?.focus();
+    handleAddMetric();
+  }, [handleAddMetric]);
 
   const deleteMetricAsync = useCallback(
     async (metric: MetricPreviewVM) => {
@@ -234,6 +243,7 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
           ) : null}
 
           <Button
+            ref={createButtonRef}
             variant="primary"
             onClick={handleAddMetric}
             aria-label="Create Metric"
@@ -330,11 +340,13 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
 
       {isInitialLoading ? (
         <SkeletonLoader count={10} itemClassName="h-10" />
+      ) : isEmpty && params.q ? (
+        <NoSearchResults items="metrics" query={params.q} />
       ) : isEmpty ? (
         <EmptyDataIndicator
-          title="No Data Available"
-          description="You haven't created any data yet."
-          tooltip="Create your first data"
+          title="No metrics yet"
+          description="A metric is something you track, such as weight or sleep."
+          action={<Button onClick={handleCreateFirst}>Create your first metric</Button>}
         />
       ) : isPagesMode ? (
         paginatedSection
