@@ -1579,7 +1579,7 @@ export interface paths {
                     limit?: number;
                     /** @description Sort field (prefix with - for DESC) */
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "logValue" | "-logValue" | "loggedAt" | "-loggedAt";
-                    /** @description Optional search term applied to log notes/metadata */
+                    /** @description Optional search by value: a number answers the logs with exactly that value, and any other text answers none */
                     q?: string;
                     /** @description The `nextCursor` of the previous page. Any other value answers 400. */
                     after?: string;

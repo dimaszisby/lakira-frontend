@@ -118,6 +118,19 @@ describe("MetricLogsClient integration", () => {
     expect(screen.queryByRole("button", { name: ADD_FIRST })).not.toBeInTheDocument();
   });
 
+  // The search finds an exact value and nothing else, so the field says so (#345).
+  it("says that the search looks for a value", async () => {
+    server.use(mockMetricLogsCursor([], 0));
+
+    renderMetricLogsClient();
+    await screen.findByRole("heading", { name: EMPTY_TITLE });
+
+    expect(screen.getByRole("searchbox", { name: "Search by value" })).toHaveAttribute(
+      "placeholder",
+      "Search by value…",
+    );
+  });
+
   it("renders fetched logs list when data exists", async () => {
     server.use(
       mockMetricLogsCursor(

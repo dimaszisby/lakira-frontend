@@ -5209,7 +5209,7 @@
             }
           },
           {
-            "description": "Optional search term applied to log notes/metadata",
+            "description": "Optional search by value: a number answers the logs with exactly that value, and any other text answers none",
             "in": "query",
             "name": "q",
             "required": false,
