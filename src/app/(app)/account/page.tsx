@@ -6,6 +6,7 @@ import SignOutControl from "@/components/layout/SignOutControl";
 import { APP_NAME } from "@/constants/app";
 import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import EmailVerificationNotice from "@/features/auth/components/EmailVerificationNotice";
+import SessionsCard from "@/features/auth/components/SessionsCard";
 import { useAuthProfileQuery } from "@/features/auth/hooks/profile.query";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
@@ -123,15 +124,16 @@ const AccountPage = () => {
 
       {/* Below `lg` this is the only way to sign out; the bottom bar's Account tab leads here
           (kit `mobile-sign-out`, D-01). On desktop the sidebar has the same control. */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Session</CardTitle>
-          <CardDescription>Sign out of {APP_NAME} on this device.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SignOutControl onSignOut={signOut} isSigningOut={isSigningOut} className="w-auto" />
-        </CardContent>
-      </Card>
+      <SessionsCard
+        signOut={
+          // Stacked under its row on a phone, where its own padding would indent it.
+          <SignOutControl
+            onSignOut={signOut}
+            isSigningOut={isSigningOut}
+            className="-ml-4 w-auto sm:ml-0"
+          />
+        }
+      />
     </section>
   );
 };

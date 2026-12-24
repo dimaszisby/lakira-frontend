@@ -38,7 +38,7 @@
 | S-15 | Low | Passwords may be 6 characters | backend | Fixed | #263 (lakira-backend #467) | — |
 | S-16 | Low | No change-password form | frontend | Fixed | #262 | — |
 | S-17 | Low | No inactivity timeout | backend | Fixed | #263 (lakira-backend #468; corrected below) | — |
-| S-18 | Low | No session list | backend, then frontend | Filed | #334 (lakira-backend #469 has shipped) | — |
+| S-18 | Low | No session list | backend, then frontend | Fixed | #334 (lakira-backend #469) | — |
 | S-19 | Low | Sign-out leaves query data in memory | frontend | Fixed | #264, #286 | — |
 | S-20 | Low | CSP nonce of 122 bits | frontend | Fixed | #265 | — |
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Fixed | #266 | — |

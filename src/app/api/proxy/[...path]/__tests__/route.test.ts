@@ -335,8 +335,8 @@ describe("a 401 refresh cannot rescue", () => {
       context("metrics"),
     );
 
-    // No reported address on this request, so the refresh carries none.
-    expect(mockRefresh).toHaveBeenCalledWith("the-cookie", null);
+    // This request names no address and no browser, so the refresh carries neither.
+    expect(mockRefresh).toHaveBeenCalledWith("the-cookie", { address: null, userAgent: null });
   });
 });
 
@@ -1153,7 +1153,7 @@ describe("the client address a request carries to the backend", () => {
     expect(retried.get(FORWARDED_FOR)).toBe(PROXY_REPORTED);
   });
 
-  it("goes with the refresh itself, so it counts against this user (ADR-0050)", async () => {
+  it("goes with the refresh itself, beside the browser's name (ADR-0050, ADR-0075)", async () => {
     mockRefresh.mockResolvedValue(REJECTED);
     global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
 
@@ -1162,9 +1162,13 @@ describe("the client address a request carries to the backend", () => {
       [REFRESH_COOKIE_NAME]: "r",
     });
     req.headers.set(FORWARDED_FOR, `198.51.100.9, ${PROXY_REPORTED}`);
+    req.headers.set("user-agent", "Firefox/140.0");
     await GET(req, context("metrics"));
 
-    expect(mockRefresh).toHaveBeenCalledWith("r", PROXY_REPORTED);
+    expect(mockRefresh).toHaveBeenCalledWith("r", {
+      address: PROXY_REPORTED,
+      userAgent: "Firefox/140.0",
+    });
   });
 });
 
@@ -1697,6 +1701,22 @@ describe("the headers a response carries to the browser", () => {
 
     expect(response.headers.get("content-language")).toBe("id");
     expect(response.headers.get(REQUEST_ID_HEADER)).toBe("req-1");
+  });
+
+  // A page that asks for the password reads it to say how long to wait (#334).
+  it("carries the backend's waiting time on a 429, beside its filtered body", async () => {
+    relaying(429, JSON.stringify({ status: "fail", message: "Too many incorrect passwords." }), {
+      "content-type": "application/json",
+      "retry-after": "900",
+    });
+
+    const response = await POST(
+      request("auth/sessions/end-others", SESSION, "POST"),
+      context("auth", "sessions", "end-others"),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("900");
   });
 });
 

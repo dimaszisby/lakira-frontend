@@ -6,8 +6,9 @@ import { http, HttpResponse } from "msw";
 import ChangePasswordForm, {
   PASSWORD_CHANGED_MESSAGE,
 } from "@/features/auth/components/ChangePasswordForm";
+import { authKeys } from "@/features/auth/keys";
 import { server } from "@/src/test-utils/msw/server";
-import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import { createTestQueryClient, renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 // S-16 of the 2026-11-28 audit (#262): a signed-in user can replace a password they think is
 // known, without the forgot-password email. The proxy re-issues the refresh cookie the 200
@@ -85,6 +86,24 @@ describe("ChangePasswordForm integration", () => {
     expect(screen.getByLabelText("New password")).toHaveValue("");
     expect(screen.getByLabelText("Confirm new password")).toHaveValue("");
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // The backend ends every other session, and the card below lists them (#334).
+  it("asks for the list of sessions again once the password has changed", async () => {
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(authKeys.sessions(), []);
+    server.use(
+      http.post(CHANGE_ENDPOINT, () =>
+        HttpResponse.json({ status: "success", message: "OK", data: { message: "OK" } }),
+      ),
+    );
+
+    renderWithProviders(<ChangePasswordForm />, { queryClient });
+    await fill(user);
+
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(queryClient.getQueryState(authKeys.sessions())?.isInvalidated).toBe(true);
   });
 
   it("shows the backend's sentence for a wrong current password, and keeps what was typed", async () => {

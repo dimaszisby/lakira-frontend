@@ -254,7 +254,10 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     // otherwise-valid session hits this constantly; without the retry the app
     // stops working a quarter of an hour after login.
     if (response.status === 401) {
-      const outcome = await refreshAccessToken(refreshCookie, address);
+      const outcome = await refreshAccessToken(refreshCookie, {
+        address,
+        userAgent: request.headers.get("user-agent"),
+      });
       if (outcome.status === "unavailable") isRefreshUnavailable = true;
       if (outcome.status === "refreshed") {
         refreshed = outcome;

@@ -7,7 +7,7 @@ import { unwrap } from "@/types/generics/ApiResponse";
 import type { RequestOpts } from "@/types/generics/RequestOpts";
 
 /**
- * Account-lifecycle calls: email verification and password reset.
+ * Account-lifecycle calls: email verification, password reset and change, and the user's sessions.
  *
  * Login, register and logout still live in `src/services/api/auth.api.ts`,
  * which predates the feature-module convention and uses raw try/catch with
@@ -99,4 +99,44 @@ export const changePassword = (input: ChangePasswordInput, opts?: RequestOpts) =
         >("/auth/change-password", input satisfies ChangePasswordRequest, opts)
         .then(unwrap),
     "changePassword",
+  );
+
+/** One place the user is signed in. `userAgent` is text the client chose: show it as text. */
+export type Session = components["schemas"]["Session"];
+
+type EndSessionRequest = components["schemas"]["EndSessionRequest"];
+
+/** The user's open sessions in every organization: their own first, then the most recently used. */
+export const listSessions = (opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .get<ApiResponse<{ sessions: Session[] }>>("/auth/sessions", opts)
+        .then((response) => unwrap(response).sessions),
+    "listSessions",
+  );
+
+/**
+ * End one of the user's other sessions. It cannot renew itself from then on, but the access token it
+ * holds works until it expires, up to 15 minutes later (lakira-backend ADR-0131).
+ *
+ * Not for the user's own: signing out ends that one and clears its cookies too.
+ */
+export const endSession = (id: string, input: EndSessionRequest, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<
+          ApiResponse<Acknowledgement>
+        >(`/auth/sessions/${encodeURIComponent(id)}/end`, input, opts)
+        .then(unwrap),
+    "endSession",
+  );
+
+/** End every session but the user's own, which the refresh cookie names (ADR-0073). */
+export const endOtherSessions = (input: EndSessionRequest, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api.post<ApiResponse<Acknowledgement>>("/auth/sessions/end-others", input, opts).then(unwrap),
+    "endOtherSessions",
   );

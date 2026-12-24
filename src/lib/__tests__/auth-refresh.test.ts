@@ -77,6 +77,10 @@ const UNAVAILABLE = { status: "unavailable" };
 
 const REPORTED_ADDRESS = "203.0.113.7";
 const FORWARDED_FOR = "x-forwarded-for";
+const USER_AGENT = "user-agent";
+const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
+/** What the callers pass: the browser the refresh is made for. */
+const BROWSER = { address: REPORTED_ADDRESS, userAgent: FIREFOX };
 
 describe("captureRefreshCookie", () => {
   it("extracts the refresh token from a Set-Cookie list", () => {
@@ -159,7 +163,7 @@ describe("refreshAccessToken", () => {
   it("sends the browser's address, so the refresh counts against its user (ADR-0050)", async () => {
     const spy = jest.fn().mockResolvedValue(okResponse(makeToken()));
     global.fetch = spy as unknown as typeof fetch;
-    await refreshAccessToken("tok", REPORTED_ADDRESS);
+    await refreshAccessToken("tok", BROWSER);
     const init = spy.mock.calls[0][1] as RequestInit;
     expect(new Headers(init.headers).get(FORWARDED_FOR)).toBe(REPORTED_ADDRESS);
   });
@@ -170,6 +174,25 @@ describe("refreshAccessToken", () => {
     await refreshAccessToken("tok");
     const init = spy.mock.calls[0][1] as RequestInit;
     expect(new Headers(init.headers).has(FORWARDED_FOR)).toBe(false);
+  });
+
+  // The backend names a session by the User-Agent of its last refresh. Without the browser's, the
+  // list on the Account page named this server (#334, ADR-0075).
+  it.each([
+    ["the browser's", FIREFOX, FIREFOX],
+    [
+      "the first 512 characters of a longer one, all the backend can store",
+      "x".repeat(600),
+      "x".repeat(512),
+    ],
+    ["none when the browser sent none", null, null],
+    ["none for an empty one", "", null],
+  ])("sends as User-Agent %s", async (_label, userAgent, sent) => {
+    const spy = jest.fn().mockResolvedValue(okResponse(makeToken()));
+    global.fetch = spy as unknown as typeof fetch;
+    await refreshAccessToken("tok", { address: null, userAgent });
+    const init = spy.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get(USER_AGENT)).toBe(sent);
   });
 
   // A refusal ends the session; a backend that could not answer does not (#220).
@@ -355,9 +378,9 @@ describe("refreshAccessToken coalescing", () => {
     ]);
   });
 
-  it("sends the address of the caller that started a shared redemption", async () => {
+  it("names the browser of the caller that started a shared redemption", async () => {
     // Callers sharing a refresh token share a session, so the first caller's
-    // address is theirs too. The joiner's own is not sent.
+    // browser is theirs too. The joiner's own is not sent.
     const spy = jest.fn().mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -367,13 +390,14 @@ describe("refreshAccessToken coalescing", () => {
     global.fetch = spy as unknown as typeof fetch;
 
     await Promise.all([
-      refreshAccessToken("shared", REPORTED_ADDRESS),
-      refreshAccessToken("shared", "198.51.100.9"),
+      refreshAccessToken("shared", BROWSER),
+      refreshAccessToken("shared", { address: "198.51.100.9", userAgent: "curl/8.7.1" }),
     ]);
 
     expect(spy).toHaveBeenCalledTimes(1);
     const init = spy.mock.calls[0][1] as RequestInit;
     expect(new Headers(init.headers).get(FORWARDED_FOR)).toBe(REPORTED_ADDRESS);
+    expect(new Headers(init.headers).get(USER_AGENT)).toBe(FIREFOX);
   });
 
   it("replays the result for a caller still holding the superseded token", async () => {

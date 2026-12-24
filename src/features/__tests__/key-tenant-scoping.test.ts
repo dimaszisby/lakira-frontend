@@ -122,5 +122,6 @@ describe("authKeys stays user-scoped", () => {
   it("carries no organization id", () => {
     expect(authKeys.all).toEqual(["auth"]);
     expect(authKeys.profile()).toEqual(["auth", "profile"]);
+    expect(authKeys.sessions()).toEqual(["auth", "sessions"]);
   });
 });

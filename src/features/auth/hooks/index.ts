@@ -1,4 +1,5 @@
 export { useChangePasswordMutation } from "./change-password.mutation";
+export { useEndSessionMutation } from "./end-session.mutation";
 export { useForgotPasswordMutation } from "./forgot-password.mutation";
 export { useLoginUserMutation } from "./login.mutation";
 export { useLogoutUserMutation } from "./logout.mutation";
@@ -6,4 +7,5 @@ export { useAuthProfileQuery, useUserProfile } from "./profile.query";
 export { useRegisterUserMutation } from "./register.mutation";
 export { useResendVerificationMutation } from "./resend-verification.mutation";
 export { useResetPasswordMutation } from "./reset-password.mutation";
+export { useSessionsQuery } from "./sessions.query";
 export { useVerifyEmailMutation } from "./verify-email.mutation";
