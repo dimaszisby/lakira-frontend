@@ -65,14 +65,15 @@ const AccountPage = () => {
 
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header>
-        <h1 className="text-3xl font-semibold text-ink">Account</h1>
-        <p className="text-sm text-ink-secondary">
-          View your profile details and manage your account visibility.
-        </p>
-      </header>
-
-      <EmailVerificationNotice emailVerifiedAt={data.emailVerifiedAt} />
+      <div>
+        <header>
+          <h1 className="text-3xl font-semibold text-ink">Account</h1>
+          <p className="text-sm text-ink-secondary">
+            View your profile details and manage your account visibility.
+          </p>
+        </header>
+        <EmailVerificationNotice />
+      </div>
 
       <Card>
         <CardHeader>

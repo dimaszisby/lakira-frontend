@@ -80,9 +80,9 @@ export interface paths {
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
-                    /** @description Absolute start, a UTC date-time ending in `Z`: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
+                    /** @description Absolute start, a UTC date-time ending in `Z`, in years 1 to 9999: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
                     start?: string;
-                    /** @description Absolute end, a UTC date-time ending in `Z`, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
+                    /** @description Absolute end, a UTC date-time ending in `Z`, in years 1 to 9999, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
                     end?: string;
                     /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Send either this parameter or `start` and `end`: a request with both is refused with 400. A range of more than `VIZ_MAX_BUCKETS` buckets of `bucket` (400 by default), whether it comes from `last`, from `start` and `end`, or from the 30d default, is refused with 400: with `bucket=1h`, a request that sends no range is 722 buckets. */
                     last?: string;
@@ -153,9 +153,9 @@ export interface paths {
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
-                    /** @description Absolute start, a UTC date-time ending in `Z`: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
+                    /** @description Absolute start, a UTC date-time ending in `Z`, in years 1 to 9999: an offset such as `+07:00` is refused with 400. Send it with `end` and without `last`: a request with only one of `start` and `end` is refused with 400, and so is a range of more than `VIZ_MAX_BUCKETS` buckets of `bucket`. */
                     start?: string;
-                    /** @description Absolute end, a UTC date-time ending in `Z`, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
+                    /** @description Absolute end, a UTC date-time ending in `Z`, in years 1 to 9999, strictly after `start`. An `end` at or before `start` is refused with 400, and so is one sent without `start`. */
                     end?: string;
                     /** @description Relative range such as 7d or 12m (defaults to 30d; minimum is 1). The range runs through the end of the current bucket in the `tz` zone, so it includes values logged today, and it starts that many hours, days, weeks, months or years before that end; `meta.range.endISO` is therefore in the future. Send either this parameter or `start` and `end`: a request with both is refused with 400. A range of more than `VIZ_MAX_BUCKETS` buckets of `bucket` (400 by default), whether it comes from `last`, from `start` and `end`, or from the 30d default, is refused with 400: with `bucket=1h`, a request that sends no range is 722 buckets. */
                     last?: string;
@@ -1674,9 +1674,9 @@ export interface paths {
                 query?: {
                     /** @description Optional metric identifier to scope the request */
                     metricId?: components["schemas"]["Uuid"];
-                    /** @description Count logs whose loggedAt is at or after this instant. An ISO 8601 datetime with an offset. */
+                    /** @description Count logs whose loggedAt is at or after this instant. An ISO 8601 datetime with an offset. Years 1 to 9999, in UTC. */
                     startDate?: string;
-                    /** @description Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset. At or before startDate the range is empty and counts nothing. */
+                    /** @description Count logs whose loggedAt is before this instant (exclusive). An ISO 8601 datetime with an offset. At or before startDate the range is empty and counts nothing. Years 1 to 9999, in UTC. */
                     endDate?: string;
                 };
                 header?: never;
@@ -2834,7 +2834,10 @@ export interface components {
          */
         CreateMetricLogRequest: {
             logValue: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Years 1 to 9999, in UTC.
+             */
             loggedAt?: string;
             /** Format: uuid */
             metricId: string;
@@ -2875,6 +2878,7 @@ export interface components {
             alertThresholds: number | null;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
@@ -2905,6 +2909,7 @@ export interface components {
             metricId: string;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             startDate?: string | null;
@@ -2917,6 +2922,7 @@ export interface components {
             alertThresholds: number | null;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
@@ -2946,6 +2952,7 @@ export interface components {
             metricId: string;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             startDate?: string | null;
@@ -3598,7 +3605,10 @@ export interface components {
          */
         UpdateMetricLogRequest: {
             logValue?: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Years 1 to 9999, in UTC.
+             */
             loggedAt?: string;
             /** Format: uuid */
             metricId?: string;
@@ -3631,6 +3641,7 @@ export interface components {
             alertThresholds?: number | null;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
@@ -3650,6 +3661,7 @@ export interface components {
             metricId?: string;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             startDate?: string | null;
@@ -3659,6 +3671,7 @@ export interface components {
             alertThresholds?: number | null;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
@@ -3677,6 +3690,7 @@ export interface components {
             metricId?: string;
             /**
              * Format: date-time
+             * @description Years 1 to 9999, in UTC. A day with no time, such as `2023-01-31`, is its midnight in UTC.
              * @example 2023-01-01T00:00:00Z
              */
             startDate?: string | null;
