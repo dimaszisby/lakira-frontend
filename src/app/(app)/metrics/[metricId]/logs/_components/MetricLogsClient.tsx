@@ -181,7 +181,8 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
           ) : null}
         </section>
 
-        <section className="flex flex-row items-center gap-4">
+        {/* The search keeps room for its placeholder, so on a narrow phone the button wraps. */}
+        <section className="flex flex-row flex-wrap items-center gap-4">
           <SearchInput
             value={searchValue}
             onChange={setSearchValue}
@@ -189,6 +190,7 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
             isLoading={pages.isFetching ? !!pages.items.length : undefined}
             aria-label="Search by value"
             placeholder="Search by value…"
+            className="min-w-44 flex-1"
           />
           <Button
             ref={addButtonRef}

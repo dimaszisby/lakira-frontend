@@ -153,6 +153,23 @@ describe("Signed-in pages on a phone", () => {
       });
     });
 
+    // The search box shared its row with the button and shrank until its hint was cut off after
+    // "Search by", without the word that says what it finds (#345).
+    it(`shows the whole hint of the logs search at ${width} px`, () => {
+      cy.viewport(width, HEIGHT);
+      cy.visitInTheme(`${metric}/logs`, THEME);
+      cy.get('input[aria-label="Search by value"]').should(($input) => {
+        const style = getComputedStyle($input[0]);
+        const canvas = $input[0].ownerDocument.createElement("canvas").getContext("2d");
+        if (!canvas) throw new Error("no canvas to measure the hint with");
+        canvas.font = style.font;
+        const room =
+          $input[0].clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const hint = $input.attr("placeholder") ?? "";
+        expect(canvas.measureText(hint).width, "width of the hint").to.be.within(1, room);
+      });
+    });
+
     it(`keeps a margin around a custom date range at ${width} px`, () => {
       cy.viewport(width, HEIGHT);
       cy.visitInTheme(metric, THEME);
