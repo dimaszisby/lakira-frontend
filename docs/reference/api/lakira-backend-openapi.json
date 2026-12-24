@@ -373,15 +373,15 @@
             "type": "string"
           },
           "password": {
-            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
+            "description": "At least 8 characters and at most 72 bytes in UTF-8.",
             "example": "BrandNewPass123!",
             "maxLength": 72,
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           },
           "passwordConfirmation": {
             "example": "BrandNewPass123!",
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           }
         },
@@ -750,7 +750,7 @@
             "type": "object"
           }
         ],
-        "description": "With `timeFrameEnabled` true, `startDate` and `deadlineDate` are required and not null. Both dates are stored as their UTC calendar day, and `deadlineDate` must fall on a later day than `startDate` whenever both are sent; one on or before that day is refused with 400.",
+        "description": "With `timeFrameEnabled` true, `startDate` and `deadlineDate` are required and not null. Both dates are stored as their UTC calendar day, and `deadlineDate` must fall on a later day than `startDate` whenever both are sent; one on or before that day is refused with 400. While `goalEnabled`, `timeFrameEnabled` or `alertEnabled` is false or not sent, the values it governs are stored as null, whatever is sent. With `alertEnabled` true, a null `alertThresholds` is stored as 80.",
         "example": {
           "displayOptions": {
             "chartType": "line",
@@ -1099,6 +1099,19 @@
           "items",
           "meta",
           "sync"
+        ],
+        "type": "object"
+      },
+      "EndSessionRequest": {
+        "properties": {
+          "currentPassword": {
+            "example": "OldPass123!",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword"
         ],
         "type": "object"
       },
@@ -2025,15 +2038,15 @@
             "type": "boolean"
           },
           "password": {
-            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
+            "description": "At least 8 characters and at most 72 bytes in UTF-8.",
             "example": "newpassword123",
             "maxLength": 72,
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           },
           "passwordConfirmation": {
             "example": "newpassword123",
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           },
           "username": {
@@ -2055,15 +2068,15 @@
       "ResetPasswordRequest": {
         "properties": {
           "password": {
-            "description": "At least 6 characters and at most 72 bytes in UTF-8.",
+            "description": "At least 8 characters and at most 72 bytes in UTF-8.",
             "example": "BrandNewPass123!",
             "maxLength": 72,
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           },
           "passwordConfirmation": {
             "example": "BrandNewPass123!",
-            "minLength": 6,
+            "minLength": 8,
             "type": "string"
           },
           "token": {
@@ -2078,6 +2091,73 @@
           "passwordConfirmation"
         ],
         "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "isCurrent": {
+            "description": "True for the session of the refresh cookie the request carried; false on every entry without one",
+            "example": true,
+            "type": "boolean"
+          },
+          "lastUsedAt": {
+            "description": "Its last sign-in, refresh or organization switch. A call made with an access token does not move it, so it can trail the last call by the access token's lifetime",
+            "example": "2026-12-24T09:30:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When it was signed in to, or when the password was last changed from it",
+            "example": "2026-12-20T08:15:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "userAgent": {
+            "description": "The `User-Agent` sent with that last use, or null. Text the client chose: show it as text, never as markup",
+            "example": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "startedAt",
+          "lastUsedAt",
+          "userAgent",
+          "isCurrent"
+        ],
+        "type": "object"
+      },
+      "SessionListResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuccessResponse"
+          },
+          {
+            "properties": {
+              "data": {
+                "properties": {
+                  "sessions": {
+                    "items": {
+                      "$ref": "#/components/schemas/Session"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "sessions"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        ]
       },
       "SuccessResponse": {
         "properties": {
@@ -2328,25 +2408,22 @@
                 ]
               },
               "displayOptions": {
+                "description": "Only the fields sent change. A field left out keeps its stored value.",
                 "properties": {
                   "chartType": {
-                    "default": "line",
                     "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
                     "type": "string"
                   },
                   "color": {
-                    "default": "#E897A3",
                     "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
                     "type": "string"
                   },
                   "priority": {
-                    "default": 1,
                     "maximum": 1000,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "showOnDashboard": {
-                    "default": true,
                     "type": "boolean"
                   }
                 },
@@ -2416,25 +2493,22 @@
                 ]
               },
               "displayOptions": {
+                "description": "Only the fields sent change. A field left out keeps its stored value.",
                 "properties": {
                   "chartType": {
-                    "default": "line",
                     "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
                     "type": "string"
                   },
                   "color": {
-                    "default": "#E897A3",
                     "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
                     "type": "string"
                   },
                   "priority": {
-                    "default": 1,
                     "maximum": 1000,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "showOnDashboard": {
-                    "default": true,
                     "type": "boolean"
                   }
                 },
@@ -2487,7 +2561,7 @@
             "type": "object"
           }
         ],
-        "description": "Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null.",
+        "description": "Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null. With `goalEnabled` or `alertEnabled` false, the values it governs are cleared, whatever is sent. When that flag is not sent, the stored one decides: while it is false, a `goalType`, `goalValue` or `alertThresholds` that is not null is refused with 400, and while it is true, a null one is.",
         "else": {
           "if": {
             "anyOf": [
@@ -4037,6 +4111,224 @@
         ]
       }
     },
+    "/auth/sessions": {
+      "get": {
+        "description": "The caller's open sessions, one per sign-in, across all their organizations: not ended, past neither session limit, and signed in to with the current password. The caller's own comes first, then the most recently used, at most 100. The `lakira_refresh` HttpOnly cookie only says which one is the caller's; without it `isCurrent` is false on every entry.",
+        "parameters": [
+          {
+            "description": "Opaque refresh token of the caller's session; without it, no entry is marked as theirs; 86 base64url characters",
+            "in": "cookie",
+            "name": "lakira_refresh",
+            "required": false,
+            "schema": {
+              "description": "Opaque refresh token of the caller's session; without it, no entry is marked as theirs; 86 base64url characters",
+              "example": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListResponse"
+                }
+              }
+            },
+            "description": "The caller's sessions"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLargeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "List the caller's sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/sessions/end-others": {
+      "post": {
+        "description": "Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. Needs the caller's `lakira_refresh` HttpOnly cookie, which names the session that stays: without the cookie of an open session of the caller's it answers 401 and ends nothing. The cookie is not rotated. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires.",
+        "parameters": [
+          {
+            "description": "Opaque refresh token of the session that stays; 86 base64url characters",
+            "in": "cookie",
+            "name": "lakira_refresh",
+            "required": true,
+            "schema": {
+              "description": "Opaque refresh token of the session that stays; 86 base64url characters",
+              "example": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "pattern": "^[A-Za-z0-9_-]{86}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Every other session ended"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLargeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes)",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "End every session but the caller's",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/sessions/{id}/end": {
+      "post": {
+        "description": "Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. An id that is unknown, another user's, or of a session already ended answers 404. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires. To end the session making the request, `POST /auth/logout` also clears its cookie.",
+        "parameters": [
+          {
+            "description": "A UUID identifier for the resource",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Session ended"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLargeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes)",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "End one of the caller's sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/auth/switch-org": {
       "post": {
         "description": "Switches the authenticated user's active organization context. Needs the bearer access token and the caller's `lakira_refresh` HttpOnly cookie: without the cookie it answers 401. Validates the user has an active membership in the target organization, then rotates the caller's refresh token within its family, as `/auth/refresh` does, and issues a new access token with the new `organizationId` claim and the new refresh cookie. The user's other sessions are left as they are. A cookie that was already rotated or revoked invalidates its entire token family (reuse detection).",
@@ -4446,7 +4738,7 @@
             "required": false,
             "schema": {
               "minLength": 1,
-              "pattern": "^.*\\S.*$",
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
               "type": "string"
             }
           },
@@ -4478,7 +4770,7 @@
               "properties": {
                 "name": {
                   "minLength": 1,
-                  "pattern": "^.*\\S.*$",
+                  "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
                   "type": "string"
                 }
               },
@@ -4923,7 +5215,7 @@
             "required": false,
             "schema": {
               "minLength": 1,
-              "pattern": "^.*\\S.*$",
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
               "type": "string"
             }
           },
@@ -5532,7 +5824,7 @@
             "required": false,
             "schema": {
               "minLength": 1,
-              "pattern": "^.*\\S.*$",
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
               "type": "string"
             }
           },
@@ -6113,7 +6405,7 @@
             "required": false,
             "schema": {
               "minLength": 1,
-              "pattern": "^.*\\S.*$",
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
               "type": "string"
             }
           },
@@ -6148,7 +6440,7 @@
                 },
                 "name": {
                   "minLength": 1,
-                  "pattern": "^.*\\S.*$",
+                  "pattern": "[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
                   "type": "string"
                 }
               },
