@@ -51,6 +51,18 @@ const tooClose = (main: HTMLElement): string[] => {
   });
 };
 
+/** The bottom bar's labels that are cut off or run into the one before them. */
+const badTabs = (nav: HTMLElement): string[] => {
+  const screen = nav.ownerDocument.documentElement.clientWidth;
+  let previousRight = 0;
+  return [...nav.querySelectorAll("a span")].flatMap((label) => {
+    const { left, right } = label.getBoundingClientRect();
+    const isBad = left < previousRight || right > screen;
+    previousRight = right;
+    return isBad ? [`"${label.textContent}" from ${left} to ${right} of ${screen}`] : [];
+  });
+};
+
 const shouldKeepTheMargin = () =>
   cy.get("main").should(($main) => {
     // Joined, because the message for an array gives only its length.
@@ -133,6 +145,17 @@ describe("Signed-in pages on a phone", () => {
       cy.get('select[aria-label="Range mode"]').select("Custom");
       cy.get('input[aria-label="End"]').should("exist");
       shouldKeepTheMargin();
+    });
+
+    // Until #337 the bar needed 387 px, so Account, where a phone user signs out, was cut off.
+    // On this page the longest label is the current one, which is also bold: the tightest case.
+    it(`shows all five tabs of the bottom bar at ${width} px`, () => {
+      cy.viewport(width, HEIGHT);
+      cy.visitInTheme("/organization", THEME);
+      cy.get('nav[aria-label="Primary navigation"]').should(($nav) => {
+        expect($nav.find('a[href="/account"]'), "the Account tab").to.have.length(1);
+        expect(badTabs($nav[0]).join("; "), "labels cut off or overlapping").to.equal("");
+      });
     });
   }
 
