@@ -151,6 +151,8 @@ describe("When something cannot be loaded", () => {
         ),
       );
       cy.get("html").should("have.attr", "data-theme", "dark");
+      // Colours fade from one theme to the other, and axe would measure one halfway.
+      cy.document().should((doc) => expect(doc.getAnimations()).to.have.length(0));
       cy.checkPageA11y(`${label} that failed to load (dark)`);
 
       cy.then(allow);
