@@ -18,6 +18,8 @@ import {
   DEFAULT_FILL,
   DEFAULT_TZ,
 } from "@/features/data-visualizations/viz-helpers";
+import { handleApiError } from "@/services/api/handleApiError";
+import { ErrorPanel } from "@/ui/ErrorPanel";
 
 const DEFAULT_BUCKET: BucketAlias = "1d";
 const DEFAULT_LAST: RelativeLast = "30d";
@@ -148,19 +150,25 @@ const Visualization = ({
     [range, bucket],
   );
 
-  const { data, isLoading } = useMetricVisualization(metricId, query, { staleTime: 60_000 });
+  const { data, error, isError, isFetching, refetch } = useMetricVisualization(metricId, query, {
+    staleTime: 60_000,
+  });
 
   let body: ReactNode;
-  if (isLoading) {
-    body = <div role="status" aria-label="Loading visualization" className="skeleton h-full" />;
-  } else if (!data) {
+  if (data) {
+    body = <MetricChart data={data} metricName={metricName} goalValue={goalValue ?? null} />;
+  } else if (isError && !isFetching) {
     body = (
-      <div className="grid h-full place-items-center rounded-md border border-border bg-surface2">
-        <p className="text-body2 text-ink-secondary">No visualization data available.</p>
-      </div>
+      <ErrorPanel
+        title="This chart couldn't be loaded"
+        message={handleApiError(error).join(", ")}
+        onRetry={() => void refetch()}
+        headingLevel={3}
+        className="flex h-full flex-col justify-center"
+      />
     );
   } else {
-    body = <MetricChart data={data} metricName={metricName} goalValue={goalValue ?? null} />;
+    body = <div role="status" aria-label="Loading visualization" className="skeleton h-full" />;
   }
 
   return (

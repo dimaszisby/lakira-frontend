@@ -17,6 +17,7 @@ import { useCategoryTypeahead } from "@/features/metric-categories/useCategoryTy
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
 import { cn } from "@/lib/cn";
 import { composeRefs } from "@/lib/compose-refs";
+import { listStatus } from "@/utils/list-status";
 
 type FieldProps = Pick<
   ComponentProps<"input">,
@@ -109,17 +110,22 @@ const CategorySelect = ({
 
   const {
     items: options,
-    isLoading,
+    isPending,
     isFetching,
+    isError,
     hasNextPage,
     fetchNextPage,
+    refetch,
   } = useCategoryTypeahead(query);
+  const status = listStatus({ items: options, isPending, isFetching, isError });
   const { createMetricCategory, isPending: isCreating } = useCreateMetricCategory();
   const store = useComboboxStore({ value: query, setValue: setQuery, open, setOpen });
 
   const selected = resolveSelected(catId, options, selectedOptionHint);
   const trimmedQuery = query.trim();
   const canCreate =
+    // The typed category may be among those that could not be loaded.
+    status !== "error" &&
     trimmedQuery.length >= MIN_CREATE_LENGTH &&
     !options.some((option) => option.name.toLowerCase() === trimmedQuery.toLowerCase());
   const showSelectedPreview = selected !== null && !query && !open;
@@ -193,7 +199,7 @@ const CategorySelect = ({
             aria-invalid={ariaInvalid}
             aria-describedby={ariaDescribedBy}
             aria-errormessage={ariaErrorMessage}
-            aria-busy={isLoading || isFetching || isCreating || undefined}
+            aria-busy={status === "loading" || isFetching || isCreating || undefined}
             className="input-control category-select-input"
             onFocus={() => setOpen(true)}
             onKeyDown={(event) => {
@@ -225,29 +231,45 @@ const CategorySelect = ({
       </div>
 
       <ComboboxPopover ref={popoverRef} store={store} gutter={8} sameWidth className="popover p-0">
+        {/* Outside the list, which may hold only options. */}
+        {status === "error" ? (
+          <div role="alert" className="listbox-empty">
+            Categories couldn&apos;t be loaded.
+          </div>
+        ) : null}
+
         <ComboboxList ref={listRef} className="listbox">
-          {isLoading ? <div className="listbox-empty">Loading…</div> : null}
+          {status === "loading" ? <div className="listbox-empty">Loading…</div> : null}
 
-          {isLoading
-            ? null
-            : options.map((option) => (
-                <ComboboxItem
-                  key={option.id}
-                  value={option.name}
-                  setValueOnClick={false}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => finishSelection(option.id)}
-                  data-selected={option.id === selected?.id ? "" : undefined}
-                  className="listbox-item"
-                >
-                  <span>{option.icon}</span>
-                  <span className="color-swatch" data-size="xs" style={swatchStyle(option.color)} />
-                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                  <span className="category-select-count">{option.metricCount}</span>
-                </ComboboxItem>
-              ))}
+          {/* An option rather than a button, so that the arrow keys reach it from the field. */}
+          {status === "error" ? (
+            <ComboboxItem
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => void refetch()}
+              className="listbox-item"
+            >
+              Try again
+            </ComboboxItem>
+          ) : null}
 
-          {!isLoading && options.length === 0 && !canCreate ? (
+          {options.map((option) => (
+            <ComboboxItem
+              key={option.id}
+              value={option.name}
+              setValueOnClick={false}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => finishSelection(option.id)}
+              data-selected={option.id === selected?.id ? "" : undefined}
+              className="listbox-item"
+            >
+              <span>{option.icon}</span>
+              <span className="color-swatch" data-size="xs" style={swatchStyle(option.color)} />
+              <span className="min-w-0 flex-1 truncate">{option.name}</span>
+              <span className="category-select-count">{option.metricCount}</span>
+            </ComboboxItem>
+          ))}
+
+          {status === "empty" && !canCreate ? (
             <div className="listbox-empty">No categories found</div>
           ) : null}
 
@@ -264,7 +286,9 @@ const CategorySelect = ({
             </button>
           ) : null}
 
-          {isFetching && !isLoading ? <div className="listbox-empty">Loading more…</div> : null}
+          {isFetching && status === "filled" ? (
+            <div className="listbox-empty">Loading more…</div>
+          ) : null}
         </ComboboxList>
       </ComboboxPopover>
     </div>

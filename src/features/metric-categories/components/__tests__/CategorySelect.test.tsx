@@ -95,8 +95,9 @@ describe("CategorySelect", () => {
     mockCreateMetricCategory.mockReset();
     mockUseCategoryTypeahead.mockReturnValue({
       items: [],
-      isLoading: false,
+      isPending: false,
       isFetching: false,
+      isError: false,
       hasNextPage: false,
       fetchNextPage: jest.fn(),
     });
@@ -108,7 +109,8 @@ describe("CategorySelect", () => {
 
     mockUseCategoryTypeahead.mockReturnValue({
       items: [{ id: "cat-1", name: "Health", color: "#FFFFFF", icon: "📁", metricCount: 3 }],
-      isLoading: false,
+      isPending: false,
+      isError: false,
       isFetching: false,
       hasNextPage: false,
       fetchNextPage: jest.fn(),
@@ -127,7 +129,8 @@ describe("CategorySelect", () => {
 
     mockUseCategoryTypeahead.mockReturnValue({
       items: [{ id: "cat-2", name: "Fitness", color: "#FFFFFF", icon: "📁", metricCount: 8 }],
-      isLoading: false,
+      isPending: false,
+      isError: false,
       isFetching: false,
       hasNextPage: false,
       fetchNextPage: jest.fn(),
@@ -164,8 +167,9 @@ describe("CategorySelect", () => {
   it("marks combobox busy while loading", () => {
     mockUseCategoryTypeahead.mockReturnValue({
       items: [],
-      isLoading: true,
-      isFetching: false,
+      isPending: true,
+      isFetching: true,
+      isError: false,
       hasNextPage: false,
       fetchNextPage: jest.fn(),
     });

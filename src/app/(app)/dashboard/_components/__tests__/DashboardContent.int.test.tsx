@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
@@ -248,33 +249,70 @@ describe("DashboardContent integration", () => {
     });
   });
 
-  it("shows error state when dashboard request fails", async () => {
-    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+  describe("when it cannot be loaded (#343)", () => {
+    const TITLE = "Your dashboard couldn't be loaded";
+    const TRY_AGAIN = { name: "Try again" };
 
-    try {
+    // The dashboard's query tries twice more before it gives up; here, without the seconds between.
+    const impatientClient = () =>
+      new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
+
+    const refuse = () =>
       server.use(
         http.get(DASHBOARD_ENDPOINT, () =>
-          HttpResponse.json(
-            {
-              status: "fail",
-              message: REFUSAL,
-              data: null,
-            },
-            { status: 400 },
-          ),
+          HttpResponse.json({ status: "fail", message: REFUSAL, data: null }, { status: 400 }),
         ),
       );
 
-      renderWithProviders(<DashboardContent />);
+    let consoleErrorSpy: jest.SpyInstance;
 
-      expect(
-        await screen.findByText(/something went wrong/i, {}, { timeout: 5000 }),
-      ).toBeInTheDocument();
-      // The server's own sentence, not Axios's "Request failed with status code 400".
-      expect(screen.getByText(REFUSAL)).toBeInTheDocument();
-    } finally {
+    beforeEach(() => {
+      consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
       consoleErrorSpy.mockRestore();
-    }
+    });
+
+    it("says so, and shows the cards once another try works", async () => {
+      const user = userEvent.setup();
+      refuse();
+
+      const { container } = renderWithProviders(<DashboardContent />, {
+        queryClient: impatientClient(),
+      });
+
+      const panel = await screen.findByRole("alert");
+      expect(within(panel).getByRole("heading", { level: 2, name: TITLE })).toBeInTheDocument();
+      // The server's own sentence, not Axios's "Request failed with status code 400".
+      expect(panel).toHaveTextContent(REFUSAL);
+      expect(await axe(container)).toHaveNoViolations();
+
+      respondWith([dashboardItem], 0);
+      await user.click(within(panel).getByRole("button", TRY_AGAIN));
+
+      expect(await screen.findByText(BODY_WEIGHT)).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows that it is trying again when it had loaded before", async () => {
+      const user = userEvent.setup();
+      const queryClient = impatientClient();
+      respondWith([dashboardItem], 0);
+      const { container } = renderWithProviders(<DashboardContent />, { queryClient });
+      await screen.findByText(BODY_WEIGHT);
+
+      refuse();
+      void queryClient.invalidateQueries();
+      const tryAgain = await screen.findByRole("button", TRY_AGAIN);
+
+      respondWith([dashboardItem], 0, 100);
+      await user.click(tryAgain);
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(container.querySelectorAll(PLACEHOLDER).length).toBeGreaterThan(0);
+      expect(await screen.findByText(BODY_WEIGHT)).toBeInTheDocument();
+    });
   });
 
   describe("fallback range (#205)", () => {
