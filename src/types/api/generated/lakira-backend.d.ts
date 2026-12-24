@@ -833,6 +833,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the caller's sessions
+         * @description The caller's open sessions, one per sign-in, across all their organizations: not ended, past neither session limit, and signed in to with the current password. The caller's own comes first, then the most recently used, at most 100. The `lakira_refresh` HttpOnly cookie only says which one is the caller's; without it `isCurrent` is false on every entry.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: {
+                    /** @description Opaque refresh token of the caller's session; without it, no entry is marked as theirs; 86 base64url characters */
+                    lakira_refresh?: string;
+                };
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The caller's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                429: components["responses"]["TooManyRequestsError"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions/end-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End every session but the caller's
+         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. Needs the caller's `lakira_refresh` HttpOnly cookie, which names the session that stays: without the cookie of an open session of the caller's it answers 401 and ends nothing. The cookie is not rotated. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie: {
+                    /** @description Opaque refresh token of the session that stays; 86 base64url characters */
+                    lakira_refresh: string;
+                };
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndSessionRequest"];
+                };
+            };
+            responses: {
+                /** @description Every other session ended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                /** @description Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                429: {
+                    headers: {
+                        "Retry-After": components["headers"]["RetryAfter"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateLimitError"];
+                    };
+                };
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End one of the caller's sessions
+         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. An id that is unknown, another user's, or of a session already ended answers 404. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires. To end the session making the request, `POST /auth/logout` also clears its cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A UUID identifier for the resource */
+                    id: components["schemas"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndSessionRequest"];
+                };
+            };
+            responses: {
+                /** @description Session ended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                /** @description Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                429: {
+                    headers: {
+                        "Retry-After": components["headers"]["RetryAfter"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateLimitError"];
+                    };
+                };
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/switch-org": {
         parameters: {
             query?: never;
@@ -2618,7 +2789,7 @@ export interface components {
             /** @example OldPass123! */
             currentPassword: string;
             /**
-             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @description At least 8 characters and at most 72 bytes in UTF-8.
              * @example BrandNewPass123!
              */
             password: string;
@@ -2682,7 +2853,7 @@ export interface components {
             originalMetricId?: string | null;
         };
         /**
-         * @description With `timeFrameEnabled` true, `startDate` and `deadlineDate` are required and not null. Both dates are stored as their UTC calendar day, and `deadlineDate` must fall on a later day than `startDate` whenever both are sent; one on or before that day is refused with 400.
+         * @description With `timeFrameEnabled` true, `startDate` and `deadlineDate` are required and not null. Both dates are stored as their UTC calendar day, and `deadlineDate` must fall on a later day than `startDate` whenever both are sent; one on or before that day is refused with 400. While `goalEnabled`, `timeFrameEnabled` or `alertEnabled` is false or not sent, the values it governs are stored as null, whatever is sent. With `alertEnabled` true, a null `alertThresholds` is stored as 80.
          * @example {
          *       "displayOptions": {
          *         "chartType": "line",
@@ -2890,6 +3061,10 @@ export interface components {
                 /** @description A hash of the request and the metrics' settings. Not the response's `ETag`, which is a digest of the body. */
                 etagSeed: string;
             };
+        };
+        EndSessionRequest: {
+            /** @example OldPass123! */
+            currentPassword: string;
         };
         ForgotPasswordRequest: {
             /**
@@ -3309,7 +3484,7 @@ export interface components {
             /** @example true */
             isPublicProfile?: boolean;
             /**
-             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @description At least 8 characters and at most 72 bytes in UTF-8.
              * @example newpassword123
              */
             password: string;
@@ -3320,7 +3495,7 @@ export interface components {
         };
         ResetPasswordRequest: {
             /**
-             * @description At least 6 characters and at most 72 bytes in UTF-8.
+             * @description At least 8 characters and at most 72 bytes in UTF-8.
              * @example BrandNewPass123!
              */
             password: string;
@@ -3328,6 +3503,36 @@ export interface components {
             passwordConfirmation: string;
             /** @example AbCdEf0123456789AbCdEf0123456789AbCdEf01 */
             token: string;
+        };
+        Session: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @description True for the session of the refresh cookie the request carried; false on every entry without one
+             * @example true
+             */
+            isCurrent: boolean;
+            /**
+             * Format: date-time
+             * @description Its last sign-in, refresh or organization switch. A call made with an access token does not move it, so it can trail the last call by the access token's lifetime
+             * @example 2026-12-24T09:30:00.000Z
+             */
+            lastUsedAt: string;
+            /**
+             * Format: date-time
+             * @description When it was signed in to, or when the password was last changed from it
+             * @example 2026-12-20T08:15:00.000Z
+             */
+            startedAt: string;
+            /**
+             * @description The `User-Agent` sent with that last use, or null. Text the client chose: show it as text, never as markup
+             * @example Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)
+             */
+            userAgent: string | null;
+        };
+        SessionListResponse: components["schemas"]["SuccessResponse"] & {
+            data?: {
+                sessions: components["schemas"]["Session"][];
+            };
         };
         SuccessResponse: {
             /** @description Response data */
@@ -3411,7 +3616,7 @@ export interface components {
             originalMetricId?: string | null;
         };
         /**
-         * @description Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null.
+         * @description Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null. With `goalEnabled` or `alertEnabled` false, the values it governs are cleared, whatever is sent. When that flag is not sent, the stored one decides: while it is false, a `goalType`, `goalValue` or `alertThresholds` that is not null is refused with 400, and while it is true, a null one is.
          * @example {
          *       "deadlineDate": "2024-02-01T00:00:00Z",
          *       "goalEnabled": true,
@@ -3429,15 +3634,12 @@ export interface components {
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
+            /** @description Only the fields sent change. A field left out keeps its stored value. */
             displayOptions?: {
-                /** @default line */
-                chartType: string;
-                /** @default #E897A3 */
-                color: string;
-                /** @default 1 */
-                priority: number;
-                /** @default true */
-                showOnDashboard: boolean;
+                chartType?: string;
+                color?: string;
+                priority?: number;
+                showOnDashboard?: boolean;
             };
             /** @enum {boolean} */
             goalEnabled: true;
@@ -3460,15 +3662,12 @@ export interface components {
              * @example 2023-01-01T00:00:00Z
              */
             deadlineDate?: string | null;
+            /** @description Only the fields sent change. A field left out keeps its stored value. */
             displayOptions?: {
-                /** @default line */
-                chartType: string;
-                /** @default #E897A3 */
-                color: string;
-                /** @default 1 */
-                priority: number;
-                /** @default true */
-                showOnDashboard: boolean;
+                chartType?: string;
+                color?: string;
+                priority?: number;
+                showOnDashboard?: boolean;
             };
             /** @enum {boolean} */
             goalEnabled?: false;

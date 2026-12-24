@@ -35,10 +35,10 @@
 | S-12 | Low | Secret scanning, validity checks and push protection off | repo owner | Fixed | #260 (validity checks are not available, below) | — |
 | S-13 | Low | Code scanning not configured | repo owner | Fixed | #260 | — |
 | S-14 | Low | Cookie names without prefixes | frontend | Fixed | #261 | — |
-| S-15 | Low | Passwords may be 6 characters | backend | Filed | #263 | — |
+| S-15 | Low | Passwords may be 6 characters | backend | Fixed | #263 (lakira-backend #467) | — |
 | S-16 | Low | No change-password form | frontend | Fixed | #262 | — |
-| S-17 | Low | No inactivity timeout | backend | Filed | #263 | — |
-| S-18 | Low | No session list | backend | Filed | #263 | — |
+| S-17 | Low | No inactivity timeout | backend | Fixed | #263 (lakira-backend #468; corrected below) | — |
+| S-18 | Low | No session list | backend, then frontend | Filed | #334 (lakira-backend #469 has shipped) | — |
 | S-19 | Low | Sign-out leaves query data in memory | frontend | Fixed | #264, #286 | — |
 | S-20 | Low | CSP nonce of 122 bits | frontend | Fixed | #265 | — |
 | S-21 | Low | Lint does not forbid dynamic code | frontend | Fixed | #266 | — |
@@ -57,6 +57,13 @@
 | S-34 | Low | Inline style allowed by the CSP | — | Accepted | — (ADR-0030) | — |
 | S-35 | Info | TLS not provisioned | repo owner | Filed | #194 | — |
 | S-36 | Low | Telemetry budget per process | — | Accepted | — (T-09) | — |
+
+## Corrections
+
+- **S-17** says a refresh token stays redeemable for its 30 days whatever the activity. Each refresh
+  issued a token with a fresh 30 days, so a session unused for 30 days did end; what was missing was
+  an overall limit, and a session in regular use never ended. Since lakira-backend #468 a session
+  ends after 14 days unused, or 30 days after its sign-in. The findings log keeps its original text.
 
 ## Repository settings (D-03)
 

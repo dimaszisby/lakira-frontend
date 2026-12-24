@@ -58,8 +58,9 @@ export const SESSION_COOKIE_OPTIONS = {
  * refresh flow has something to work with. Expiry is decided by the token's
  * `exp` claim, checked in `src/proxy.ts`.
  *
- * Matched to the backend's refresh-token lifetime (30 days): once the refresh
- * token is gone, a stored access token is worthless.
+ * Matched to the longest a backend session lasts, 30 days from its sign-in
+ * (lakira-backend #468): once the session is over, a stored access token is
+ * worthless.
  */
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
@@ -108,7 +109,12 @@ export const LEGACY_SESSION_COOKIES = [
  */
 export const REFRESH_COOKIE_PATH = "/api";
 
-/** Refresh-token lifetime in seconds (30 days), matching the backend. */
+/**
+ * How long the browser keeps the refresh cookie, in seconds: 30 days, the longest
+ * a backend session lasts. The backend ends one sooner when it goes 14 days
+ * unused (lakira-backend #468). A cookie kept past either limit is refused at its
+ * next refresh, which clears both cookies.
+ */
 export const REFRESH_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 /**

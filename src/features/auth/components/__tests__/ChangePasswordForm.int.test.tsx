@@ -54,9 +54,9 @@ describe("ChangePasswordForm integration", () => {
     const user = userEvent.setup();
     renderWithProviders(<ChangePasswordForm />);
 
-    await fill(user, { password: "short", confirmation: "different-1" });
+    await fill(user, { password: "7-chars", confirmation: "different-1" });
 
-    expect(await screen.findByText("Password must be at least 6 characters")).toBeInTheDocument();
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
     expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
   });
 

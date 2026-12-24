@@ -505,5 +505,7 @@ describe("REFRESH_COOKIE_API_PATHS stays complete", () => {
     expect(takesRefreshCookie(["Auth", "Switch-Org"])).toBe(true);
     expect(takesRefreshCookie(["auth", "profile"])).toBe(false);
     expect(takesRefreshCookie([...switchOrg, "x"])).toBe(false);
+    // Ending one session names it by id and reads no cookie, though the two beside it do.
+    expect(takesRefreshCookie(["auth", "sessions", "some-id", "end"])).toBe(false);
   });
 });
