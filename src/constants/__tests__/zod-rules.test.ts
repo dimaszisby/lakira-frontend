@@ -12,6 +12,7 @@ import {
   METRIC_NAME_MAX_LENGTH,
   METRIC_TEXT_PATTERN,
   METRIC_UNIT_MAX_LENGTH,
+  NEW_PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -31,6 +32,7 @@ import {
   zMetricName,
   zNewPassword,
   zPassword,
+  zPasswordConfirmation,
   zPositiveFloat,
   zUsername,
   zUUID,
@@ -310,8 +312,11 @@ describe("password and email rules", () => {
     (schema) => {
       const password = contractProperty(schema, "password");
 
-      expect(password.minLength).toBe(PASSWORD_MIN_LENGTH);
+      expect(password.minLength).toBe(NEW_PASSWORD_MIN_LENGTH);
       expect(password.maxLength).toBe(PASSWORD_MAX_BYTES);
+      expect(contractProperty(schema, "passwordConfirmation").minLength).toBe(
+        NEW_PASSWORD_MIN_LENGTH,
+      );
     },
   );
 
@@ -336,7 +341,7 @@ describe("password and email rules", () => {
   });
 
   it.each([
-    ["6 characters", "a".repeat(6)],
+    ["8 characters", "a".repeat(8)],
     ["72 plain characters", "a".repeat(72)],
     ["36 two-byte characters", E_ACUTE.repeat(36)],
     ["24 three-byte characters", EURO.repeat(24)],
@@ -354,13 +359,19 @@ describe("password and email rules", () => {
     expect(messageFor(zNewPassword, value)).toBe(ZodMessages.user.passwordMax);
   });
 
-  it("refuses a new password under 6 characters with the minimum's message", () => {
-    expect(messageFor(zNewPassword, "a".repeat(5))).toBe(ZodMessages.user.passwordMin);
+  it("refuses a new password and its confirmation under 8 characters, each with its message", () => {
+    expect(messageFor(zNewPassword, "a".repeat(7))).toBe(ZodMessages.user.newPasswordMin);
+    expect(messageFor(zPasswordConfirmation, "a".repeat(7))).toBe(
+      ZodMessages.user.passwordConfirmMin,
+    );
   });
 
-  it("keeps the login password free of a maximum", () => {
-    expect(messageFor(zPassword, "a".repeat(200))).toBeUndefined();
+  // Passwords of 6 and 7 characters were set before the minimum went up (lakira-backend #467).
+  // Holding login to the new minimum would lock those users out.
+  it("takes a login password from 6 characters up, with no maximum", () => {
     expect(messageFor(zPassword, "a".repeat(5))).toBe(ZodMessages.user.passwordMin);
+    expect(messageFor(zPassword, "a".repeat(6))).toBeUndefined();
+    expect(messageFor(zPassword, "a".repeat(200))).toBeUndefined();
   });
 
   it.each([

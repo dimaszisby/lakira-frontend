@@ -23,9 +23,10 @@ export const ZodMessages = {
     emailInvalid: "Invalid email address",
     emailMax: "Email must be at most 254 characters",
     passwordMin: "Password must be at least 6 characters",
+    newPasswordMin: "Password must be at least 8 characters",
     passwordMax:
       "Password must be at most 72 characters, fewer if it uses accented letters or emoji",
-    passwordConfirmMin: "Password confirmation must be at least 6 characters",
+    passwordConfirmMin: "Password confirmation must be at least 8 characters",
     passwordMismatch: "Passwords do not match",
     currentPasswordRequired: "Enter your current password",
   },

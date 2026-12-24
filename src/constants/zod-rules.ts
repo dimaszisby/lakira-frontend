@@ -53,14 +53,16 @@ export const zUsername = z
   .regex(USERNAME_PATTERN, { message: ZodMessages.user.usernameCharacters });
 
 /**
- * The backend's password and email limits (#299). `RegisterRequest`, `ResetPasswordRequest` and
- * `ChangePasswordRequest` take a password of 6 characters to 72 bytes in UTF-8, bcrypt's limit, so
- * the maximum counts bytes: 72 plain characters, fewer with accented letters or emoji.
- * `LoginRequest` gives no maximum, so `zPassword`, which login uses, has none and only
- * `zNewPassword` adds it. Every email request takes at most 254 characters, in the same pattern as
- * zod's own email regex. `zod-rules.test.ts` compares all of these with the OpenAPI snapshot.
+ * The backend's password and email limits (#299, #263). `RegisterRequest`, `ResetPasswordRequest`
+ * and `ChangePasswordRequest` take a password of 8 characters to 72 bytes in UTF-8, bcrypt's limit,
+ * so the maximum counts bytes: 72 plain characters, fewer with accented letters or emoji.
+ * `zNewPassword` is that rule. `LoginRequest` takes 6 characters and up, so that a password set
+ * before the minimum was raised still signs in: login uses `zPassword`, and must not be held to the
+ * new-password rule. Every email request takes at most 254 characters, in the same pattern as zod's
+ * own email regex. `zod-rules.test.ts` compares all of these with the OpenAPI snapshot.
  */
 export const PASSWORD_MIN_LENGTH = 6;
+export const NEW_PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72;
 export const EMAIL_MAX_LENGTH = 254;
 
@@ -84,13 +86,15 @@ export const zEmail = z
 export const zPassword = z
   .string()
   .min(PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordMin });
-export const zNewPassword = zPassword.refine(
-  (value) => utf8ByteLength(value) <= PASSWORD_MAX_BYTES,
-  { message: ZodMessages.user.passwordMax },
-);
+export const zNewPassword = z
+  .string()
+  .min(NEW_PASSWORD_MIN_LENGTH, { message: ZodMessages.user.newPasswordMin })
+  .refine((value) => utf8ByteLength(value) <= PASSWORD_MAX_BYTES, {
+    message: ZodMessages.user.passwordMax,
+  });
 export const zPasswordConfirmation = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordConfirmMin });
+  .min(NEW_PASSWORD_MIN_LENGTH, { message: ZodMessages.user.passwordConfirmMin });
 export const zPublicProfile = z.boolean().optional().default(true);
 
 /**
