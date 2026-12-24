@@ -39,6 +39,8 @@ const SECOND_VALUE = "6100";
 const VISIBLE = "be.visible";
 const DASHBOARD = "/dashboard";
 const HAVE_TEXT = "have.text";
+const HAVE_VALUE = "have.value";
+const UNIT = "steps";
 const MOBILE_WIDTH = 600;
 const MOBILE_HEIGHT = 800;
 
@@ -47,7 +49,12 @@ const logValue = (value: string) => {
   cy.contains(TABS, "Logs").click();
   cy.get('button[aria-label="Create New Log"]').click();
   cy.get(DIALOG).within(() => {
-    cy.get('input[name="logValue"]').type(value);
+    // A new log starts empty, says which unit it wants and cannot be added yet. Until #329 it
+    // started at 0 with the button active, and the field showed "08" once 8 was typed.
+    cy.contains("label", `Log Value (${UNIT})`).should(VISIBLE);
+    cy.get(SUBMIT).should("be.disabled");
+    cy.get('input[name="logValue"]').should(HAVE_VALUE, "").type(value);
+    cy.get('input[name="logValue"]').should(HAVE_VALUE, value);
   });
   cy.get(`${DIALOG} ${SUBMIT}`).click();
 
@@ -101,7 +108,7 @@ describe("From a new metric to the dashboard", () => {
     cy.get('button[aria-label="Create Metric"]').click();
     cy.get(DIALOG).within(() => {
       cy.get('input[name="name"]').type(METRIC_NAME);
-      cy.get('input[name="defaultUnit"]').type("steps");
+      cy.get('input[name="defaultUnit"]').type(UNIT);
       cy.get(SUBMIT).click();
     });
 
