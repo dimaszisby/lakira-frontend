@@ -40,7 +40,7 @@ const MetricDetailLayout = async ({ children, modal, params }: MetricDetailLayou
 
   return (
     <MetricDetailProvider value={{ metricId, header, settings }}>
-      <div className="mx-auto flex w-full flex-col gap-4 pb-24 lg:pb-0">
+      <div className="mx-auto flex w-full flex-col gap-4">
         <Breadcrumbs />
         <MetricHeaderSection />
         <div className="flex flex-col">

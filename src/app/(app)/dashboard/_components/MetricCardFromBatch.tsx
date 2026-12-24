@@ -63,7 +63,7 @@ const MetricCardFromBatch = memo(function MetricCardFromBatch({
         <MetricChart data={data} metricName={item.name} goalValue={null} />
       </div>
 
-      <div className="flex gap-4 text-xs text-ink-secondary">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary">
         <span>avg: {item.stats.average ?? "—"}</span>
         <span>min: {item.stats.min ?? "—"}</span>
         <span>max: {item.stats.max ?? "—"}</span>

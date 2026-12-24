@@ -55,7 +55,7 @@ const MetricHeaderSectionBase = () => {
         <DataLabel
           title="Category"
           value={safeLabel(header.category?.name, "Not Set")}
-          renderValue={<CategoryChip category={category} />}
+          renderValue={<CategoryChip category={category} className="whitespace-normal" />}
         />
         <DataLabel
           title="Visibility"

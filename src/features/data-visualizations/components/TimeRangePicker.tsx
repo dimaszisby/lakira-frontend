@@ -89,7 +89,7 @@ const TimeRangePicker = ({ value, onChange, className }: Props) => {
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <div className="relative inline-flex items-center">
         <select
           aria-label="Range mode"
@@ -109,7 +109,7 @@ const TimeRangePicker = ({ value, onChange, className }: Props) => {
         </span>
       </div>
 
-      <div className="flex flex-row items-center gap-2">
+      <div className="flex flex-row flex-wrap items-center gap-2">
         {isRelativeMode ? (
           <div className="relative flex h-9 w-28 flex-row items-center overflow-clip rounded-xl border-border bg-bg">
             <input

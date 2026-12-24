@@ -1,0 +1,152 @@
+import { CATEGORY_DEFAULTS } from "../../../src/features/metric-categories/constants";
+import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
+
+// On a phone every signed-in page keeps a margin at both sides and shows all of its content. Until
+// 2026-12-24 `<main>` had no padding below 640 px, so cards touched the screen (#328), and a
+// metric's page kept its landscape width after the phone was turned (#333). `<main>` hides what
+// sticks out at its side, so a row that is too wide is cut off with nothing to scroll to: this
+// measures every element instead of looking for a scrollbar.
+// jsdom does no layout, so the unit tests cannot measure any of it.
+// Needs the local stack: `npm run test:e2e:stack`.
+const THEME = "light";
+const MARGIN = 16;
+const HEIGHT = 780;
+// A narrow phone, and the narrowest screen WCAG 2.1 asks a page to fit (1.4.10, Reflow).
+// On Linux, so in CI, the scrollbar takes 15 px of these: a row can pass on macOS and fail there.
+const WIDTHS = [360, 320] as const;
+const PORTRAIT = [390, 844] as const;
+const LANDSCAPE = [844, 390] as const;
+
+const STAMP = Date.now();
+const METRIC_NAME = `Resting heart rate ${STAMP}`;
+const CATEGORY_NAME = `Health and daily routine ${STAMP}`;
+const LOGS = "/api/proxy/metric-logs";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CHART = '[role="img"][aria-label^="Metric chart for"] canvas';
+
+type Created = { data: { id: string } };
+
+/**
+ * Inside a box that scrolls sideways, such as the row of sort chips, where reaching past the edge is
+ * meant. A box that only clips does not count: what it hides cannot be reached.
+ */
+const isInScroller = (element: Element, main: Element): boolean => {
+  for (let box = element.parentElement; box && box !== main; box = box.parentElement) {
+    if (["auto", "scroll"].includes(getComputedStyle(box).overflowX)) return true;
+  }
+  return false;
+};
+
+/** What comes closer to a side of the screen than the margin, for a failure message that says so. */
+const tooClose = (main: HTMLElement): string[] => {
+  const screen = main.ownerDocument.documentElement.clientWidth;
+  return [...main.querySelectorAll("*")].flatMap((element) => {
+    const { left, right, width, height } = element.getBoundingClientRect();
+    // Screen-reader text is a 1 px box, and an icon's shapes are its own business.
+    if (width <= 1 || height <= 1 || element.parentElement?.closest("svg")) return [];
+    if (left >= MARGIN - 0.5 && right <= screen - MARGIN + 0.5) return [];
+    if (isInScroller(element, main)) return [];
+    const name = element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 30);
+    return [`${element.tagName.toLowerCase()} "${name}" from ${left} to ${right} of ${screen}`];
+  });
+};
+
+const shouldKeepTheMargin = () =>
+  cy.get("main").should(($main) => {
+    // Joined, because the message for an array gives only its length.
+    expect(tooClose($main[0]).join("; "), "elements closer than 16 px to a side").to.equal("");
+  });
+
+describe("Signed-in pages on a phone", () => {
+  const user = newUser("phone");
+  let metric = "";
+  let category = "";
+
+  before(() => {
+    preflightStack();
+    registerUser(user);
+    signInSession(user);
+
+    cy.request<Created>("POST", "/api/proxy/metric-categories", {
+      name: CATEGORY_NAME,
+      color: CATEGORY_DEFAULTS.color,
+      icon: CATEGORY_DEFAULTS.icon,
+    })
+      .then(({ body }) => {
+        category = `/metric-categories/${body.data.id}`;
+        return cy.request<Created>("POST", "/api/proxy/metrics", {
+          name: METRIC_NAME,
+          defaultUnit: "beats per minute",
+          categoryId: body.data.id,
+          isPublic: false,
+        });
+      })
+      .then(({ body }) => {
+        metric = `/metrics/${body.data.id}`;
+        // Three days, so the dashboard card shows its average with every decimal.
+        [61, 64, 66].forEach((logValue, daysAgo) => {
+          cy.request("POST", LOGS, {
+            metricId: body.data.id,
+            type: "manual",
+            logValue,
+            loggedAt: new Date(STAMP - daysAgo * DAY_MS).toISOString(),
+          });
+        });
+      });
+  });
+
+  beforeEach(() => {
+    signInSession(user);
+  });
+
+  // `shows` is what has to be on the page first, so a pass cannot come from a loading state.
+  const PAGES: readonly { label: string; path: () => string; shows: string }[] = [
+    { label: "the dashboard", path: () => "/dashboard", shows: CHART },
+    { label: "the metrics list", path: () => "/metrics", shows: `li:contains("${METRIC_NAME}")` },
+    {
+      label: "the categories list",
+      path: () => "/metric-categories",
+      shows: `li:contains("${CATEGORY_NAME}")`,
+    },
+    { label: "a category", path: () => category, shows: `li:contains("${METRIC_NAME}")` },
+    { label: "a metric", path: () => metric, shows: CHART },
+    { label: "a metric's logs", path: () => `${metric}/logs`, shows: ':contains("66")' },
+    { label: "a metric's settings", path: () => `${metric}/settings`, shows: ':contains("Goal")' },
+    { label: "the organization page", path: () => "/organization", shows: "h1" },
+    { label: "the account page", path: () => "/account", shows: `:contains("${user.email}")` },
+  ];
+
+  for (const width of WIDTHS) {
+    for (const { label, path, shows } of PAGES) {
+      it(`keeps a margin on ${label} at ${width} px`, () => {
+        cy.viewport(width, HEIGHT);
+        cy.visitInTheme(path(), THEME);
+        cy.get("main").find(shows).filter(":visible").should("have.length.at.least", 1);
+        shouldKeepTheMargin();
+      });
+    }
+
+    it(`keeps a margin around a custom date range at ${width} px`, () => {
+      cy.viewport(width, HEIGHT);
+      cy.visitInTheme(metric, THEME);
+      cy.get(CHART).should("be.visible");
+      cy.get('select[aria-label="Range mode"]').select("Custom");
+      cy.get('input[aria-label="End"]').should("exist");
+      shouldKeepTheMargin();
+    });
+  }
+
+  it("fits a metric's page and its chart to the screen after a turn to portrait", () => {
+    cy.viewport(...LANDSCAPE);
+    cy.visitInTheme(metric, THEME);
+    cy.get(CHART).should(($canvas) => {
+      expect($canvas[0].getBoundingClientRect().width).to.be.greaterThan(PORTRAIT[0]);
+    });
+
+    cy.viewport(...PORTRAIT);
+    cy.document().should(({ documentElement }) => {
+      expect(documentElement.scrollWidth).to.be.at.most(documentElement.clientWidth);
+    });
+    shouldKeepTheMargin();
+  });
+});

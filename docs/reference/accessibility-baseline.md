@@ -328,6 +328,9 @@ Guidelines:
 - Content must not be cut off or require two-dimensional scrolling on small screens for core flows.
 - All text must remain readable and functional with up to **200% zoom** without horizontal scrolling on typical phone widths (where possible).
 - Components should wrap or stack appropriately at defined breakpoints.
+- A signed-in page keeps 16px free at both sides of a phone screen. `<main>` hides what is wider than
+  the screen, so a row that does not fit is cut off without a scrollbar:
+  `cypress/e2e/stack/phone-layout.cy.ts` measures every element at 360 and 320px.
 
 The breakpoints are Tailwind's defaults; `tailwind.config.mjs` sets no `screens`. In use: `sm`
 (640px), `md` (768px), `lg` (1024px) and `xl` (1280px). `lg` is where the sidebar replaces the

@@ -45,7 +45,7 @@ const MetricSettingsSectionBase = ({ panel }: MetricSettingsSectionProps) => {
         />
       </div>
 
-      <div className="flex flex-row gap-4 pt-2">
+      <div className="flex flex-col gap-4 pt-2 sm:flex-row">
         <Card variant="primary" size="xs" className="w-full">
           <CardHeader className="flex flex-row items-center gap-2 pb-2">
             <Calendar size={18} weight="bold" />
