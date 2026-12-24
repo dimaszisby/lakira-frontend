@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 
 import { useVerifyEmailMutation } from "@/features/auth/hooks/verify-email.mutation";
-import { authRoutes } from "@/lib/routes";
+import { authRoutes, dashboardRoute } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
@@ -13,9 +13,14 @@ import { ErrorMessage } from "@/ui/ErrorMessage";
 type Props = {
   /** Verification token from the emailed link. */
   token: string;
+  /** Whether this browser holds a session: it decides where the panel leads (ADR-0074). */
+  hasSession: boolean;
 };
 
-const VerifyEmailPanel = ({ token }: Props) => {
+const VerifyEmailPanel = ({ token, hasSession }: Props) => {
+  const next = hasSession
+    ? { href: dashboardRoute(), label: "Go to dashboard" }
+    : { href: authRoutes.login(), label: "Go to login" };
   const { mutate, isPending, isSuccess, error } = useVerifyEmailMutation();
   const attempted = useRef(false);
 
@@ -36,12 +41,15 @@ const VerifyEmailPanel = ({ token }: Props) => {
         <CardHeader className="text-center">
           <CardTitle as="h1">This link is not valid</CardTitle>
           <CardDescription>
-            The verification link is missing its token. Sign in and request a new one.
+            The verification link is missing its token.{" "}
+            {hasSession
+              ? "You can send a new one from your dashboard."
+              : "Sign in and request a new one."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center">
-          <Link href={authRoutes.login()} aria-label="Go to login">
-            <Button variant="primary">Go to login</Button>
+          <Link href={next.href} aria-label={next.label}>
+            <Button variant="primary">{next.label}</Button>
           </Link>
         </CardContent>
       </Card>
@@ -62,7 +70,7 @@ const VerifyEmailPanel = ({ token }: Props) => {
           {isPending
             ? "This only takes a moment."
             : isSuccess
-              ? "Your address is confirmed. You can sign in now."
+              ? `Your address is confirmed.${hasSession ? "" : " You can sign in now."}`
               : "The link may have expired or already been used."}
         </CardDescription>
       </CardHeader>
@@ -71,8 +79,8 @@ const VerifyEmailPanel = ({ token }: Props) => {
         {serverErrorMsg ? <ErrorMessage message={serverErrorMsg} /> : null}
 
         {!isPending ? (
-          <Link href={authRoutes.login()} aria-label="Go to login">
-            <Button variant={isSuccess ? "primary" : "secondary"}>Go to login</Button>
+          <Link href={next.href} aria-label={next.label}>
+            <Button variant={isSuccess ? "primary" : "secondary"}>{next.label}</Button>
           </Link>
         ) : null}
       </CardContent>

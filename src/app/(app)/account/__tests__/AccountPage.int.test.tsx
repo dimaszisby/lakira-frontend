@@ -83,6 +83,19 @@ describe("AccountPage integration", () => {
     expect(screen.getByRole("heading", { name: /account/i, level: 1 })).toBeInTheDocument();
   });
 
+  // The notice itself is tested in EmailVerificationNotice.int.test.tsx. The dashboard's copy can
+  // be closed, so this page always shows it (#331).
+  it("asks an unverified user to confirm their address, with no way to close it", async () => {
+    server.use(mockProfile(200, { ...profile, emailVerifiedAt: null }));
+
+    renderWithProviders(<AccountPage />);
+
+    expect(
+      await screen.findByText(/we sent a link to testuser001@email\.com/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dismiss notice" })).not.toBeInTheDocument();
+  });
+
   // S-16 (#262): the form itself is tested in ChangePasswordForm.int.test.tsx.
   it("offers a change-password form alongside the profile", async () => {
     server.use(mockProfile(200, profile));
