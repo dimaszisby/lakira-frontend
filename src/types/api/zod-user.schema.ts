@@ -71,13 +71,15 @@ export const resetPasswordSchema = z
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 /**
- * Changing the password while signed in (#262). The current password is only
- * required, not measured: its rules are the ones it was set under, and the
- * backend is what checks it.
+ * The current password, where an action asks for it. Only required, not measured:
+ * its rules are the ones it was set under, and the backend is what checks it.
  */
+const zCurrentPassword = z.string().min(1, { message: ZodMessages.user.currentPasswordRequired });
+
+/** Changing the password while signed in (#262). */
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, { message: ZodMessages.user.currentPasswordRequired }),
+    currentPassword: zCurrentPassword,
     password: zNewPassword,
     passwordConfirmation: zPasswordConfirmation,
   })
@@ -86,3 +88,7 @@ export const changePasswordSchema = z
     message: ZodMessages.user.passwordMismatch,
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+/** Ending one session or all the others (#334). */
+export const endSessionSchema = z.object({ currentPassword: zCurrentPassword });
+export type EndSessionFormInput = z.infer<typeof endSessionSchema>;

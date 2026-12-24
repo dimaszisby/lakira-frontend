@@ -22,9 +22,18 @@ jest.mock("next/navigation", () => ({
 
 const PROFILE_ENDPOINT = "/api/proxy/auth/profile";
 const LOGOUT_ENDPOINT = "/api/auth/logout";
+const SESSIONS_ENDPOINT = "/api/proxy/auth/sessions";
 const TEST_EMAIL = "testuser001@email.com";
 
 const TIMESTAMP = "2026-02-20T08:00:00.000Z";
+
+const ownSession: components["schemas"]["Session"] = {
+  id: "session-1",
+  startedAt: TIMESTAMP,
+  lastUsedAt: TIMESTAMP,
+  userAgent: null,
+  isCurrent: true,
+};
 
 // Typed to the contract: this once carried a `role` the backend never sends, so the page's test
 // passed while its Role row was blank for everyone (#332).
@@ -78,6 +87,11 @@ describe("AccountPage integration", () => {
   beforeEach(() => {
     mockPush.mockReset();
     mockHardNavigate.mockReset();
+    server.use(
+      http.get(SESSIONS_ENDPOINT, () =>
+        HttpResponse.json({ status: "success", message: "ok", data: { sessions: [ownSession] } }),
+      ),
+    );
   });
 
   it("renders the profile the query returns", async () => {
@@ -164,13 +178,16 @@ describe("AccountPage integration", () => {
   });
 
   // Below `lg` this page is the only place to sign out; the bottom bar's Account tab leads here
-  // (kit `mobile-sign-out`, D-01; register F-48).
-  it("signs out from the Session card through the session route", async () => {
+  // (kit `mobile-sign-out`, D-01; register F-48). The list beside it is tested in
+  // SessionsCard.int.test.tsx (#334).
+  it("signs out from the sessions card through the session route", async () => {
     server.use(mockProfile(200, profile));
     const logoutCall = mockLogout();
 
     renderWithProviders(<AccountPage />);
-    expect(await screen.findByRole("heading", { name: "Session" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Where you're signed in" }),
+    ).toBeInTheDocument();
     await confirmSignOut();
 
     await waitFor(() => expect(logoutCall).toHaveBeenCalledTimes(1));
