@@ -138,6 +138,21 @@ describe("Signed-in pages on a phone", () => {
       });
     }
 
+    // Until #338 the button floated over the card, on top of a name that reached its corner. This
+    // compares the name's box, which spans its column, so the result does not hang on where the
+    // words happen to wrap.
+    it(`keeps a metric's name clear of its edit button at ${width} px`, () => {
+      cy.viewport(width, HEIGHT);
+      cy.visitInTheme(metric, THEME);
+      cy.get("h1").should(($name) => {
+        const button = $name[0].ownerDocument.querySelector('button[aria-label="Edit Metric"]');
+        expect(button, "the edit button").not.to.equal(null);
+        expect($name[0].getBoundingClientRect().right, "where the name ends").to.be.at.most(
+          button?.getBoundingClientRect().left ?? 0,
+        );
+      });
+    });
+
     it(`keeps a margin around a custom date range at ${width} px`, () => {
       cy.viewport(width, HEIGHT);
       cy.visitInTheme(metric, THEME);
@@ -158,6 +173,22 @@ describe("Signed-in pages on a phone", () => {
       });
     });
   }
+
+  // In the header and in the trail above it, which both ran off the screen until #338.
+  it("breaks a metric's name that is one long word instead of cutting it off", () => {
+    cy.request<Created>("POST", "/api/proxy/metrics", {
+      name: `Bloodpressureafterthemorningwalkandcoffee${STAMP}`,
+      defaultUnit: "mmHg",
+      isPublic: false,
+    }).then(({ body }) => {
+      for (const width of WIDTHS) {
+        cy.viewport(width, HEIGHT);
+        cy.visitInTheme(`/metrics/${body.data.id}`, THEME);
+        cy.contains("h1", String(STAMP)).should("be.visible");
+        shouldKeepTheMargin();
+      }
+    });
+  });
 
   it("fits a metric's page and its chart to the screen after a turn to portrait", () => {
     cy.viewport(...LANDSCAPE);

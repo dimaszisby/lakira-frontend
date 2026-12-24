@@ -37,7 +37,7 @@ const BreadcrumbsBase = () => {
             </li>
           )}
 
-          <li aria-current="page" className="text-ink">
+          <li aria-current="page" className="min-w-0 break-words text-ink">
             {header.name}
           </li>
         </ol>

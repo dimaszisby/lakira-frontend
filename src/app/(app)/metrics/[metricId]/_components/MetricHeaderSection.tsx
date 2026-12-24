@@ -30,25 +30,27 @@ const MetricHeaderSectionBase = () => {
   };
 
   return (
-    <Card className="relative w-full">
-      <Button
-        className="absolute right-5 top-5"
-        variant="tertiary"
-        aria-label="Edit Metric"
-        onClick={handleEditClick}
-      >
-        <PencilSimple size={22} />
-      </Button>
-
-      {/* The name is the page's h1. `data-label-text` keeps the label's size and weight, and
-          `font-sans` the body font, over the base h1 rule's. */}
-      <DataLabel
-        title="Metric Name"
-        value={name}
-        renderValue={<h1 className="data-label-text font-sans">{name}</h1>}
-        size="lg"
-        className="mb-4"
-      />
+    <Card className="w-full">
+      {/* Side by side, so a long name wraps before the button instead of running under it (#338). */}
+      <div className="mb-4 flex items-start gap-4">
+        {/* The name is the page's h1. `data-label-text` keeps the label's size and weight, and
+            `font-sans` the body font, over the base h1 rule's. */}
+        <DataLabel
+          title="Metric Name"
+          value={name}
+          renderValue={<h1 className="data-label-text break-words font-sans">{name}</h1>}
+          size="lg"
+          className="min-w-0 flex-1"
+        />
+        <Button
+          className="shrink-0"
+          variant="tertiary"
+          aria-label="Edit Metric"
+          onClick={handleEditClick}
+        >
+          <PencilSimple size={22} />
+        </Button>
+      </div>
 
       <div className="mb-4 flex flex-wrap content-start items-start justify-start gap-8 sm:gap-8 lg:gap-12">
         <DataLabel title="Default Unit" value={safeLabel(header.defaultUnit, "Not Set")} />
