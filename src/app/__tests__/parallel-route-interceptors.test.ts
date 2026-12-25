@@ -4,7 +4,7 @@
  * Reads the route tree from disk; nothing is rendered.
  */
 
-import { existsSync, readdirSync, statSync } from "fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import path from "path";
 
 /**
@@ -94,6 +94,19 @@ describe("parallel route slots", () => {
 
         expect(dynamic.length).toBeLessThanOrEqual(1);
       }
+    },
+  );
+
+  // A slot is a prop of the layout in its own folder. Without one nothing draws it, and its
+  // interceptors match only from routes under that folder: the page opens on its own instead of in
+  // a dialog, with no error to show for it (#344).
+  it.each(slotDirs.map((dir) => [path.relative(APP_DIR, dir), dir]))(
+    "%s is drawn by the layout beside it",
+    (_label, dir) => {
+      const layout = path.join(path.dirname(dir), "layout.tsx");
+      const slot = path.basename(dir).slice(1);
+
+      expect(existsSync(layout) && readFileSync(layout, "utf8")).toContain(`{${slot}}`);
     },
   );
 

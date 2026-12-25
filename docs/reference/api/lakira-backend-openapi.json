@@ -10,7 +10,7 @@
         }
       },
       "ETag": {
-        "description": "A strong validator for the response body: a quoted digest that changes whenever the body does. Send it back in `If-None-Match` to get a 304 when nothing changed.",
+        "description": "A validator for the response body: a quoted digest that changes whenever the body does. Send it back in `If-None-Match` to get a 304 when nothing changed. Every GET sends one with its 200: a strong one on the analytics routes, a weak one, starting with `W/`, on the others.",
         "example": "\"mJ3k0sVw2xQ9uYtR1aBcDeFgHiJ\"",
         "required": true,
         "schema": {
@@ -199,6 +199,14 @@
           }
         },
         "description": "Resource not found"
+      },
+      "NotModified": {
+        "description": "Not modified: `If-None-Match` matched the current `ETag`, or was `*`. No body; reuse the stored response. Any GET can return this.",
+        "headers": {
+          "ETag": {
+            "$ref": "#/components/headers/ETag"
+          }
+        }
       },
       "PayloadTooLargeError": {
         "content": {
@@ -2314,6 +2322,7 @@
             "type": "string"
           },
           "metricId": {
+            "description": "The metric this log belongs to, which an update cannot change: any other is refused with 400. It need not be sent.",
             "format": "uuid",
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
             "type": "string"
@@ -3045,6 +3054,9 @@
             },
             "description": "Caller is an admin or owner of the active organization"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
           },
@@ -3718,6 +3730,9 @@
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
           },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
           "409": {
             "$ref": "#/components/responses/ConflictError"
           },
@@ -3807,6 +3822,9 @@
               }
             },
             "description": "Current user profile"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -4160,6 +4178,9 @@
               }
             },
             "description": "The caller's sessions"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -4526,6 +4547,9 @@
             },
             "description": "The process is up"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
           }
@@ -4765,7 +4789,7 @@
             }
           },
           {
-            "description": "The `nextCursor` of the previous page. Any other value answers 400.",
+            "description": "The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page.",
             "in": "query",
             "name": "after",
             "required": false,
@@ -4823,6 +4847,9 @@
               }
             },
             "description": "Cursor-based list of metric categories"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -4964,6 +4991,9 @@
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
           },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
           "413": {
             "$ref": "#/components/responses/PayloadTooLargeError"
           },
@@ -5081,6 +5111,9 @@
               }
             },
             "description": "Metric category details"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -5242,7 +5275,7 @@
             }
           },
           {
-            "description": "The `nextCursor` of the previous page. Any other value answers 400.",
+            "description": "The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page.",
             "in": "query",
             "name": "after",
             "required": false,
@@ -5302,6 +5335,9 @@
               }
             },
             "description": "Cursor-based list of metric logs"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -5370,6 +5406,9 @@
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
@@ -5464,11 +5503,17 @@
             },
             "description": "Aggregated statistics for the requested logs"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
@@ -5614,6 +5659,9 @@
               }
             },
             "description": "Metric log details"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -5788,6 +5836,12 @@
           "403": {
             "$ref": "#/components/responses/ForbiddenError"
           },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
           "413": {
             "$ref": "#/components/responses/PayloadTooLargeError"
           },
@@ -5855,7 +5909,7 @@
             }
           },
           {
-            "description": "The `nextCursor` of the previous page. Any other value answers 400.",
+            "description": "The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page.",
             "in": "query",
             "name": "after",
             "required": false,
@@ -5914,6 +5968,9 @@
               }
             },
             "description": "Cursor-based list of metric settings"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -5982,6 +6039,9 @@
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
@@ -6103,6 +6163,9 @@
               }
             },
             "description": "Metric settings details"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -6436,7 +6499,7 @@
             }
           },
           {
-            "description": "The `nextCursor` of the previous page. Any other value answers 400.",
+            "description": "The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page.",
             "in": "query",
             "name": "after",
             "required": false,
@@ -6497,6 +6560,9 @@
               }
             },
             "description": "Cursor-based list of metrics"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -6640,6 +6706,9 @@
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLargeError"
@@ -6805,6 +6874,9 @@
             },
             "description": "Metric details"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
           },
@@ -6956,11 +7028,17 @@
             },
             "description": "Trend data for the metric"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
@@ -7026,6 +7104,9 @@
               }
             },
             "description": "The caller's organizations"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
@@ -7193,6 +7274,9 @@
             },
             "description": "List of organization members"
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestError"
           },
@@ -7274,6 +7358,9 @@
               }
             },
             "description": "Every dependency answered"
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"

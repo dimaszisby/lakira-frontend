@@ -10,11 +10,13 @@ import MetricForm from "./MetricForm";
 
 type MetricFormDialogProps = {
   initialMetric: MetricFormInitial | null;
+  /** The category a new metric starts in; see `MetricForm`. */
+  initialCategory?: MetricFormInitial["category"];
   /** `h1` from a route that is only this dialog, `h2` from its intercept (ADR-0032). */
   titleAs?: ModalTitleLevel;
 };
 
-const MetricFormDialog = ({ initialMetric, titleAs }: MetricFormDialogProps) => {
+const MetricFormDialog = ({ initialMetric, initialCategory, titleAs }: MetricFormDialogProps) => {
   const router = useRouter();
 
   const handleClose = useCallback(() => {
@@ -26,7 +28,14 @@ const MetricFormDialog = ({ initialMetric, titleAs }: MetricFormDialogProps) => 
     }, 0);
   }, [router]);
 
-  return <MetricForm initialMetric={initialMetric} onClose={handleClose} titleAs={titleAs} />;
+  return (
+    <MetricForm
+      initialMetric={initialMetric}
+      initialCategory={initialCategory}
+      onClose={handleClose}
+      titleAs={titleAs}
+    />
+  );
 };
 
 export default MetricFormDialog;

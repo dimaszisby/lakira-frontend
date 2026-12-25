@@ -12,6 +12,22 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 const FIXED_TIMESTAMP = "2026-02-18T08:00:00.000Z";
 const EMPTY_TITLE = "No metrics in this category yet";
 const CREATE = "Create a metric";
+const MORE_ACTIONS = "More actions";
+const NEW_METRIC = "/metric-categories/cat-1/metrics/new";
+
+const LISTED_METRIC = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Body Weight",
+  defaultUnit: "kg",
+  description: "Weekly body weight tracking",
+  isPublic: false,
+  originalMetricId: null,
+  category: { id: "cat-1", name: "Wellness", icon: "🔥", color: "#E897A3" },
+  logCount: 12,
+  goalType: "incremental",
+  createdAt: FIXED_TIMESTAMP,
+  updatedAt: FIXED_TIMESTAMP,
+};
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -38,21 +54,22 @@ const initialParams: MetricListSearchParams = {
   mode: "pages",
 };
 
+const metricsAnswer = (items: Array<Record<string, unknown>>, totalCount = items.length) =>
+  HttpResponse.json({
+    status: "success",
+    message: "Metrics fetched",
+    data: {
+      items,
+      nextCursor: null,
+      sort: "-createdAt",
+      limit: 20,
+      q: "",
+      totalCount,
+    },
+  });
+
 function mockMetricsCursorResponse(items: Array<Record<string, unknown>>, totalCount: number) {
-  return http.get("/api/proxy/metrics", () =>
-    HttpResponse.json({
-      status: "success",
-      message: "Metrics fetched",
-      data: {
-        items,
-        nextCursor: null,
-        sort: "-createdAt",
-        limit: 20,
-        q: "",
-        totalCount,
-      },
-    }),
-  );
+  return http.get("/api/proxy/metrics", () => metricsAnswer(items, totalCount));
 }
 
 describe("MetricListSection integration", () => {
@@ -69,7 +86,7 @@ describe("MetricListSection integration", () => {
     renderWithProviders(<MetricListSection initialParams={initialParams} />);
 
     expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
-    expect(screen.getByText(/choose this category in its form/i)).toBeInTheDocument();
+    expect(screen.getByText("Create a metric and it shows up here.")).toBeInTheDocument();
   });
 
   it("opens the create-metric form from the empty category", async () => {
@@ -79,7 +96,10 @@ describe("MetricListSection integration", () => {
     renderWithProviders(<MetricListSection initialParams={initialParams} />);
     await user.click(await screen.findByRole("button", { name: CREATE }));
 
-    expect(mockPush).toHaveBeenCalledWith("/metrics/new");
+    expect(mockPush).toHaveBeenCalledWith(NEW_METRIC);
+    // The empty list's button is gone once a metric is saved, so the dialog gives the focus back to
+    // the one that stays, as on the Metrics page (#330).
+    expect(screen.getByRole("button", { name: "Add Metric" })).toHaveFocus();
   });
 
   it("does not call the category empty when a search finds nothing", async () => {
@@ -95,34 +115,8 @@ describe("MetricListSection integration", () => {
   });
 
   it("renders fetched metrics and prefetches detail on hover", async () => {
-    const metricId = "11111111-1111-4111-8111-111111111111";
     const user = userEvent.setup();
-
-    server.use(
-      mockMetricsCursorResponse(
-        [
-          {
-            id: metricId,
-            name: "Body Weight",
-            defaultUnit: "kg",
-            description: "Weekly body weight tracking",
-            isPublic: false,
-            originalMetricId: null,
-            category: {
-              id: "cat-1",
-              name: "Wellness",
-              icon: "🔥",
-              color: "#E897A3",
-            },
-            logCount: 12,
-            goalType: "incremental",
-            createdAt: FIXED_TIMESTAMP,
-            updatedAt: FIXED_TIMESTAMP,
-          },
-        ],
-        1,
-      ),
-    );
+    server.use(mockMetricsCursorResponse([LISTED_METRIC], 1));
 
     renderWithProviders(<MetricListSection initialParams={initialParams} />);
 
@@ -131,47 +125,77 @@ describe("MetricListSection integration", () => {
     await user.hover(metricCard);
 
     await waitFor(() => {
-      expect(mockPrefetch).toHaveBeenCalledWith(`/metrics/${metricId}`);
+      expect(mockPrefetch).toHaveBeenCalledWith(`/metrics/${LISTED_METRIC.id}`);
     });
   });
 
   it("navigates to metric routes from CTA and row click", async () => {
-    const metricId = "11111111-1111-4111-8111-111111111111";
     const user = userEvent.setup();
-
-    server.use(
-      mockMetricsCursorResponse(
-        [
-          {
-            id: metricId,
-            name: "Body Weight",
-            defaultUnit: "kg",
-            description: "Weekly body weight tracking",
-            isPublic: false,
-            originalMetricId: null,
-            category: {
-              id: "cat-1",
-              name: "Wellness",
-              icon: "🔥",
-              color: "#E897A3",
-            },
-            logCount: 12,
-            goalType: "incremental",
-            createdAt: FIXED_TIMESTAMP,
-            updatedAt: FIXED_TIMESTAMP,
-          },
-        ],
-        1,
-      ),
-    );
+    server.use(mockMetricsCursorResponse([LISTED_METRIC], 1));
 
     renderWithProviders(<MetricListSection initialParams={initialParams} />);
 
     await user.click(screen.getByRole("button", { name: /add metric/i }));
-    expect(mockPush).toHaveBeenCalledWith("/metrics/new");
+    expect(mockPush).toHaveBeenLastCalledWith(NEW_METRIC);
 
     await user.click(await screen.findByRole("button", { name: /open metric body weight/i }));
-    expect(mockPush).toHaveBeenCalledWith(`/metrics/${metricId}`);
+    expect(mockPush).toHaveBeenLastCalledWith(`/metrics/${LISTED_METRIC.id}`);
+  });
+
+  // Over the category's page, and not over the metric's own (#344).
+  it("edits a metric without leaving the category", async () => {
+    const user = userEvent.setup();
+    server.use(mockMetricsCursorResponse([LISTED_METRIC], 1));
+
+    renderWithProviders(<MetricListSection initialParams={initialParams} />);
+    await user.click(await screen.findByRole("button", { name: MORE_ACTIONS }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(mockPush).toHaveBeenLastCalledWith(
+      `/metric-categories/cat-1/metrics/${LISTED_METRIC.id}`,
+    );
+  });
+
+  // The infinite mode draws a list of its own, so both modes are checked (#366).
+  it.each(["pages", "scroll"] as const)("deletes a metric from its card, in %s", async (mode) => {
+    const user = userEvent.setup();
+    const deleted: string[] = [];
+    mockSearch = `mode=${mode}`;
+    server.use(
+      http.get("/api/proxy/metrics", () =>
+        metricsAnswer(deleted.length > 0 ? [] : [LISTED_METRIC]),
+      ),
+      http.delete("/api/proxy/metrics/:id", ({ params }) => {
+        deleted.push(String(params.id));
+        return HttpResponse.json({ status: "success", message: "ok", data: LISTED_METRIC });
+      }),
+    );
+
+    renderWithProviders(<MetricListSection initialParams={{ ...initialParams, mode }} />);
+    await user.click(await screen.findByRole("button", { name: MORE_ACTIONS }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    expect(deleted).toEqual([LISTED_METRIC.id]);
+  });
+
+  it("says why a metric could not be deleted, and keeps it", async () => {
+    const refusal = "This metric still has logs and cannot be deleted";
+    const user = userEvent.setup();
+    server.use(
+      mockMetricsCursorResponse([LISTED_METRIC], 1),
+      http.delete("/api/proxy/metrics/:id", () =>
+        HttpResponse.json({ status: "error", message: refusal }, { status: 409 }),
+      ),
+    );
+
+    const { container } = renderWithProviders(<MetricListSection initialParams={initialParams} />);
+    await user.click(await screen.findByRole("button", { name: MORE_ACTIONS }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(refusal);
+    expect(screen.getByRole("button", { name: /open metric body weight/i })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("has no critical accessibility violations on empty-state view", async () => {

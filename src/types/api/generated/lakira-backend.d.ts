@@ -46,6 +46,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
@@ -479,6 +480,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
@@ -566,6 +568,7 @@ export interface paths {
                         "application/json": components["schemas"]["UserResponse"];
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 409: components["responses"]["ConflictError"];
@@ -865,6 +868,7 @@ export interface paths {
                         "application/json": components["schemas"]["SessionListResponse"];
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1156,6 +1160,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 500: components["responses"]["InternalServerError"];
             };
         };
@@ -1321,7 +1326,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "name" | "-name" | "metricCount" | "-metricCount";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
+                    /** @description The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -1347,6 +1352,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1435,6 +1441,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -1478,6 +1485,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
@@ -1581,7 +1589,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "logValue" | "-logValue" | "loggedAt" | "-loggedAt";
                     /** @description Optional search by value: a number answers the logs with exactly that value, and any other text answers none */
                     q?: string;
-                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
+                    /** @description The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -1608,6 +1616,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1644,6 +1653,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1696,8 +1706,10 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1748,6 +1760,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
@@ -1879,6 +1892,8 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
+                404: components["responses"]["NotFoundError"];
+                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -1908,7 +1923,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "isActive" | "-isActive";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
+                    /** @description The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -1935,6 +1950,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1971,6 +1987,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -2016,6 +2033,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
@@ -2226,7 +2244,7 @@ export interface paths {
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "name" | "-name" | "logCount" | "-logCount";
                     /** @description Optional free-text search term (trimmed; must be at least 1 character). */
                     q?: string;
-                    /** @description The `nextCursor` of the previous page. Any other value answers 400. */
+                    /** @description The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
                     includeTotal?: boolean;
@@ -2253,6 +2271,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -2342,6 +2361,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -2391,6 +2411,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
@@ -2510,8 +2531,10 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
@@ -2561,6 +2584,7 @@ export interface paths {
                         "application/json": components["schemas"]["UserOrganizationListResponse"];
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -2677,6 +2701,7 @@ export interface paths {
                         "application/json": components["schemas"]["MemberListResponse"];
                     };
                 };
+                304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
@@ -2732,6 +2757,7 @@ export interface paths {
                         };
                     };
                 };
+                304: components["responses"]["NotModified"];
                 500: components["responses"]["InternalServerError"];
                 /** @description A dependency failed or timed out; `checks` names which */
                 503: {
@@ -3610,7 +3636,10 @@ export interface components {
              * @description Years 1 to 9999, in UTC.
              */
             loggedAt?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The metric this log belongs to, which an update cannot change: any other is refused with 400. It need not be sent.
+             */
             metricId?: string;
             /** @enum {string} */
             type?: "manual" | "automatic";
@@ -3923,6 +3952,14 @@ export interface components {
                 };
             };
         };
+        /** @description Not modified: `If-None-Match` matched the current `ETag`, or was `*`. No body; reuse the stored response. Any GET can return this. */
+        NotModified: {
+            headers: {
+                ETag: components["headers"]["ETag"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description The request body is larger than the server accepts (`REQUEST_BODY_LIMIT`, 1mb by default). */
         PayloadTooLargeError: {
             headers: {
@@ -4002,7 +4039,7 @@ export interface components {
          */
         ClearedRefreshCookie: string;
         /**
-         * @description A strong validator for the response body: a quoted digest that changes whenever the body does. Send it back in `If-None-Match` to get a 304 when nothing changed.
+         * @description A validator for the response body: a quoted digest that changes whenever the body does. Send it back in `If-None-Match` to get a 304 when nothing changed. Every GET sends one with its 200: a strong one on the analytics routes, a weak one, starting with `W/`, on the others.
          * @example "mJ3k0sVw2xQ9uYtR1aBcDeFgHiJ"
          */
         ETag: string;

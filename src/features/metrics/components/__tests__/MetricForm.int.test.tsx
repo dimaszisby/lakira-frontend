@@ -175,6 +175,107 @@ describe("MetricForm integration", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  // Opened from a category's page, the form starts in that category (#344).
+  describe("with a category to start in", () => {
+    const category = {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Health",
+      color: "#E897A3",
+      icon: "🔥",
+    };
+
+    const openForm = async (initialMetric: MetricFormInitial | null = null) => {
+      const saved: Array<{ categoryId: string | null }> = [];
+      const answer = async ({ request }: { request: Request }) => {
+        saved.push((await request.json()) as { categoryId: string | null });
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: {
+            id: metricId,
+            name: "A",
+            description: "",
+            defaultUnit,
+            isPublic: false,
+            userId: "user-1",
+            categoryId: null,
+            originalMetricId: null,
+            createdAt: fixedDate,
+            updatedAt: fixedDate,
+          },
+        });
+      };
+      server.use(
+        mockCategoryTypeahead(),
+        http.post(metricsEndpoint, answer),
+        http.put(`${metricsEndpoint}/:id`, answer),
+      );
+      const user = userEvent.setup();
+      // A new object every time, as a page refresh gives.
+      const form = () => (
+        <MetricForm
+          initialMetric={initialMetric}
+          initialCategory={{ ...category }}
+          onClose={jest.fn()}
+        />
+      );
+      const { rerender, container } = renderWithProviders(form());
+      await waitForCategoryTypeaheadIdle();
+
+      return {
+        user,
+        saved,
+        container,
+        refresh: () => rerender(form()),
+        fillAndSave: async () => {
+          await user.type(screen.getByLabelText(/metric name/i), "A");
+          await user.type(screen.getByLabelText(/default unit/i), defaultUnit);
+          await user.click(screen.getByRole("button", { name: /save metric/i }));
+          await waitFor(() => expect(saved).toHaveLength(1));
+        },
+      };
+    };
+
+    it("shows the category and saves the metric in it", async () => {
+      const { fillAndSave, saved, container } = await openForm();
+
+      expect(screen.getByText(category.name)).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+      await fillAndSave();
+
+      expect(saved[0]).toMatchObject({ categoryId: category.id });
+    });
+
+    it("saves the metric in no category when that one is cleared", async () => {
+      const { user, fillAndSave, saved } = await openForm();
+
+      await user.click(screen.getByRole("button", { name: "Clear selected category" }));
+      expect(screen.queryByText(category.name)).not.toBeInTheDocument();
+      await fillAndSave();
+
+      expect(saved[0]).toMatchObject({ categoryId: null });
+    });
+
+    it("keeps what was typed when the page behind it refreshes", async () => {
+      const { user, refresh } = await openForm();
+      await user.type(screen.getByLabelText(/metric name/i), "A");
+
+      refresh();
+
+      expect(screen.getByLabelText(/metric name/i)).toHaveValue("A");
+    });
+
+    it("does not move a metric that is being edited into it", async () => {
+      const { user, saved } = await openForm(existingMetric);
+      expect(screen.queryByText(category.name)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /save metric/i }));
+      await waitFor(() => expect(saved).toHaveLength(1));
+
+      expect(saved[0]).toMatchObject({ categoryId: null });
+    });
+  });
+
   it("updates an existing metric and closes modal on success", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();

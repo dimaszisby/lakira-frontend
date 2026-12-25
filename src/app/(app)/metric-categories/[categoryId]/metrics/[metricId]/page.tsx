@@ -5,13 +5,11 @@ import CategoryMetricDialogRoute from "@/app/(app)/metric-categories/_components
  *
  * Collapsed into one route for the same reason as
  * `metrics/[metricId]/logs/[logId]/page.tsx`: a parallel slot cannot hold two
- * interceptors that match the same segment. This slot had `(.)new` beside
- * `(.)[metricId]`, so Next built `…/metrics/(.)(.)new` and threw
- * `Invalid interception route`, falling back to a full page load on every click.
+ * interceptors that match the same segment.
  *
- * This second occurrence was not reported by anyone — it was found by
- * `src/app/__tests__/parallel-route-interceptors.test.ts`, which is why that
- * test reads the directory tree rather than rendering anything.
+ * Its intercept is in the category's own slot, `[categoryId]/@modal/(.)metrics/[metricId]`, because
+ * the category's page is where it is opened from. In a slot of this folder, which has no layout,
+ * it never opened over that page (#344).
  */
 // Opened directly, the dialog is the whole page, so its title is the page's h1 (ADR-0032).
 const CategoryMetricDialogPage = async ({ params }: { params: Promise<{ metricId: string }> }) => {

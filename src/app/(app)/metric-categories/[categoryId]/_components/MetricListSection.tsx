@@ -8,6 +8,7 @@ import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
 import {
+  useDeleteMetric,
   useMetricInfiniteViaCursor,
   useMetricsListPaginationViaCursor,
 } from "@/features/metrics/hooks";
@@ -23,7 +24,7 @@ import {
 import type { MetricPreviewVM } from "@/features/metrics/view-models";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useRouteParams } from "@/hooks/useRouteParams";
-import { metricRoutes } from "@/lib/routes";
+import { metricCategoryRoutes, metricRoutes } from "@/lib/routes";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { handleApiError } from "@/services/api/handleApiError";
 import { useCategoryMetricSearchState } from "@/src/features/metrics/hooks/category-metric.search-state";
@@ -119,13 +120,45 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
     [router],
   );
 
+  // Both open over this page, and a new metric starts in this category (#344).
   const handleAddMetric = useCallback(() => {
-    router.push(metricRoutes.modal.new());
-  }, [router]);
+    router.push(metricCategoryRoutes.modal.metric(categoryId));
+  }, [router, categoryId]);
 
   const handleEditMetric = useCallback(
-    (metric: MetricPreviewVM) => router.push(metricRoutes.modal.edit(metric.id)),
-    [router],
+    (metric: MetricPreviewVM) =>
+      router.push(metricCategoryRoutes.modal.metric(categoryId, metric.id)),
+    [router, categoryId],
+  );
+
+  // The dialog returns focus to where it was, and the empty list's button is gone once something is
+  // saved, so this hands focus to the button above the list first, as on the Metrics page (#330).
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const handleCreateFirst = useCallback(() => {
+    addButtonRef.current?.focus();
+    handleAddMetric();
+  }, [handleAddMetric]);
+
+  const { deleteMetric } = useDeleteMetric();
+  const [deleteError, setDeleteError] = useState<Error | null>(null);
+
+  const deleteMetricAsync = useCallback(
+    async (metric: MetricPreviewVM) => {
+      setDeleteError(null);
+      try {
+        await deleteMetric(metric.id);
+      } catch (error) {
+        setDeleteError(error as Error);
+      }
+    },
+    [deleteMetric],
+  );
+
+  const handleDeleteMetric = useCallback(
+    (metric: MetricPreviewVM) => {
+      void deleteMetricAsync(metric);
+    },
+    [deleteMetricAsync],
   );
 
   const list = isPages ? pages : infinite;
@@ -146,12 +179,23 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         className="flex-1"
       />
       <div className="flex gap-2">
-        <Button variant="primary" onClick={handleAddMetric} leftIcon={<Plus size={18} />}>
+        <Button
+          ref={addButtonRef}
+          variant="primary"
+          onClick={handleAddMetric}
+          leftIcon={<Plus size={18} />}
+        >
           Add Metric
         </Button>
       </div>
     </div>
   );
+
+  const deleteAlert = deleteError ? (
+    <p role="alert" className="text-sm text-status-error">
+      {handleApiError(deleteError).join(", ")}
+    </p>
+  ) : null;
 
   const paginatedSection = (
     <OutdatedRows isOutdated={pages.isPlaceholderData}>
@@ -161,6 +205,7 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         sortOrder={sortDir}
         onSort={(col) => onColumnSort(String(col))}
         onEdit={handleEditMetric}
+        onDelete={handleDeleteMetric}
         onRowClick={handleRowClick}
         onRowHover={handlePrefetchMetric}
       />
@@ -175,6 +220,7 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         sortOrder={sortDir}
         onSort={(col) => onColumnSort(String(col))}
         onEdit={handleEditMetric}
+        onDelete={handleDeleteMetric}
         onRowClick={handleRowClick}
         variant="mobile"
         onRowHover={handlePrefetchMetric}
@@ -200,6 +246,7 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   return (
     <div className="flex flex-col gap-4">
       {header}
+      {deleteAlert}
       <SortChipGroup
         sortBy={sortField as keyof MetricPreviewVM}
         sortOrder={sortDir}
@@ -221,8 +268,8 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
       ) : status === "empty" ? (
         <EmptyDataIndicator
           title="No metrics in this category yet"
-          description="Create a metric and choose this category in its form."
-          action={<Button onClick={handleAddMetric}>Create a metric</Button>}
+          description="Create a metric and it shows up here."
+          action={<Button onClick={handleCreateFirst}>Create a metric</Button>}
         />
       ) : isPages ? (
         paginatedSection

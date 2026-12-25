@@ -39,15 +39,18 @@ matcher. Next picks based on how you arrived.
 
 Matchers: `(.)` same level, `(..)` one up, `(...)` from root.
 
-## The two invariants
+## The three invariants
 
-Both fail loudly, and both have already broken this app once:
+Each has already broken this app once. The first two fail loudly, the third without a word:
 
 1. **Every layout in a tree containing an `@modal` slot must render `{modal}` alongside
    `{children}`** — including layouts above the one that owns the slot. Omit it and Next throws
    `Invalid interception route`.
 2. **Every `@modal` directory needs a `default.tsx`.** It renders when the slot has no match, which
    is what happens on a hard navigation. Without it the slot cannot resolve.
+3. **A slot goes beside the layout of the page its dialog opens over.** It is a prop of that layout,
+   and it intercepts only from addresses under its folder. A category's metric dialogs had a slot in
+   a folder with no layout, so they opened as a page of their own (#344).
 
 Postmortem:
 [`../../internal/incidents/fix-metric-modal-routing-20251130.md`](../../internal/incidents/fix-metric-modal-routing-20251130.md).
