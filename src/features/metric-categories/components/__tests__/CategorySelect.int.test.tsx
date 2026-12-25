@@ -59,6 +59,16 @@ const renderPicker = (onChange = jest.fn()) => ({
   ),
 });
 
+/**
+ * Presses the down arrow until `option` is the active one. Ariakit learns about a new option on the
+ * next animation frame, so on a slow machine a press right after it appears moves nowhere (#362).
+ */
+const arrowDownTo = (user: ReturnType<typeof userEvent.setup>, option: HTMLElement) =>
+  waitFor(async () => {
+    if (!option.hasAttribute("data-active-item")) await user.keyboard("{ArrowDown}");
+    expect(option).toHaveAttribute("data-active-item");
+  });
+
 describe("CategorySelect when its categories cannot be loaded", () => {
   let consoleErrorSpy: jest.SpyInstance;
 
@@ -92,19 +102,17 @@ describe("CategorySelect when its categories cannot be loaded", () => {
     const { onChange } = renderPicker();
     await user.tab();
     expect(screen.getByRole("combobox")).toHaveFocus();
-    await screen.findByRole("option", TRY_AGAIN);
+    const tryAgain = await screen.findByRole("option", TRY_AGAIN);
 
     requests.fails = false;
-    await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("option", TRY_AGAIN)).toHaveAttribute("data-active-item");
+    await arrowDownTo(user, tryAgain);
     await user.keyboard("{Enter}");
 
     const option = await screen.findByRole("option", { name: /health/i });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
 
-    await user.keyboard("{ArrowDown}");
-    await waitFor(() => expect(option).toHaveAttribute("data-active-item"));
+    await arrowDownTo(user, option);
     await user.keyboard("{Enter}");
     expect(onChange).toHaveBeenCalledWith("c-1");
   });
