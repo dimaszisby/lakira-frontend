@@ -14,7 +14,7 @@ const DashboardError = ({ error, retry }: DashboardErrorProps) => (
     retry={retry}
     title="Unable to load dashboard"
     headingLevel={2}
-    className="mx-auto max-w-2xl"
+    className="mx-auto mt-6 max-w-2xl"
   />
 );
 

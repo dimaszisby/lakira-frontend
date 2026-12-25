@@ -65,6 +65,7 @@ The signed-in routes need the local stack (`docs/how-to/testing/run-stack-e2e.md
 
 - Default to server components. Add `"use client"` only when a hook or event handler requires it.
 - Reserve layout space for anything that loads late — images, charts, async lists. CLS is mostly unreserved space.
+- **Something that may appear above other content is loaded with the page, on the server**, so both are drawn together. Asked for from the browser, the dashboard's email notice pushed the cards down by up to 210 px and failed the nightly run (#372). Load it in `page.tsx`, not in the layout: every page with a link to the route prepares its layout in advance, so the request would run there too, and `loading.tsx` cannot show while a layout waits.
 - `next/image` for images, with explicit dimensions.
 - Prefetch deliberately. TanStack Query prefetching on the server needs `getServerAuthHeaders()` or it 401s silently and you pay for a wasted request (see `.claude/rules/data-access.md`).
 
