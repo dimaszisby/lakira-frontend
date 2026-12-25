@@ -23,7 +23,8 @@ export const useMetricCategorySearchState = (
 
   const params = useMemo(() => {
     if (!searchParams) return initialParams;
-    return parseCategoryListSearchParams(searchParams, initialParams);
+    // What the address leaves out is the default, not what the page was opened with (#358).
+    return parseCategoryListSearchParams(searchParams);
   }, [initialParams, searchParams]);
 
   const listHrefBuilder = useCallback((query: QueryParams) => metricCategoryRoutes.list(query), []);

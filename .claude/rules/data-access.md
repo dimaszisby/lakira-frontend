@@ -86,6 +86,8 @@ Backend rate limits you will hit: 100/15min per IP globally, 50/15min per user, 
 - **Keys come from `keys.ts`.** Never inline a key array in a hook. Normalize the inputs so equivalent params produce identical keys — an un-normalized cursor produces cache misses that look like a backend bug.
 - **Invalidation comes from `cache.ts`.** Mutations call the named helper; they do not inline `queryClient.invalidateQueries`.
 - One hook file per operation, named `<operation>.<kind>.ts`.
+- **A list shown one page at a time uses `useCursorPageQuery`** (`src/lib/cursor/`), and never keeps a cursor of its own. The backend can only be asked for the rows after a row, so a page starts where the page before it in the query cache ends. Pass it the address's page, and wrap the rows in `OutdatedRows` with its `isPlaceholderData`. A list that remembered the cursors itself showed one page's rows under another page's number (#358, [ADR-0076](../../docs/explanation/decisions/adr-0076-a-page-of-a-list-starts-where-the-page-before-it-ends.md)).
+- **An address hook parses the address against the defaults**, never against the parameters the page was opened with. As a fallback, those bring back a search, a sort or a page that the user has just cleared (#358).
 - Pass `signal` through to axios via `RequestOpts` so React Query can cancel in-flight requests.
 - Anything that scopes to a tenant, user, or filter set must have that in the key. A missing scope in a cache key is a cross-account data leak, not a staleness bug.
 - Changing the active organization reloads the document (`hardNavigate`), never `router.push` or `router.refresh`: a full load is the only thing that empties every client cache of the previous tenant. See ADR-0020.

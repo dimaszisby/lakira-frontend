@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricCategoryTable from "@/features/metric-categories/components/MetricCategoryTable";
 import { mobileColumns } from "@/features/metric-categories/components/table-config";
 import {
@@ -71,7 +72,11 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
   }, [limit, sortParam, params.q]);
 
   const infinite = useMetricCategoryListCursorInfinite({ ...queryParams, enabled: !isPages });
-  const pages = useMetricCategoryListCursorPagination({ ...queryParams, enabled: isPages });
+  const pages = useMetricCategoryListCursorPagination({
+    ...queryParams,
+    page: params.page,
+    enabled: isPages,
+  });
 
   useEffect(() => {
     const nextQ = debouncedSearch.trim();
@@ -253,15 +258,17 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
     <section className="flex flex-col gap-4">
       {renderMobileSortControls()}
 
-      <MetricCategoryTable
-        categories={pages.items}
-        sortBy={sortField}
-        sortOrder={sortDir}
-        onSort={(col) => onColumnSort(String(col))}
-        onEdit={handleEditCategory}
-        onDelete={handleDeleteClick}
-        onRowClick={handleRowClick}
-      />
+      <OutdatedRows isOutdated={pages.isPlaceholderData}>
+        <MetricCategoryTable
+          categories={pages.items}
+          sortBy={sortField}
+          sortOrder={sortDir}
+          onSort={(col) => onColumnSort(String(col))}
+          onEdit={handleEditCategory}
+          onDelete={handleDeleteClick}
+          onRowClick={handleRowClick}
+        />
+      </OutdatedRows>
     </section>
   );
 

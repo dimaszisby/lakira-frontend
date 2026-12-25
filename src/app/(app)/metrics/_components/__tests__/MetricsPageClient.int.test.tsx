@@ -17,6 +17,9 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockPrefetch = jest.fn();
 
+// The address's search parameters, which a list reads its mode, search, sort and page from.
+let mockSearch = "";
+
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
@@ -24,7 +27,7 @@ jest.mock("next/navigation", () => ({
     prefetch: mockPrefetch,
   }),
   usePathname: () => "/metrics",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
 const TIMESTAMP = "2026-02-18T08:00:00.000Z";
@@ -67,6 +70,7 @@ const LISTED_METRIC = {
 
 describe("MetricsPageClient integration", () => {
   beforeEach(() => {
+    mockSearch = "";
     mockPush.mockReset();
     mockReplace.mockReset();
     mockPrefetch.mockReset();
@@ -184,6 +188,7 @@ describe("MetricsPageClient integration", () => {
   it("does not call the list empty when a search finds nothing", async () => {
     server.use(mockMetricsListResponse([], 0));
 
+    mockSearch = "q=sleep";
     renderWithProviders(<MetricsPageClient initialParams={{ ...initialParams, q: "sleep" }} />);
 
     expect(await screen.findByRole("heading", { name: "No metrics found" })).toBeInTheDocument();
@@ -223,6 +228,7 @@ describe("MetricsPageClient integration", () => {
   it("keeps infinite mode on cards at every width, with its chips", async () => {
     server.use(mockMetricsListResponse([LISTED_METRIC], 1));
 
+    mockSearch = "mode=scroll";
     renderWithProviders(<MetricsPageClient initialParams={{ ...initialParams, mode: "scroll" }} />);
 
     const list = await screen.findByRole("region", { name: CARD_LIST });

@@ -23,6 +23,3 @@ export type CursorPageLike<TItem> = {
   nextCursor?: string | null;
   totalCount?: number | null;
 };
-
-// Page/cursor state machine for cursor-paged screens
-export type CursorMap = Record<number, string | null>;

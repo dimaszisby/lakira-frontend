@@ -12,13 +12,16 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 
+// The address's search parameters, which a list reads its mode, search, sort and page from.
+let mockSearch = "";
+
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
   }),
   usePathname: () => "/metric-categories",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
 const CREATED_AT = "2026-02-22T10:00:00.000Z";
@@ -56,6 +59,7 @@ async function settleAsyncUpdates() {
 
 describe("MetricCategoriesPageClient integration", () => {
   beforeEach(() => {
+    mockSearch = "";
     mockPush.mockReset();
     mockReplace.mockReset();
   });
@@ -91,6 +95,7 @@ describe("MetricCategoriesPageClient integration", () => {
   it("does not call the list empty when a search finds nothing", async () => {
     server.use(mockCategoryListResponse([], 0));
 
+    mockSearch = "q=health";
     renderWithProviders(
       <MetricCategoriesPageClient initialParams={{ ...initialParams, q: "health" }} />,
     );
@@ -151,6 +156,7 @@ describe("MetricCategoriesPageClient integration", () => {
         ),
       );
 
+      mockSearch = `mode=${mode}`;
       renderWithProviders(
         <MetricCategoriesPageClient initialParams={{ ...initialParams, mode }} />,
       );

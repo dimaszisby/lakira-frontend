@@ -4,6 +4,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
 import {
@@ -73,7 +74,11 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   }, [limit, sort, params.q, categoryId]);
 
   const infinite = useMetricInfiniteViaCursor({ ...queryOptions, enabled: !isPages });
-  const pages = useMetricsListPaginationViaCursor({ ...queryOptions, enabled: isPages });
+  const pages = useMetricsListPaginationViaCursor({
+    ...queryOptions,
+    page: params.page,
+    enabled: isPages,
+  });
 
   const handleParamsChange = useCallback(
     (next: Partial<typeof params>) => {
@@ -149,15 +154,17 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   );
 
   const paginatedSection = (
-    <MetricTable
-      metrics={pages.items}
-      sortBy={sortField}
-      sortOrder={sortDir}
-      onSort={(col) => onColumnSort(String(col))}
-      onEdit={handleEditMetric}
-      onRowClick={handleRowClick}
-      onRowHover={handlePrefetchMetric}
-    />
+    <OutdatedRows isOutdated={pages.isPlaceholderData}>
+      <MetricTable
+        metrics={pages.items}
+        sortBy={sortField}
+        sortOrder={sortDir}
+        onSort={(col) => onColumnSort(String(col))}
+        onEdit={handleEditMetric}
+        onRowClick={handleRowClick}
+        onRowHover={handlePrefetchMetric}
+      />
+    </OutdatedRows>
   );
 
   const infiniteSection = (

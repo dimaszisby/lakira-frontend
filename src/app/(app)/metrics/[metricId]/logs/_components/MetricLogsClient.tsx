@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import LogTable from "@/features/metric-logs/components/LogTable";
 import { mobileColumns } from "@/features/metric-logs/components/table-config";
 import {
@@ -71,19 +72,13 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
     return base;
   }, [limit, sortParam, params.q, metricId]);
 
-  const pages = useMetricLogListCursorPage({ ...queryParams, enabled: true });
-  const { page: currentPage, setPage } = pages;
+  const pages = useMetricLogListCursorPage({ ...queryParams, page: params.page, enabled: true });
 
   useEffect(() => {
     const nextQ = debouncedSearch.trim();
     if ((params.q ?? "") === nextQ) return;
     replaceParams({ ...params, q: nextQ, page: 1 });
   }, [debouncedSearch, params, replaceParams]);
-
-  useEffect(() => {
-    if (currentPage === params.page) return;
-    setPage(params.page);
-  }, [currentPage, params.page, setPage]);
 
   const handleParamsChange = useCallback(
     (next: Partial<MetricLogListSearchParams>) => {
@@ -232,18 +227,20 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
             className="w-full"
           />
 
-          <LogTable
-            logs={pages.items}
-            sortBy={sortField}
-            sortOrder={sortDir}
-            onSort={(col) => onColumnSort(String(col))}
-            onEdit={handleEditLogClick}
-            onDelete={handleDeleteClick}
-            // Desktop's only way into a log: LogDesktopTable renders no
-            // per-row edit control, so without this the row is inert and
-            // editing is reachable on mobile and by URL but nowhere else.
-            onRowClick={handleEditLogClick}
-          />
+          <OutdatedRows isOutdated={pages.isPlaceholderData}>
+            <LogTable
+              logs={pages.items}
+              sortBy={sortField}
+              sortOrder={sortDir}
+              onSort={(col) => onColumnSort(String(col))}
+              onEdit={handleEditLogClick}
+              onDelete={handleDeleteClick}
+              // Desktop's only way into a log: LogDesktopTable renders no
+              // per-row edit control, so without this the row is inert and
+              // editing is reachable on mobile and by URL but nowhere else.
+              onRowClick={handleEditLogClick}
+            />
+          </OutdatedRows>
         </>
       )}
 
