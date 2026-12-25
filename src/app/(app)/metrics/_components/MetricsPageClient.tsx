@@ -33,12 +33,15 @@ import { useMetricListSearchState } from "@/src/features/metrics/hooks/list.sear
 import { Button } from "@/ui/Button";
 import { Card, CardHeader } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { ErrorMessage } from "@/ui/ErrorMessage";
+import { ErrorPanel } from "@/ui/ErrorPanel";
 import { ListModeToggle } from "@/ui/ListModeToggle";
 import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
 import { SortChipGroup } from "@/ui/SortChipGroup";
+import { listStatus } from "@/utils/list-status";
 
 type MetricsPageClientProps = {
   initialParams: MetricListSearchParams;
@@ -198,14 +201,8 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     [actionError],
   );
 
-  const isInitialLoading = isPagesMode
-    ? pages.isFetching && pages.items.length === 0
-    : infinite.isLoading && infinite.items.length === 0;
-  const isEmpty = !isInitialLoading
-    ? isPagesMode
-      ? pages.items.length === 0
-      : infinite.items.length === 0
-    : false;
+  const list = isPagesMode ? pages : infinite;
+  const status = listStatus(list);
 
   const header = (
     <div className="flex flex-col gap-4">
@@ -283,15 +280,6 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
         onDelete={handleDeleteClick}
         onRowClick={handleRowClick}
       />
-
-      <Pagination
-        page={pages.page}
-        pageSize={limit}
-        total={pages.totalCount}
-        onChange={handlePageChange}
-        canPrev={pages.canPrev}
-        canNext={pages.canNext}
-      />
     </div>
   );
 
@@ -317,7 +305,10 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
       />
 
       {infinite.hasNextPage ? (
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-2">
+          {infinite.isFetchNextPageError && !infinite.isFetchingNextPage ? (
+            <ErrorMessage message="Couldn't load more. Try again." className="w-auto" />
+          ) : null}
           <Button
             onClick={handleFetchNextPage}
             disabled={infinite.isFetchingNextPage}
@@ -338,21 +329,41 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     <div className="flex flex-col gap-6">
       {header}
 
-      {isInitialLoading ? (
-        <SkeletonLoader count={10} itemClassName="h-10" />
-      ) : isEmpty && params.q ? (
-        <NoSearchResults items="metrics" query={params.q} />
-      ) : isEmpty ? (
-        <EmptyDataIndicator
-          title="No metrics yet"
-          description="A metric is something you track, such as weight or sleep."
-          action={<Button onClick={handleCreateFirst}>Create your first metric</Button>}
-        />
-      ) : isPagesMode ? (
-        paginatedSection
-      ) : (
-        infiniteSection
-      )}
+      <div className="flex flex-col gap-4">
+        {status === "loading" ? (
+          <SkeletonLoader count={10} itemClassName="h-10" />
+        ) : status === "error" ? (
+          <ErrorPanel
+            title="Your metrics couldn't be loaded"
+            message={handleApiError(list.error).join(", ")}
+            onRetry={() => void list.refetch()}
+          />
+        ) : status === "empty" && params.q ? (
+          <NoSearchResults items="metrics" query={params.q} />
+        ) : status === "empty" ? (
+          <EmptyDataIndicator
+            title="No metrics yet"
+            description="A metric is something you track, such as weight or sleep."
+            action={<Button onClick={handleCreateFirst}>Create your first metric</Button>}
+          />
+        ) : isPagesMode ? (
+          paginatedSection
+        ) : (
+          infiniteSection
+        )}
+
+        {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
+        {isPagesMode && (status === "filled" || (status !== "empty" && pages.canPrev)) ? (
+          <Pagination
+            page={pages.page}
+            pageSize={limit}
+            total={pages.totalCount}
+            onChange={handlePageChange}
+            canPrev={pages.canPrev}
+            canNext={pages.canNext}
+          />
+        ) : null}
+      </div>
     </div>
   );
 

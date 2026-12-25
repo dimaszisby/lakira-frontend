@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import Visualization from "@/features/data-visualizations/components/Visualization";
@@ -205,15 +205,65 @@ describe("Visualization", () => {
     expect(lastReplaceArg).not.toContain("view-end=");
   });
 
-  it("shows no-data state when request completes without chart data", () => {
-    mockUseMetricVisualization.mockReturnValue({
-      data: null,
-      isLoading: false,
+  describe("when the chart cannot be loaded (#343)", () => {
+    const LOADING = { name: "Loading visualization" };
+    // No response at all, which is how a dropped connection reaches the page.
+    const failed = {
+      data: undefined,
+      error: new Error("Network Error"),
+      isError: true,
+      isFetching: false,
+    };
+
+    it("says so in the chart's place, and tries again", async () => {
+      const user = userEvent.setup();
+      const refetch = jest.fn();
+      mockUseMetricVisualization.mockReturnValue({ ...failed, refetch });
+
+      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+
+      const panel = screen.getByRole("alert");
+      expect(
+        within(panel).getByRole("heading", { level: 3, name: "This chart couldn't be loaded" }),
+      ).toBeInTheDocument();
+      expect(panel).toHaveTextContent("We couldn't reach the server.");
+      expect(panel).not.toHaveTextContent("Network Error");
+      // Another range may load, so the controls stay.
+      expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toBeInTheDocument();
+
+      await user.click(within(panel).getByRole("button", { name: "Try again" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
     });
 
-    render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+    it("shows the placeholder while it tries again", () => {
+      mockUseMetricVisualization.mockReturnValue({ ...failed, isFetching: true });
 
-    expect(screen.getByText("No visualization data available.")).toBeInTheDocument();
+      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+
+      expect(screen.getByRole("status", LOADING)).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows the placeholder while the request is paused without a connection", () => {
+      mockUseMetricVisualization.mockReturnValue({
+        data: undefined,
+        error: null,
+        isError: false,
+        isFetching: false,
+      });
+
+      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+
+      expect(screen.getByRole("status", LOADING)).toBeInTheDocument();
+    });
+
+    it("keeps the chart when only a later refresh fails", () => {
+      mockUseMetricVisualization.mockReturnValue({ ...failed, data: { points: [] } });
+
+      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("ignores unsupported bucket values", async () => {

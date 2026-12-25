@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { DASHBOARD_VIZ_LIMIT } from "@/features/data-visualizations/dashboardConfig";
 import { useDashboardVisualizations } from "@/features/data-visualizations/hooks";
@@ -20,6 +20,7 @@ import { metricRoutes } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { ErrorPanel } from "@/ui/ErrorPanel";
 
 import FallbackBanner from "./FallbackBanner";
 import MetricCardFromBatch from "./MetricCardFromBatch";
@@ -33,15 +34,8 @@ const DashboardContent = () => {
   };
   const query = { ...base, limit: DASHBOARD_VIZ_LIMIT } as const;
 
-  const { data, isFetching, isError, error, isPlaceholderData } = useDashboardVisualizations(
-    query,
-    { staleTime: 60_000, gcTime: 5 * 60_000 },
-  );
-
-  const errorMsg = useMemo(
-    () => (error ? handleApiError(error).join(", ") : "Failed to load dashboard"),
-    [error],
-  );
+  const { data, isFetching, isError, error, isPlaceholderData, refetch } =
+    useDashboardVisualizations(query, { staleTime: 60_000, gcTime: 5 * 60_000 });
 
   // A dismissed banner stays hidden until the organization, range or bucket changes; nothing is
   // stored. While the previous filters' data stands in for the new, the banner is not shown, so it
@@ -52,10 +46,17 @@ const DashboardContent = () => {
 
   let body: ReactNode;
   let fallbackCount = 0;
-  if (isFetching && !data) {
+  // After a failure, `isError` stays set until another try succeeds.
+  if (isFetching && (isError || !data)) {
     body = <SkeletonGrid />;
   } else if (isError) {
-    body = <ErrorState message={errorMsg} />;
+    body = (
+      <ErrorPanel
+        title="Your dashboard couldn't be loaded"
+        message={handleApiError(error).join(", ")}
+        onRetry={() => void refetch()}
+      />
+    );
   } else if (!data?.items.length) {
     body = <EmptyState />;
   } else {
@@ -103,15 +104,6 @@ const SkeletonGrid = () => {
         </div>
       ))}
     </section>
-  );
-};
-
-const ErrorState = ({ message }: { message: string }) => {
-  return (
-    <div className="rounded-xl border border-status-error p-6 text-center">
-      <p className="text-base font-medium">Something went wrong</p>
-      <p className="mt-1 text-sm text-ink-error">{message}</p>
-    </div>
   );
 };
 

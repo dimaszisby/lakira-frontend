@@ -4,10 +4,10 @@
 accessibility in both themes, the invite-and-switch journey, the password reset, signing out, the metrics
 list, a category's metric list and the categories list at four widths in both list modes, and the journey from a new metric to its dashboard card
 and a logged value, through deleting that value and taking the metric off the dashboard and
-back, with a metric's own pages checked for accessibility. CI runs them every night, and no pull
-request waits for them, so run them on your machine when a change touches a signed-in page, the
-app layout, or an auth or token flow, and before a release (`.claude/rules/workflow.md`, gate
-table). To run them in CI instead, see [Run them in CI](#run-them-in-ci).
+back, with a metric's own pages checked for accessibility, and what each page says when its data
+cannot be loaded. CI runs them every night, and no pull request waits for them, so run them on your
+machine when a change touches a signed-in page, the app layout, or an auth or token flow, and before
+a release (`.claude/rules/workflow.md`, gate table). To run them in CI instead, see [Run them in CI](#run-them-in-ci).
 
 ## 1. Start the backend and Mailpit
 

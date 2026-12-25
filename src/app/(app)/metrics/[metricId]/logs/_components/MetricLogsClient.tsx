@@ -23,14 +23,17 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricRoutes } from "@/lib/routes";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
+import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
+import { ErrorPanel } from "@/ui/ErrorPanel";
 import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
 import { SortChipGroup } from "@/ui/SortChipGroup";
+import { listStatus } from "@/utils/list-status";
 
 import { useMetricDetail } from "../../_components/MetricDetailContext";
 
@@ -161,8 +164,7 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
     void dummyLogAsync();
   }, [dummyLogAsync]);
 
-  const loading = pages.isFetching && pages.items.length === 0;
-  const empty = pages.items.length === 0;
+  const status = listStatus(pages);
 
   return (
     <Card>
@@ -203,11 +205,18 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
         </section>
       </CardHeader>
 
-      {loading ? (
+      {status === "loading" ? (
         <SkeletonLoader count={10} itemClassName="h-10" />
-      ) : empty && params.q ? (
+      ) : status === "error" ? (
+        <ErrorPanel
+          title="This metric's logs couldn't be loaded"
+          message={handleApiError(pages.error).join(", ")}
+          onRetry={() => void pages.refetch()}
+          headingLevel={3}
+        />
+      ) : status === "empty" && params.q ? (
         <NoSearchResults items="logs" query={params.q} />
-      ) : empty ? (
+      ) : status === "empty" ? (
         <EmptyDataIndicator
           title="No logs yet"
           description="Log a value to start this metric's chart."
@@ -235,17 +244,20 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
             // editing is reachable on mobile and by URL but nowhere else.
             onRowClick={handleEditLogClick}
           />
-
-          <Pagination
-            page={pages.page}
-            pageSize={limit}
-            total={pages.totalCount}
-            onChange={handlePageChange}
-            canPrev={pages.canPrev}
-            canNext={pages.canNext}
-          />
         </>
       )}
+
+      {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
+      {status === "filled" || (status !== "empty" && pages.canPrev) ? (
+        <Pagination
+          page={pages.page}
+          pageSize={limit}
+          total={pages.totalCount}
+          onChange={handlePageChange}
+          canPrev={pages.canPrev}
+          canNext={pages.canNext}
+        />
+      ) : null}
     </Card>
   );
 };
