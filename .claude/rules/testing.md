@@ -75,7 +75,7 @@ That is deliberate and stricter than a shared handler list — a test cannot pas
 
 **Refuse a request with a 4xx, unless its retries are the point.** `api.ts` sends a 5xx, a 429 or a dropped connection three more times, so the error takes 1.5 s to show, longer than `findBy` waits. A hook with its own `retry` adds seconds between tries, which a test client with `retryDelay: 0` removes (`DashboardContent.int.test.tsx`).
 
-**An arrow key needs its option to be registered, not only on screen.** Ariakit learns about a new option on the next animation frame, so on a slow machine a press right after `findByRole` moves nowhere. Press until the option is active, as `arrowDownTo` does in `CategorySelect.int.test.tsx` (#362).
+**An arrow key needs its option to be registered, not only on screen.** Ariakit learns about a new option on the next animation frame, so on a slow machine a press right after `findByRole` moves nowhere. `pressUntilItMoves` (`src/test-utils/keyboard.ts`) repeats a press that did nothing, and the test then checks where the key led (#363). Where nothing is active yet, press until the option is, as `arrowDownTo` does in `CategorySelect.int.test.tsx` (#362).
 
 ## E2E
 

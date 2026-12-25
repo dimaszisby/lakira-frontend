@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import type { SelectOption } from "@/components/ui/Select";
 import { Select } from "@/components/ui/Select";
+import { pressUntilItMoves } from "@/src/test-utils/keyboard";
 
 type OptionValue = "line" | "bar" | "area";
 
@@ -60,8 +61,12 @@ describe("Select", () => {
     render(<Controlled initial="line" />);
 
     await user.click(trigger());
-    await screen.findByRole("listbox");
-    await user.keyboard("{ArrowDown}{Enter}");
+    await pressUntilItMoves(
+      user,
+      "{ArrowDown}",
+      await screen.findByRole("option", { name: "Line" }),
+    );
+    await user.keyboard("{Enter}");
 
     await waitFor(() => expect(trigger()).toHaveTextContent("Area"));
   });
