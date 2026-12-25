@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 
 import { useChangePasswordMutation } from "@/features/auth/hooks/change-password.mutation";
-import { handleApiError } from "@/services/api/handleApiError";
+import { changePasswordError } from "@/features/auth/password-prompt-error";
 import type { ChangePasswordInput } from "@/types/api/zod-user.schema";
 import { changePasswordSchema } from "@/types/api/zod-user.schema";
 import { Button } from "@/ui/Button";
@@ -31,14 +31,23 @@ const ChangePasswordForm = () => {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: EMPTY,
   });
 
-  const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
+  const refusal = useMemo(() => changePasswordError(error), [error]);
+  const currentPasswordError = errors.currentPassword?.message ?? refusal.onCurrentPassword;
+  const newPasswordError = errors.password?.message ?? refusal.onNewPassword;
   const isBusyInputs = isPending || isSubmitting;
+
+  // The fields were disabled while the request ran, which took the focus away from the form.
+  useEffect(() => {
+    if (refusal.onCurrentPassword || refusal.onForm) setFocus("currentPassword");
+    else if (refusal.onNewPassword) setFocus("password");
+  }, [refusal, setFocus]);
 
   // See the note in ForgotPasswordForm: onSubmit must receive a sync handler.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -68,28 +77,28 @@ const ChangePasswordForm = () => {
           className="flex flex-col gap-6"
           aria-label="Change password"
         >
-          {serverErrorMsg ? <ErrorMessage message={serverErrorMsg} /> : null}
+          {refusal.onForm ? <ErrorMessage message={refusal.onForm} /> : null}
           {isSuccess ? (
             <p role="status" className="text-sm text-ink">
               {PASSWORD_CHANGED_MESSAGE}
             </p>
           ) : null}
 
-          <FormField invalid={!!errors.currentPassword} error={errors.currentPassword?.message}>
+          <FormField invalid={!!currentPasswordError} error={currentPasswordError}>
             <FormField.Label>Current password</FormField.Label>
             <FormField.Control>
               <TextField
                 type="password"
                 {...register("currentPassword")}
                 autoComplete="current-password"
-                invalid={!!errors.currentPassword}
+                invalid={!!currentPasswordError}
                 disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
           </FormField>
 
-          <FormField invalid={!!errors.password} error={errors.password?.message}>
+          <FormField invalid={!!newPasswordError} error={newPasswordError}>
             <FormField.Label>New password</FormField.Label>
             <FormField.Control>
               <TextField
@@ -97,7 +106,7 @@ const ChangePasswordForm = () => {
                 placeholder="At least 8 characters"
                 {...register("password")}
                 autoComplete="new-password"
-                invalid={!!errors.password}
+                invalid={!!newPasswordError}
                 disabled={isBusyInputs}
                 required
               />
