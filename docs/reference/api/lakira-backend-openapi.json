@@ -7297,7 +7297,7 @@
     },
     "/ready": {
       "get": {
-        "description": "Checks Postgres and Redis, each within 2 s. A result is held for 2 s, so it can lag by that much. Not the error envelope: a 503 is a probe document.",
+        "description": "Checks Postgres and Redis, each within 2 s. A result is held for 2 s, so it can lag by that much. With `REDIS_REQUIRED=false` the API serves without Redis, so a failed Redis check answers 200 with `degraded`. Not the error envelope: a 503 is a probe document.",
         "responses": {
           "200": {
             "content": {
@@ -7329,7 +7329,8 @@
                     },
                     "status": {
                       "enum": [
-                        "ok"
+                        "ok",
+                        "degraded"
                       ],
                       "type": "string"
                     }
@@ -7342,7 +7343,7 @@
                 }
               }
             },
-            "description": "Every dependency answered"
+            "description": "Every required dependency answered; `degraded` when an optional one did not, and `checks` names it"
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
@@ -7393,7 +7394,7 @@
                 }
               }
             },
-            "description": "A dependency failed or timed out; `checks` names which"
+            "description": "A required dependency failed or timed out; `checks` names which"
           }
         },
         "summary": "Readiness probe",

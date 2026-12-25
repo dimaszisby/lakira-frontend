@@ -2723,7 +2723,7 @@ export interface paths {
         };
         /**
          * Readiness probe
-         * @description Checks Postgres and Redis, each within 2 s. A result is held for 2 s, so it can lag by that much. Not the error envelope: a 503 is a probe document.
+         * @description Checks Postgres and Redis, each within 2 s. A result is held for 2 s, so it can lag by that much. With `REDIS_REQUIRED=false` the API serves without Redis, so a failed Redis check answers 200 with `degraded`. Not the error envelope: a 503 is a probe document.
          */
         get: {
             parameters: {
@@ -2734,7 +2734,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Every dependency answered */
+                /** @description Every required dependency answered; `degraded` when an optional one did not, and `checks` names it */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2748,13 +2748,13 @@ export interface paths {
                                 redis: "ok" | "fail";
                             };
                             /** @enum {string} */
-                            status: "ok";
+                            status: "ok" | "degraded";
                         };
                     };
                 };
                 304: components["responses"]["NotModified"];
                 500: components["responses"]["InternalServerError"];
-                /** @description A dependency failed or timed out; `checks` names which */
+                /** @description A required dependency failed or timed out; `checks` names which */
                 503: {
                     headers: {
                         [name: string]: unknown;
