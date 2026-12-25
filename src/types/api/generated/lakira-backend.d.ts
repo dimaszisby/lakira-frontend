@@ -1653,7 +1653,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1709,7 +1708,6 @@ export interface paths {
                 304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1891,7 +1889,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -1987,7 +1984,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
@@ -2534,7 +2530,6 @@ export interface paths {
                 304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                403: components["responses"]["ForbiddenError"];
                 404: components["responses"]["NotFoundError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
