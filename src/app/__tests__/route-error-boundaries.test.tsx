@@ -10,7 +10,6 @@ import { MODAL_ROUTE_ERROR_TITLE } from "@/src/app/(app)/_components/ModalRouteE
 import DashboardError from "@/src/app/(app)/dashboard/error";
 import AppAreaError from "@/src/app/(app)/error";
 import CategoryDetailModalError from "@/src/app/(app)/metric-categories/[categoryId]/@modal/error";
-import CategoryMetricsModalError from "@/src/app/(app)/metric-categories/[categoryId]/metrics/@modal/error";
 import CategoriesModalError from "@/src/app/(app)/metric-categories/@modal/error";
 import MetricDetailModalError from "@/src/app/(app)/metrics/[metricId]/@modal/error";
 import MetricDetailError from "@/src/app/(app)/metrics/[metricId]/error";
@@ -130,13 +129,6 @@ const BOUNDARIES: readonly {
     name: "category detail dialog",
     file: "src/app/(app)/metric-categories/[categoryId]/@modal/error.tsx",
     Boundary: CategoryDetailModalError,
-    title: MODAL_ROUTE_ERROR_TITLE,
-    level: 2,
-  },
-  {
-    name: "category metrics dialog",
-    file: "src/app/(app)/metric-categories/[categoryId]/metrics/@modal/error.tsx",
-    Boundary: CategoryMetricsModalError,
     title: MODAL_ROUTE_ERROR_TITLE,
     level: 2,
   },

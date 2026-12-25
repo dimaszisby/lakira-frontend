@@ -144,6 +144,9 @@ export const metricCategoryRoutes = {
   modal: {
     new: () => "/metric-categories/new",
     edit: (categoryId: string) => `/metric-categories/${categoryId}/edit`,
+    /** Edits a metric of the category over its page, or adds one to it without a `metricId`. */
+    metric: (categoryId: string, metricId?: string) =>
+      `/metric-categories/${categoryId}/metrics/${metricId ?? NEW_RECORD_SEGMENT}`,
   },
 };
 

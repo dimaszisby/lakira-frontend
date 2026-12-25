@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import AddCategoryMetricDialog from "@/app/(app)/metric-categories/[categoryId]/_components/AddCategoryMetricDialog";
 import MetricFormDialog from "@/features/metrics/components/MetricFormDialog";
 import { fromDetail } from "@/features/metrics/form.initial";
 import { toMetricHeaderVM } from "@/features/metrics/mappers";
@@ -21,13 +22,17 @@ const CategoryMetricDialogRoute = async ({
   titleAs: ModalTitleLevel;
 }) => {
   if (metricId === NEW_RECORD_SEGMENT) {
-    return <MetricFormDialog initialMetric={null} titleAs={titleAs} />;
+    return <AddCategoryMetricDialog titleAs={titleAs} />;
   }
 
   const serverHeaders = await getServerAuthHeaders();
-  const detail = await getUserMetricDetails(metricId, undefined, {
-    headers: serverHeaders,
-  }).catch(() => null);
+  // The form saves the category it is given, so it must be asked for: without it the backend
+  // answers null, and saving any change would take the metric out of its category.
+  const detail = await getUserMetricDetails(
+    metricId,
+    { includes: ["category"] },
+    { headers: serverHeaders },
+  ).catch(() => null);
 
   if (!detail) {
     notFound();

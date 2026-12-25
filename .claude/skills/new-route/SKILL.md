@@ -12,7 +12,7 @@ This skill exists because the `@modal` pattern has a non-obvious invariant that 
 
 **Every layout in a tree that contains an `@modal` slot must render `{modal}` alongside `{children}`.** If any layout between the root and the intercepting segment drops it, Next throws `Invalid interception route` — and the error names the segment, not the layout that is actually missing the render, so it is slow to diagnose.
 
-When you add a nested route level under a modal-enabled section, that level usually needs **its own** `@modal` directory with a `default.tsx`.
+When you add a nested route level under a modal-enabled section, that level usually needs **its own** `@modal` directory with a `default.tsx`, beside a `layout.tsx` that renders it. A dialog that opens over the page above belongs in that page's slot instead, as in `[categoryId]/@modal/(.)metrics/[metricId]` (#344).
 
 ## Plain route
 

@@ -127,6 +127,12 @@ describe("metricCategoryRoutes and dashboardRoute", () => {
     expect(metricCategoryRoutes.detail(CATEGORY_ID)).toBe("/metric-categories/c-1");
     expect(metricCategoryRoutes.modal.new()).toBe("/metric-categories/new");
     expect(metricCategoryRoutes.modal.edit(CATEGORY_ID)).toBe("/metric-categories/c-1/edit");
+    expect(metricCategoryRoutes.modal.metric(CATEGORY_ID)).toBe(
+      "/metric-categories/c-1/metrics/new",
+    );
+    expect(metricCategoryRoutes.modal.metric(CATEGORY_ID, METRIC_ID)).toBe(
+      "/metric-categories/c-1/metrics/m-1",
+    );
   });
 
   it("builds the dashboard path", () => {

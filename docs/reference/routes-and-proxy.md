@@ -205,13 +205,12 @@ src/app/
       new/  [metricId]/{edit, logs/{new, [logId]}, settings/edit}
       @modal/{default, (.)new, (.)[metricId]/edit}
       [metricId]/@modal/{default, (.)edit}
-      [metricId]/logs/@modal/{default, (.)new, (.)[logId]}
+      [metricId]/logs/@modal/{default, (.)[logId]}
       [metricId]/settings/@modal/{default, (.)edit}
     metric-categories/
       new/  [categoryId]/{edit, metrics/{new, [metricId]}}
       @modal/{default, (.)new, (.)[categoryId]/edit}
-      [categoryId]/@modal/{default, (.)edit}
-      [categoryId]/metrics/@modal/{default, (.)new, (.)[metricId]}
+      [categoryId]/@modal/{default, (.)edit, (.)metrics/[metricId]}
   api/
     proxy/[...path]/    auth/{login,logout,session}/    security/csp-report/
 ```
@@ -222,13 +221,18 @@ writing path strings inline.
 
 ## The `@modal` invariant
 
-Intercepted routes render a modal over the current page. Two rules, both of which fail loudly and
-have already caused one incident:
+Intercepted routes render a modal over the current page. Three rules. Breaking one of the first two
+fails loudly, and has already caused one incident. Breaking the third shows no error:
 
 1. **Every layout in a tree containing an `@modal` slot must render `{modal}` alongside
    `{children}`.** Omit it and Next throws `Invalid interception route`.
 2. **Every `@modal` directory needs a `default.tsx`**, or the slot has nothing to render on a hard
    navigation.
+3. **An `@modal` slot goes beside the layout of the page the dialog opens over.** It is a prop of
+   that layout, and its interceptors match only from addresses under its folder. Anywhere else the
+   dialog's address opens as a page of its own. So `metrics/[metricId]` of a category is intercepted
+   in `[categoryId]/@modal`, and not in a slot under `metrics/` (#344).
+   `src/app/__tests__/parallel-route-interceptors.test.ts` fails for a slot with no layout.
 
 Postmortem: [`../internal/incidents/fix-metric-modal-routing-20251130.md`](../internal/incidents/fix-metric-modal-routing-20251130.md).
 

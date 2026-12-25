@@ -29,17 +29,24 @@ import { TextField } from "@/ui/TextField";
 interface Props {
   onClose: () => void;
   initialMetric: MetricFormInitial | null;
+  /** The category a new metric starts in, which the user can change. Ignored when editing one. */
+  initialCategory?: MetricFormInitial["category"];
   /** The dialog title's element; see `Modal`. */
   titleAs?: ModalTitleLevel;
 }
 
-export const MetricForm = ({ onClose, initialMetric, titleAs }: Props) => {
+export const MetricForm = ({ onClose, initialMetric, initialCategory, titleAs }: Props) => {
   const isEditMode = !!initialMetric;
   const formTitle = isEditMode ? "Edit Metric" : "Add Metric";
 
+  const startCategory = initialMetric ? initialMetric.category : initialCategory;
+  // Its id and not the object, which is a new one whenever the page behind refreshes: the reset
+  // below would then wipe what the user has typed.
+  const startCategoryId = startCategory?.id;
+
   const makeDefaults = useCallback(
-    (m: MetricFormInitial | null): MetricFormInputs => ({
-      categoryId: m?.category?.id ?? undefined,
+    (m: MetricFormInitial | null, categoryId: string | undefined): MetricFormInputs => ({
+      categoryId,
       originalMetricId: m?.originalMetricId ?? undefined,
       name: m?.name ?? "",
       description: m?.description ?? "",
@@ -49,7 +56,10 @@ export const MetricForm = ({ onClose, initialMetric, titleAs }: Props) => {
     [],
   );
 
-  const defaults = useMemo(() => makeDefaults(initialMetric), [initialMetric, makeDefaults]);
+  const defaults = useMemo(
+    () => makeDefaults(initialMetric, startCategoryId),
+    [initialMetric, startCategoryId, makeDefaults],
+  );
 
   const {
     register,
@@ -231,7 +241,7 @@ export const MetricForm = ({ onClose, initialMetric, titleAs }: Props) => {
                   <CategorySelect
                     catId={field.value ?? null}
                     onChange={field.onChange}
-                    selectedOptionHint={initialMetric?.category ?? null}
+                    selectedOptionHint={startCategory ?? null}
                     disabled={isBusyInputs}
                   />
                 </FormField.Control>
