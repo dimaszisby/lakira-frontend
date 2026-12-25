@@ -33,7 +33,9 @@ const METRICS = "/metrics";
 const DIALOG = '[role="dialog"]';
 const SUBMIT = 'button[type="submit"]';
 const TABS = 'nav[aria-label="Metric tabs"] a';
-const METRIC_NAME = `Daily steps ${Date.now()}`;
+// No clock in it: the logged values below are looked up by their digits, and sooner or later a clock
+// holds them too (#350). The account is new in every run, so the name need not be unique.
+const METRIC_NAME = "Daily steps";
 const LOGGED_VALUE = "4200";
 const SECOND_VALUE = "6100";
 const VISIBLE = "be.visible";

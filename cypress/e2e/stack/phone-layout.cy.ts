@@ -22,6 +22,8 @@ const STAMP = Date.now();
 const METRIC_NAME = `Resting heart rate ${STAMP}`;
 const CATEGORY_NAME = `Health and daily routine ${STAMP}`;
 const LOGS = "/api/proxy/metric-logs";
+// With a decimal point, so that the clock in the names above can never hold it (#350).
+const OLDEST_VALUE = 66.5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHART = '[role="img"][aria-label^="Metric chart for"] canvas';
 
@@ -97,7 +99,7 @@ describe("Signed-in pages on a phone", () => {
       .then(({ body }) => {
         metric = `/metrics/${body.data.id}`;
         // Three days whose average is a long number, so the dashboard card has figures of every kind.
-        [61, 64, 66].forEach((logValue, daysAgo) => {
+        [61, 64, OLDEST_VALUE].forEach((logValue, daysAgo) => {
           cy.request("POST", LOGS, {
             metricId: body.data.id,
             type: "manual",
@@ -123,7 +125,11 @@ describe("Signed-in pages on a phone", () => {
     },
     { label: "a category", path: () => category, shows: `li:contains("${METRIC_NAME}")` },
     { label: "a metric", path: () => metric, shows: CHART },
-    { label: "a metric's logs", path: () => `${metric}/logs`, shows: ':contains("66")' },
+    {
+      label: "a metric's logs",
+      path: () => `${metric}/logs`,
+      shows: `:contains("${OLDEST_VALUE}")`,
+    },
     { label: "a metric's settings", path: () => `${metric}/settings`, shows: ':contains("Goal")' },
     { label: "the organization page", path: () => "/organization", shows: "h1" },
     { label: "the account page", path: () => "/account", shows: `:contains("${user.email}")` },

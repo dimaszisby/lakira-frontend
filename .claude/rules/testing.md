@@ -114,6 +114,8 @@ failure is named as one in the run, and `test:e2e:public` takes the rest. Name a
   unless the app, backend and Mailpit URLs are all local, and the preflight refuses a backend image
   behind backend `dev`: by commit when the image names one on `/health` (build it with `APP_RELEASE`), else by date (`cypress/support/backend-image.ts`; override `E2E_ALLOW_STALE_BACKEND=1`).
   In CI it refuses any backend but the commit the run built (`E2E_EXPECTED_BACKEND_COMMIT`, #319).
+- **A name made from the clock holds any short number sooner or later.** A spec that looks a number up
+  by its text names its records without digits, or uses a number with a decimal point (#350).
 - **Email templates** are known only to `cypress/support/mailpit.ts`. When the backend changes a
   subject or a link, that file is the one edit.
 - **Configuration** is public and goes through `expose` in `cypress.config.ts`, read with
