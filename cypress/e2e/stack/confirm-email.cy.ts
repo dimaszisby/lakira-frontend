@@ -53,6 +53,18 @@ describe("Confirming the email of a new account", { testIsolation: false }, () =
     cy.contains(TITLE).should(VISIBLE);
   });
 
+  // Asked for from the browser, it appeared above what was already on screen and pushed it down
+  // (#372). Here the browser's own request is refused, so the notice can only be the server's.
+  it("comes with the page, not after it", () => {
+    cy.intercept("GET", "/api/proxy/auth/profile", {
+      statusCode: 403,
+      body: { status: "fail", message: "Forbidden" },
+    });
+    cy.visitInTheme(DASHBOARD, THEME);
+    cy.contains(EMPTY_DASHBOARD).should(VISIBLE);
+    cy.contains(TITLE).should(VISIBLE);
+  });
+
   for (const theme of THEMES) {
     it(`has no violations with the notice on screen in the ${theme} theme`, () => {
       cy.visitInTheme(DASHBOARD, theme);

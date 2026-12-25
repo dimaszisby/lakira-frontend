@@ -1,6 +1,7 @@
 import type { AuthResponseDTO, CreateUserRequestDTO, LoginRequestDTO } from "@/types/dtos/user.dto";
 import type ApiResponse from "@/types/generics/ApiResponse";
 import { unwrap } from "@/types/generics/ApiResponse";
+import type { RequestOpts } from "@/types/generics/RequestOpts";
 
 import type { UserAtom } from "../state/atoms.js";
 import api from "./api";
@@ -52,11 +53,12 @@ export const loginUser = (credentials: LoginRequestDTO): Promise<AuthResponseDTO
  *
  * Rethrows on failure, like the calls above. It returned `null` until
  * 2026-10-16, which made a 401, a 403 and an outage look the same to the
- * account page, its only caller (kit `profile-load-errors`, D-01).
+ * account page (kit `profile-load-errors`, D-01). A server-side call passes
+ * `getServerAuthHeaders()`, or the proxy answers it with a 401.
  */
-export const fetchUserProfile = (): Promise<UserAtom> =>
+export const fetchUserProfile = (opts: RequestOpts = {}): Promise<UserAtom> =>
   withApiErrorHandling(
-    () => api.get<ApiResponse<UserAtom>>("/auth/profile").then(unwrap),
+    () => api.get<ApiResponse<UserAtom>>("/auth/profile", opts).then(unwrap),
     "fetchUserProfile",
   );
 

@@ -25,7 +25,8 @@ type Props = {
  * (lakira-backend ADR-0101). When it locks something else, this text has to say so.
  *
  * Shows nothing while the profile loads, when it cannot be loaded, and once the address is
- * confirmed.
+ * confirmed. So a page that shows it above other content loads the profile on the server, as the
+ * dashboard does, or the notice pushes that content down when it arrives (#372).
  */
 const EmailVerificationNotice = ({ dismissible = false }: Props) => {
   const { data: profile } = useAuthProfileQuery();

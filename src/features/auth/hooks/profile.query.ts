@@ -31,7 +31,7 @@ export function useAuthProfileQuery(options: UseAuthProfileOptions = {}) {
 
   const query = useQuery({
     queryKey: authKeys.profile(),
-    queryFn: fetchUserProfile,
+    queryFn: ({ signal }) => fetchUserProfile({ signal }),
     enabled,
     staleTime: options.staleTime ?? 5 * 60 * 1000,
     gcTime: options.gcTime ?? 10 * 60 * 1000,
