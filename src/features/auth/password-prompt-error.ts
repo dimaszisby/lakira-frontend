@@ -3,9 +3,6 @@ import axios from "axios";
 import { handleApiError } from "@/services/api/handleApiError";
 import { isRecord } from "@/utils/type-guards";
 
-/** The backend names the field bare for a wrong password, and with `body.` for a malformed one. */
-const CURRENT_PASSWORD_FIELDS = new Set<unknown>(["currentPassword", "body.currentPassword"]);
-
 export type PasswordPromptError = {
   /** For the current-password field. */
   onField: string;
@@ -13,9 +10,27 @@ export type PasswordPromptError = {
   onForm: string;
 };
 
-const currentPasswordMessage = (data: unknown): string => {
+export type ChangePasswordError = {
+  /** For the current-password field. */
+  onCurrentPassword: string;
+  /** For the new-password field. */
+  onNewPassword: string;
+  /** For the form as a whole. */
+  onForm: string;
+};
+
+const responseOf = (error: unknown) =>
+  axios.isAxiosError<unknown>(error) ? error.response : undefined;
+
+/** What a 400 says about one field, or an empty string. */
+const fieldMessage = (error: unknown, name: "currentPassword" | "password"): string => {
+  const response = responseOf(error);
+  const data = response?.status === 400 ? response.data : undefined;
   const errors = isRecord(data) && Array.isArray(data.errors) ? (data.errors as unknown[]) : [];
-  const match = errors.filter(isRecord).find(({ field }) => CURRENT_PASSWORD_FIELDS.has(field));
+  // The backend names the field bare for a wrong password, and with `body.` for a malformed one.
+  const match = errors
+    .filter(isRecord)
+    .find(({ field }) => field === name || field === `body.${name}`);
   return typeof match?.message === "string" ? match.message : "";
 };
 
@@ -36,10 +51,20 @@ const waitMessage = (retryAfter: unknown): string => {
 export const passwordPromptError = (error: unknown): PasswordPromptError => {
   if (!error) return { onField: "", onForm: "" };
 
-  const response = axios.isAxiosError<unknown>(error) ? error.response : undefined;
-  const onField = response?.status === 400 ? currentPasswordMessage(response.data) : "";
+  const onField = fieldMessage(error, "currentPassword");
   if (onField) return { onField, onForm: "" };
 
+  const response = responseOf(error);
   const wait = response?.status === 429 ? waitMessage(response.headers["retry-after"]) : "";
   return { onField: "", onForm: wait || handleApiError(error).join(", ") };
+};
+
+/**
+ * The same for the form that changes the password, which has a second field the backend can refuse:
+ * the new password must differ from the current one (#355).
+ */
+export const changePasswordError = (error: unknown): ChangePasswordError => {
+  const onNewPassword = fieldMessage(error, "password");
+  const { onField, onForm } = passwordPromptError(error);
+  return { onCurrentPassword: onField, onNewPassword, onForm: onNewPassword ? "" : onForm };
 };

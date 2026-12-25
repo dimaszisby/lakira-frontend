@@ -6,6 +6,26 @@ import { newUser, preflightStack, registerUser, signIn } from "../../support/sta
 // Needs the local stack: `npm run test:e2e:stack`.
 const NEW_PASSWORD = "e2e-stack-password-changed";
 
+const field = (name: string) => `input[name="${name}"]`;
+
+const changePassword = (current: string, next: string) => {
+  cy.get(field("currentPassword")).clear().type(current);
+  cy.get(field("password")).clear().type(next);
+  cy.get(field("passwordConfirmation")).clear().type(next);
+  cy.contains("button", "Change password").click();
+};
+
+/** The message belongs to the field, and the field has the focus. */
+const expectErrorOn = (name: string, message: string) => {
+  cy.focused().should("have.attr", "name", name).and("have.attr", "aria-invalid", "true");
+  cy.get(field(name))
+    .invoke("attr", "aria-errormessage")
+    .then((id) => {
+      cy.get(`[id="${id}"]`).should("have.text", message);
+    });
+  cy.contains("Validation failed").should("not.exist");
+};
+
 describe("Changing the password from the account page", () => {
   const user = newUser("chpw");
 
@@ -14,14 +34,25 @@ describe("Changing the password from the account page", () => {
     registerUser(user);
   });
 
+  // #355: the backend's own answers, since the form reads which field each one names.
+  it("says which password is wrong, on its field", () => {
+    signIn(user);
+    cy.visitInTheme("/account", "dark");
+
+    changePassword("not-the-current-password", NEW_PASSWORD);
+    expectErrorOn("currentPassword", "Current password is incorrect");
+    cy.checkPageA11y("account, wrong current password (dark)");
+
+    changePassword(user.password, user.password);
+    expectErrorOn("password", "The new password must differ from the current one");
+    cy.get(field("currentPassword")).should("not.have.attr", "aria-invalid", "true");
+  });
+
   it("replaces the password and keeps this session", () => {
     signIn(user);
     cy.visitInTheme("/account", "light");
 
-    cy.get('input[name="currentPassword"]').type(user.password);
-    cy.get('input[name="password"]').type(NEW_PASSWORD);
-    cy.get('input[name="passwordConfirmation"]').type(NEW_PASSWORD);
-    cy.contains("button", "Change password").click();
+    changePassword(user.password, NEW_PASSWORD);
 
     cy.contains('[role="status"]', "Password changed").should("be.visible");
     cy.checkPageA11y("account, password changed (light)");

@@ -19,13 +19,15 @@ const CURRENT = "the-current-password";
 const NEXT = "a-new-password-1";
 const SUBMIT = { name: "Change password" };
 const CURRENT_LABEL = "Current password";
+const NEW_LABEL = "New password";
+const INVALID = "aria-invalid";
 
 const fill = async (
   user: ReturnType<typeof userEvent.setup>,
   { current = CURRENT, password = NEXT, confirmation = NEXT } = {},
 ) => {
   if (current) await user.type(screen.getByLabelText(CURRENT_LABEL), current);
-  await user.type(screen.getByLabelText("New password"), password);
+  await user.type(screen.getByLabelText(NEW_LABEL), password);
   await user.type(screen.getByLabelText("Confirm new password"), confirmation);
   await user.click(screen.getByRole("button", SUBMIT));
 };
@@ -48,7 +50,7 @@ describe("ChangePasswordForm integration", () => {
     await fill(user, { current: "" });
 
     expect(await screen.findByText("Enter your current password")).toBeInTheDocument();
-    expect(screen.getByLabelText(CURRENT_LABEL)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(CURRENT_LABEL)).toHaveAttribute(INVALID, "true");
   });
 
   it("refuses a short or mismatched new password without sending anything", async () => {
@@ -83,7 +85,7 @@ describe("ChangePasswordForm integration", () => {
       passwordConfirmation: NEXT,
     });
     await waitFor(() => expect(screen.getByLabelText(CURRENT_LABEL)).toHaveValue(""));
-    expect(screen.getByLabelText("New password")).toHaveValue("");
+    expect(screen.getByLabelText(NEW_LABEL)).toHaveValue("");
     expect(screen.getByLabelText("Confirm new password")).toHaveValue("");
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -106,36 +108,81 @@ describe("ChangePasswordForm integration", () => {
     expect(queryClient.getQueryState(authKeys.sessions())?.isInvalidated).toBe(true);
   });
 
-  it("shows the backend's sentence for a wrong current password, and keeps what was typed", async () => {
-    const user = userEvent.setup();
-    refuse(400, {
-      status: "fail",
-      message: "Validation failed",
-      errors: [{ field: "body.currentPassword", message: "Current password is incorrect" }],
-    });
+  // Until #355 a refusal was one line above the form, "Validation failed, ...", with no field marked,
+  // and the focus was lost, because the fields are disabled while the request runs.
+  it.each([
+    ["the current password", "currentPassword", "Current password is incorrect", CURRENT_LABEL],
+    [
+      "the new password",
+      "password",
+      "The new password must differ from the current one",
+      NEW_LABEL,
+    ],
+  ])(
+    "puts an error about %s on its field, with the focus, and keeps what was typed",
+    async (_what, field, message, label) => {
+      const user = userEvent.setup();
+      refuse(400, { status: "fail", message: "Validation failed", errors: [{ field, message }] });
 
-    const { container } = renderWithProviders(<ChangePasswordForm />);
-    await fill(user);
+      const { container } = renderWithProviders(<ChangePasswordForm />);
+      await fill(user);
 
-    expect(await screen.findByText(/Current password is incorrect/)).toBeInTheDocument();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(CURRENT_LABEL)).toHaveValue(CURRENT);
-    expect(await axe(container)).toHaveNoViolations();
-  });
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByText(/Validation failed/)).not.toBeInTheDocument();
 
-  it("says to wait after too many wrong attempts", async () => {
+      const wrong = screen.getByLabelText(label);
+      const other = screen.getByLabelText(label === NEW_LABEL ? CURRENT_LABEL : NEW_LABEL);
+      expect(wrong).toHaveAttribute(INVALID, "true");
+      expect(wrong).toHaveAccessibleDescription(message);
+      expect(wrong).toHaveFocus();
+      expect(other).not.toHaveAttribute(INVALID, "true");
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.getByLabelText(CURRENT_LABEL)).toHaveValue(CURRENT);
+      expect(screen.getByLabelText(NEW_LABEL)).toHaveValue(NEXT);
+      expect(await axe(container)).toHaveNoViolations();
+    },
+  );
+
+  it("says how long to wait after too many wrong attempts, on no field, with the focus in the form", async () => {
     const user = userEvent.setup();
     refuse(
       429,
-      { status: "error", message: "Too many attempts. Try again later." },
+      { status: "fail", message: "Too many incorrect passwords. Please try again later." },
       { "Retry-After": "900" },
     );
 
     renderWithProviders(<ChangePasswordForm />);
     await fill(user);
 
-    expect(await screen.findByText(/too many attempts/i)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Try again in 15 minutes.",
+    );
+    const current = screen.getByLabelText(CURRENT_LABEL);
+    expect(current).toHaveFocus();
+    expect(current).not.toHaveAttribute(INVALID, "true");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("forgets the last refusal when the password is sent again", async () => {
+    const user = userEvent.setup();
+    const message = "Current password is incorrect";
+    refuse(400, { errors: [{ field: "currentPassword", message }] });
+
+    renderWithProviders(<ChangePasswordForm />);
+    await fill(user);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+
+    server.use(
+      http.post(CHANGE_ENDPOINT, () =>
+        HttpResponse.json({ status: "success", message: "OK", data: { message: "OK" } }),
+      ),
+    );
+    await user.click(screen.getByRole("button", SUBMIT));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(PASSWORD_CHANGED_MESSAGE);
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(CURRENT_LABEL)).not.toHaveAttribute(INVALID, "true");
   });
 
   it("disables the fields and the button while the request is in flight", async () => {
