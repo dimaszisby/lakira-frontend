@@ -20,13 +20,16 @@ const ADD_FIRST = "Add your first log";
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 
+// The address's search parameters, which a list reads its mode, search, sort and page from.
+let mockSearch = "";
+
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
   }),
   usePathname: () => `/metrics/${metricId}/logs`,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
 const header: MetricHeaderVM = {
@@ -78,6 +81,7 @@ async function settleAsyncUpdates() {
 
 describe("MetricLogsClient integration", () => {
   beforeEach(() => {
+    mockSearch = "";
     mockPush.mockReset();
     mockReplace.mockReset();
   });
@@ -110,6 +114,7 @@ describe("MetricLogsClient integration", () => {
   it("does not call the list empty when a search finds nothing", async () => {
     server.use(mockMetricLogsCursor([], 0));
 
+    mockSearch = "q=42";
     renderMetricLogsClient({ ...DEFAULT_METRIC_LOG_LIST_PARAMS, q: "42" });
 
     expect(await screen.findByRole("heading", { name: "No logs found" })).toBeInTheDocument();

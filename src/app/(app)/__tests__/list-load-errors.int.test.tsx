@@ -3,161 +3,24 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
-import type { ReactElement } from "react";
-import type * as React from "react";
 
-import MetricCategoriesPageClient from "@/app/(app)/metric-categories/_components/MetricCategoriesPageClient";
-import MetricListSection from "@/app/(app)/metric-categories/[categoryId]/_components/MetricListSection";
-import MetricsPageClient from "@/app/(app)/metrics/_components/MetricsPageClient";
-import { MetricDetailProvider } from "@/app/(app)/metrics/[metricId]/_components/MetricDetailContext";
-import MetricLogsClient from "@/app/(app)/metrics/[metricId]/logs/_components/MetricLogsClient";
-import { DEFAULT_CATEGORY_LIST_PARAMS } from "@/features/metric-categories/listSearchParams";
-import { DEFAULT_METRIC_LOG_LIST_PARAMS } from "@/features/metric-logs/listSearchParams";
-import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import { server } from "@/src/test-utils/msw/server";
-import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+
+import type { ListCase } from "./four-lists";
+import { LISTS, openList } from "./four-lists";
 
 // The four lists fail in the same ways and must say the same things, so they share one suite
 // (#343). Each used to call itself empty whenever it had no rows, whatever the reason.
 
-// The page number is in the URL, and the logs list follows it, so the URL has to move here too.
-let mockSearch = "";
-const mockListeners = new Set<() => void>();
-const mockNavigate = (href: string) => {
-  mockSearch = href.split("?")[1] ?? "";
-  mockListeners.forEach((listener) => listener());
-};
+// The page number is in the URL, and the lists follow it, so the URL has to move here too.
+jest.mock("next/navigation", () => jest.requireActual("@/src/test-utils/movable-navigation"));
 
-jest.mock("next/navigation", () => {
-  const { useMemo, useSyncExternalStore } = jest.requireActual<typeof React>("react");
-  const router = {
-    push: jest.fn(),
-    replace: (href: string) => mockNavigate(href),
-    prefetch: jest.fn(),
-  };
-  const subscribe = (listener: () => void) => {
-    mockListeners.add(listener);
-    return () => mockListeners.delete(listener);
-  };
-  return {
-    useRouter: () => router,
-    usePathname: () => "/list",
-    useParams: () => ({ categoryId: "cat-1" }),
-    useSearchParams: () => {
-      const search = useSyncExternalStore(subscribe, () => mockSearch);
-      return useMemo(() => new URLSearchParams(search), [search]);
-    },
-  };
-});
+type Mode = "pages" | "scroll";
 
-const AT = "2026-12-20T08:00:00.000Z";
-const METRICS = "/api/proxy/metrics";
 const REFUSAL = "This list is out of reach";
 const TRY_AGAIN = "Try again";
 const LOAD_MORE = /^load more/i;
 const LOADING = /loading content/i;
-
-const metric = (id: string, name: string) => ({
-  id,
-  name,
-  defaultUnit: "kg",
-  description: null,
-  isPublic: false,
-  originalMetricId: null,
-  category: null,
-  logCount: 0,
-  goalType: "incremental",
-  createdAt: AT,
-  updatedAt: AT,
-});
-const category = (id: string, name: string) => ({
-  id,
-  name,
-  color: "#E897A3",
-  icon: "🔥",
-  metricCount: 1,
-  createdAt: AT,
-  updatedAt: AT,
-});
-const log = (id: string, logValue: number) => ({
-  id,
-  metricId: "metric-1",
-  logValue,
-  loggedAt: AT,
-  type: "manual",
-  createdAt: AT,
-  updatedAt: AT,
-});
-
-type Mode = "pages" | "scroll";
-type ListCase = {
-  list: string;
-  endpoint: string;
-  render: (params: { mode: Mode; q?: string }) => ReactElement;
-  /** The one row of page 1, the one of page 2, and the text each shows. */
-  rows: [object, object];
-  texts: [string, string];
-  title: string;
-  /** What a list says when it is empty, or when a search found nothing. */
-  untrue: RegExp;
-};
-
-const metricRows: Pick<ListCase, "endpoint" | "rows" | "texts"> = {
-  endpoint: METRICS,
-  rows: [metric("m-1", "Weight"), metric("m-2", "Sleep")],
-  texts: ["Weight", "Sleep"],
-};
-
-const LISTS: ListCase[] = [
-  {
-    ...metricRows,
-    list: "metrics",
-    render: (params) => (
-      <MetricsPageClient initialParams={{ ...DEFAULT_METRIC_LIST_PARAMS, ...params }} />
-    ),
-    title: "Your metrics couldn't be loaded",
-    untrue: /no metrics (yet|found)/i,
-  },
-  {
-    ...metricRows,
-    list: "a category's metrics",
-    render: (params) => (
-      <MetricListSection initialParams={{ ...DEFAULT_METRIC_LIST_PARAMS, ...params }} />
-    ),
-    title: "This category's metrics couldn't be loaded",
-    untrue: /no metrics (in this category|found)/i,
-  },
-  {
-    list: "categories",
-    endpoint: "/api/proxy/metric-categories",
-    render: (params) => (
-      <MetricCategoriesPageClient initialParams={{ ...DEFAULT_CATEGORY_LIST_PARAMS, ...params }} />
-    ),
-    rows: [category("c-1", "Health"), category("c-2", "Fitness")],
-    texts: ["Health", "Fitness"],
-    title: "Your categories couldn't be loaded",
-    untrue: /no categories (yet|found)/i,
-  },
-  {
-    list: "logs",
-    endpoint: "/api/proxy/metric-logs",
-    render: ({ q = "" }) => (
-      <MetricDetailProvider
-        value={{
-          metricId: "metric-1",
-          header: { ...metric("metric-1", "Weight"), description: "" },
-          settings: null,
-        }}
-      >
-        <MetricLogsClient initialParams={{ ...DEFAULT_METRIC_LOG_LIST_PARAMS, q }} />
-      </MetricDetailProvider>
-    ),
-    rows: [log("l-1", 74), log("l-2", 81)],
-    texts: ["74", "81"],
-    title: "This metric's logs couldn't be loaded",
-    untrue: /no logs (yet|found)/i,
-  },
-];
 
 /**
  * A backend with two pages of one row each, where the test decides which requests fail. They fail
@@ -200,7 +63,6 @@ describe("A list that cannot be loaded", () => {
   let consoleErrorSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    mockSearch = "";
     // Outside production, each failed call is logged on purpose.
     consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
@@ -211,13 +73,13 @@ describe("A list that cannot be loaded", () => {
   });
 
   describe.each(LISTS)("$list", (listCase) => {
-    const { render, title, untrue, texts } = listCase;
+    const { title, untrue, texts } = listCase;
     const modes: Mode[] = listCase.list === "logs" ? ["pages"] : ["pages", "scroll"];
 
     it.each(modes)("says so, and never that it is empty, in %s mode", async (mode) => {
       backend(listCase).fails = "all";
 
-      const { container } = renderWithProviders(render({ mode }));
+      const { container } = openList(listCase, { mode });
 
       const panel = await errorPanel(title);
       expect(panel.getByText(REFUSAL)).toBeInTheDocument();
@@ -228,7 +90,7 @@ describe("A list that cannot be loaded", () => {
     it.each(modes)("does not say that a search found nothing, in %s mode", async (mode) => {
       backend(listCase).fails = "all";
 
-      renderWithProviders(render({ mode, q: "7" }));
+      openList(listCase, { mode, q: "7" });
 
       await errorPanel(title);
       expect(screen.queryByText(untrue)).not.toBeInTheDocument();
@@ -238,7 +100,7 @@ describe("A list that cannot be loaded", () => {
       const user = userEvent.setup();
       const requests = backend(listCase);
       requests.fails = "all";
-      renderWithProviders(render({ mode }));
+      openList(listCase, { mode });
       const panel = await errorPanel(title);
 
       requests.fails = "none";
@@ -252,7 +114,7 @@ describe("A list that cannot be loaded", () => {
       backend(listCase);
       onlineManager.setOnline(false);
 
-      renderWithProviders(render({ mode }));
+      openList(listCase, { mode });
 
       expect(screen.getByRole("status", { name: LOADING })).toBeInTheDocument();
       expect(screen.queryByText(untrue)).not.toBeInTheDocument();
@@ -264,7 +126,7 @@ describe("A list that cannot be loaded", () => {
     it("keeps a way back when a later page fails", async () => {
       const user = userEvent.setup();
       backend(listCase).fails = "page 2";
-      renderWithProviders(render({ mode: "pages" }));
+      openList(listCase, { mode: "pages" });
       await expectRow(texts[0]);
 
       const nextButton = screen.getByRole("button", { name: "Next page" });
@@ -287,7 +149,7 @@ describe("A list that cannot be loaded", () => {
       const user = userEvent.setup();
       const requests = backend(listCase);
       requests.fails = "page 2";
-      renderWithProviders(listCase.render({ mode: "scroll" }));
+      openList(listCase, { mode: "scroll" });
       await expectRow(listCase.texts[0]);
 
       await user.click(screen.getByRole("button", { name: LOAD_MORE }));

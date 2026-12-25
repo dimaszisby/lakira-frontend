@@ -17,6 +17,9 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockPrefetch = jest.fn();
 
+// The address's search parameters, which a list reads its mode, search, sort and page from.
+let mockSearch = "";
+
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
@@ -24,7 +27,7 @@ jest.mock("next/navigation", () => ({
     prefetch: mockPrefetch,
   }),
   usePathname: () => "/metric-categories/cat-1",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
   useParams: () => ({
     categoryId: "cat-1",
   }),
@@ -54,6 +57,7 @@ function mockMetricsCursorResponse(items: Array<Record<string, unknown>>, totalC
 
 describe("MetricListSection integration", () => {
   beforeEach(() => {
+    mockSearch = "";
     mockPush.mockReset();
     mockReplace.mockReset();
     mockPrefetch.mockReset();
@@ -81,6 +85,7 @@ describe("MetricListSection integration", () => {
   it("does not call the category empty when a search finds nothing", async () => {
     server.use(mockMetricsCursorResponse([], 0));
 
+    mockSearch = "q=sleep";
     renderWithProviders(<MetricListSection initialParams={{ ...initialParams, q: "sleep" }} />);
 
     expect(await screen.findByRole("heading", { name: "No metrics found" })).toBeInTheDocument();

@@ -68,6 +68,20 @@ empties to `undefined`. Otherwise `{ q: "" }` and `{}` are different keys holdin
 and invalidating one leaves the other serving stale data. `metric-categories/keys.ts` has a
 `normalizeCursor` helper that does exactly this.
 
+## A page of a list starts where the page before it ends
+
+The backend pages by cursor: it can be asked for the rows after a row, and not for page 4. The lists
+show numbered buttons, so something has to know where page 4 starts. That is the page before it, in
+the query cache, and nothing else.
+
+`useCursorPageQuery` in `src/lib/cursor/` is the one place that does this. When the page before is
+missing, or a change has invalidated it, the pages up to it are loaded first, in order, and stay in
+the cache. "Next" pressed twice quickly joins the request that is already on its way.
+
+The cost is one request for each page in between that is not in the cache. See
+[ADR-0076](../decisions/adr-0076-a-page-of-a-list-starts-where-the-page-before-it-ends.md) for when
+that would become too many, and what to do then.
+
 ## Invalidation lives in `cache.ts`
 
 A mutation calls a helper from the feature's `cache.ts` rather than invalidating inline. The reason

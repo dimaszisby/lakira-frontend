@@ -4,6 +4,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
 import {
@@ -82,7 +83,11 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
   }, [limit, sort, params.q]);
 
   const infinite = useMetricInfiniteViaCursor({ ...listParams, enabled: !isPagesMode });
-  const pages = useMetricsListPaginationViaCursor({ ...listParams, enabled: isPagesMode });
+  const pages = useMetricsListPaginationViaCursor({
+    ...listParams,
+    page: params.page,
+    enabled: isPagesMode,
+  });
 
   useEffect(() => {
     if ((params.q ?? "") === debouncedSearch) return;
@@ -271,15 +276,17 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
         className="w-full sm:hidden"
       />
 
-      <MetricTable
-        metrics={pages.items}
-        sortBy={sortField}
-        sortOrder={sortDir}
-        onSort={(col) => onColumnSort(String(col))}
-        onEdit={handleEditMetric}
-        onDelete={handleDeleteClick}
-        onRowClick={handleRowClick}
-      />
+      <OutdatedRows isOutdated={pages.isPlaceholderData}>
+        <MetricTable
+          metrics={pages.items}
+          sortBy={sortField}
+          sortOrder={sortDir}
+          onSort={(col) => onColumnSort(String(col))}
+          onEdit={handleEditMetric}
+          onDelete={handleDeleteClick}
+          onRowClick={handleRowClick}
+        />
+      </OutdatedRows>
     </div>
   );
 

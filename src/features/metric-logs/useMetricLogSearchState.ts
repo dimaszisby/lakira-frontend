@@ -23,7 +23,8 @@ export const useMetricLogSearchState = (
 
   const params = useMemo(() => {
     if (!searchParams) return initialParams;
-    return parseMetricLogSearchParams(searchParams, initialParams);
+    // What the address leaves out is the default, not what the page was opened with (#358).
+    return parseMetricLogSearchParams(searchParams);
   }, [initialParams, searchParams]);
 
   const logsHrefBuilder = useCallback(
