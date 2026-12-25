@@ -15,9 +15,12 @@ type MetricEditPageProps = {
 const MetricEditPage = async ({ params }: MetricEditPageProps) => {
   const { metricId } = await params;
   const serverHeaders = await getServerAuthHeaders();
-  const detail = await getUserMetricDetails(metricId, undefined, {
-    headers: serverHeaders,
-  }).catch(() => null);
+  // The form saves the category it is given, so it must be asked for.
+  const detail = await getUserMetricDetails(
+    metricId,
+    { includes: ["category"] },
+    { headers: serverHeaders },
+  ).catch(() => null);
   if (!detail) {
     notFound();
   }

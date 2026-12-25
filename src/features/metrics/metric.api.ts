@@ -80,15 +80,19 @@ export const getMetricDetails = async (
 /**
  * * GET Details with extended info
  * @description Get User Metric Details that contains extended metric information, will be mainly used for metric detail page.
+ *
+ * `includes` is required so that no caller forgets it: a relation that was not asked for comes back
+ * as null, the same as one the metric does not have. A form that saved such a null took the metric
+ * out of its category (#367).
  */
 export const getUserMetricDetails = async (
   metricId: string,
-  params: { includes?: IncludeKey[]; logsLimit?: number } = {},
+  params: { includes: IncludeKey[]; logsLimit?: number },
   opts: RequestOpts = {},
 ): Promise<UserMetricDetailResponseDTO> => {
   return withApiErrorHandling(async () => {
     // Checks includes domains/entities
-    const include = normalizeIncludes(params.includes ?? []);
+    const include = normalizeIncludes(params.includes);
     const query = buildQueryString({
       include, // undefined => server treats as "flat"
       logsLimit: params.logsLimit ?? 20,
