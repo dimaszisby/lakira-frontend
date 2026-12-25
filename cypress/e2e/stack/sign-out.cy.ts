@@ -1,4 +1,5 @@
 import { THEMES } from "../../support/a11y";
+import { checkDialogGaps, DIALOG } from "../../support/dialog";
 import { newUser, preflightStack, registerUser, signIn } from "../../support/stack";
 
 // Signing out, from the desktop sidebar and, below `lg`, from the account page. No spec did it
@@ -13,12 +14,14 @@ const SIGN_OUT = "Sign out";
 const TOAST = "Logged out successfully";
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 600;
+/** Below 480 px the dialog is as wide as the screen allows, so its own width no longer centres it. */
+const NARROW_WIDTHS = [390, 320];
 const HEIGHT = 800;
 const VISIBLE = "be.visible";
 
 // The dialog's confirm button shares the trigger's name (D-02), so it is found inside the dialog.
 const confirmSignOut = () => {
-  cy.get('[role="dialog"]').contains("button", SIGN_OUT).click();
+  cy.get(DIALOG).contains("button", SIGN_OUT).click();
 };
 
 const assertSignedOut = (theme: string) => {
@@ -64,6 +67,20 @@ describe("Signing out", () => {
     cy.go("back");
     cy.location("pathname").should("eq", LOGIN);
     cy.contains(user.email).should("not.exist");
+  });
+
+  // Until #354 the dialog's right side ran 16 px off a phone's screen. The phone tests below did not
+  // see it, because 600 px leaves room for the whole dialog.
+  it("keeps the question on a narrow phone's screen", () => {
+    cy.viewport(NARROW_WIDTHS[0], HEIGHT);
+    signIn(user);
+    cy.visit("/account");
+    cy.get("main").contains("button", SIGN_OUT).click();
+
+    for (const width of NARROW_WIDTHS) {
+      cy.viewport(width, HEIGHT);
+      checkDialogGaps();
+    }
   });
 
   for (const theme of THEMES) {
