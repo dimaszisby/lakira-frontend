@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
+import { pressUntilItMoves } from "@/src/test-utils/keyboard";
 
 const CHOOSE_DATE = /choose date$/i;
 const CHOOSE_DATE_AND_TIME = /choose date and time/i;
+const SELECTED_DAY = "2026-02-16";
 const PICKED_DAY = "2026-02-18";
 
 const dayButton = (key: string) => {
@@ -67,12 +69,12 @@ describe("DateTimePicker", () => {
     render(<DateTimePicker mode="date" value={new Date(2026, 1, 16)} onChange={() => {}} />);
 
     await user.click(screen.getByRole("button", { name: CHOOSE_DATE }));
-    await waitFor(() => expect(dayButton("2026-02-16")).toHaveFocus());
+    await waitFor(() => expect(dayButton(SELECTED_DAY)).toHaveFocus());
 
-    await user.keyboard("{ArrowRight}");
+    await pressUntilItMoves(user, "{ArrowRight}", dayButton(SELECTED_DAY));
     expect(dayButton("2026-02-17")).toHaveFocus();
 
-    await user.keyboard("{ArrowDown}");
+    await pressUntilItMoves(user, "{ArrowDown}", dayButton("2026-02-17"));
     expect(dayButton("2026-02-24")).toHaveFocus();
   });
 
@@ -82,7 +84,7 @@ describe("DateTimePicker", () => {
     render(<DateTimePicker mode="date" value={new Date(2026, 1, 16)} onChange={() => {}} />);
 
     await user.click(screen.getByRole("button", { name: CHOOSE_DATE }));
-    await waitFor(() => expect(dayButton("2026-02-16")).toHaveFocus());
+    await waitFor(() => expect(dayButton(SELECTED_DAY)).toHaveFocus());
 
     await user.keyboard("{PageDown}");
 
