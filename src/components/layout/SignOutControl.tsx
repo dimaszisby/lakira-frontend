@@ -42,7 +42,8 @@ const SignOutControl = ({ onSignOut, isSigningOut, className }: SignOutControlPr
         description="Are you sure you want to sign out?"
         open={isConfirmOpen}
         onClose={() => setConfirmOpen(false)}
-        className="mx-auto w-full max-w-md"
+        // No `w-full`: the dialog's own insets size it, and that would push it off a phone's screen.
+        className="max-w-md"
       >
         <div className="flex justify-center gap-4">
           <Button variant="ghost" onClick={() => setConfirmOpen(false)} className="w-full">

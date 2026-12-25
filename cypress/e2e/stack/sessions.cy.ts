@@ -1,4 +1,5 @@
 import { REFRESH_COOKIE_NAME } from "../../../src/constants/app";
+import { checkDialogGaps, DIALOG } from "../../support/dialog";
 import { newUser, preflightStack, registerUser, signIn } from "../../support/stack";
 
 // #334: a user sees where they are signed in, and ends the other sessions with their password. The
@@ -13,7 +14,6 @@ const IPHONE_USER_AGENT =
 const THIS_BROWSER = /^Chrome on (Mac|Linux|Windows)/;
 const HAVE_LENGTH = "have.length";
 const PHONE_WIDTH = 320;
-const DIALOG = '[role="dialog"]';
 const PASSWORD_FIELD = 'input[name="currentPassword"]';
 const REVIVE = "/api/auth/revive?returnUrl=%2Faccount";
 
@@ -101,13 +101,7 @@ describe("The sessions on the account page", () => {
 
     rows().should("have.length.greaterThan", 2);
     sessionsCard().contains("button", "End all other sessions").click();
-    // The same gap on both sides: a dialog as wide as the screen starts at the gap and runs off it.
-    cy.get(DIALOG).should(($dialog) => {
-      const { left, right } = $dialog[0].getBoundingClientRect();
-      const { clientWidth } = $dialog[0].ownerDocument.documentElement;
-      expect(left, "the gap on the left").to.be.greaterThan(0);
-      expect(clientWidth - right, "the gap on the right").to.be.closeTo(left, 1);
-    });
+    checkDialogGaps();
     cy.checkPageA11y("ending all other sessions (dark)");
     cy.get(DIALOG).find(PASSWORD_FIELD).type(user.password);
     cy.get(DIALOG).contains("button", "End all other sessions").click();
