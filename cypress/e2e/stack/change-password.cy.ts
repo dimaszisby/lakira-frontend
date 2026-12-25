@@ -55,6 +55,8 @@ describe("Changing the password from the account page", () => {
     changePassword(user.password, NEW_PASSWORD);
 
     cy.contains('[role="status"]', "Password changed").should("be.visible");
+    // The button that had the focus was disabled while the request ran (#380).
+    cy.focused().should("contain.text", "Password changed");
     cy.checkPageA11y("account, password changed (light)");
 
     // This session goes on. Its access token outlives the change anyway, so this proves only that

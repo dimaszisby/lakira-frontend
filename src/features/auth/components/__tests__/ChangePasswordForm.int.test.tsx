@@ -78,7 +78,10 @@ describe("ChangePasswordForm integration", () => {
 
     await fill(user);
 
-    expect(await screen.findByRole("status")).toHaveTextContent(PASSWORD_CHANGED_MESSAGE);
+    const message = await screen.findByRole("status");
+    expect(message).toHaveTextContent(PASSWORD_CHANGED_MESSAGE);
+    // The fields were disabled while the request ran, which left the focus on the page's body (#380).
+    expect(message).toHaveFocus();
     expect(body).toHaveBeenCalledWith({
       currentPassword: CURRENT,
       password: NEXT,

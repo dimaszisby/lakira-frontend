@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useChangePasswordMutation } from "@/features/auth/hooks/change-password.mutation";
@@ -42,12 +42,18 @@ const ChangePasswordForm = () => {
   const currentPasswordError = errors.currentPassword?.message ?? refusal.onCurrentPassword;
   const newPasswordError = errors.password?.message ?? refusal.onNewPassword;
   const isBusyInputs = isPending || isSubmitting;
+  const successRef = useRef<HTMLParagraphElement>(null);
 
   // The fields were disabled while the request ran, which took the focus away from the form.
   useEffect(() => {
     if (refusal.onCurrentPassword || refusal.onForm) setFocus("currentPassword");
     else if (refusal.onNewPassword) setFocus("password");
   }, [refusal, setFocus]);
+
+  // For the same reason, after a success it goes to what happened, as in `SessionsCard`.
+  useEffect(() => {
+    if (isSuccess) successRef.current?.focus();
+  }, [isSuccess]);
 
   // See the note in ForgotPasswordForm: onSubmit must receive a sync handler.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -79,7 +85,12 @@ const ChangePasswordForm = () => {
         >
           {refusal.onForm ? <ErrorMessage message={refusal.onForm} /> : null}
           {isSuccess ? (
-            <p role="status" className="text-sm text-ink">
+            <p
+              ref={successRef}
+              role="status"
+              tabIndex={-1}
+              className="text-sm text-ink focus:outline-none"
+            >
               {PASSWORD_CHANGED_MESSAGE}
             </p>
           ) : null}
