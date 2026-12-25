@@ -85,6 +85,10 @@ These are enforced by review:
 - **Never reference a palette variable from a component.** Components consume layer 2 or layer 5. If no semantic token expresses what you need, add one to `semantic.css`, defined for both themes.
 - **Never write an arbitrary font size.** Use the named scale: `text-h3`, `text-body1`, `text-caption`. In recipe CSS, read it with `theme("fontSize.caption")` rather than repeating the value.
 - **New values must match the current look.** Add a token that reproduces an existing value instead of silently restyling. The brand identity is fixed input: palette values, brand mapping, Button colour tokens, fonts and type scale.
+- **A `p` or a heading sets its own colour and size** on a box whose colour does not follow the
+  theme, such as `bg-status-info-bg`, which stays light in both. `typography.css` styles the element
+  itself, so it inherits neither from the box: two notices were light on light in the dark theme
+  (#331, #348). jsdom cannot see it, so show the box to axe in the stack suite, in both themes.
 - **Theme switching** is `data-theme` on `<html>` (`darkMode: ["class", '[data-theme="dark"]']`, driven by `next-themes`, whose inline script applies it before paint). A bare `.dark` class does nothing.
 - **A list picks its table or its cards in CSS, at `sm`.** Render both, with `hidden sm:block` on the table and `sm:hidden` on the cards and their sort chips; never choose the variant with `useMediaQuery`. `lg` is the shell's breakpoint, not a list's ([ADR-0035](../../docs/explanation/decisions/adr-0035-a-list-picks-table-or-cards-in-css-at-sm.md)).
 - **A styling sweep ships with the rule that stops it recurring.** Replacing strays one by one is
