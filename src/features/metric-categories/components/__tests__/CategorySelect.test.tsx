@@ -9,7 +9,8 @@ const mockUseCategoryTypeahead = jest.fn();
 const mockCreateMetricCategory = jest.fn();
 
 jest.mock("@/features/metric-categories/useCategoryTypehead", () => ({
-  useCategoryTypeahead: (...args: unknown[]) => mockUseCategoryTypeahead(...args),
+  // The real one also says which text its answer is for.
+  useCategoryTypeahead: (query: string) => ({ q: query.trim(), ...mockUseCategoryTypeahead() }),
 }));
 
 jest.mock("@/features/metric-categories/hooks", () => ({

@@ -11,7 +11,14 @@ const VISIBLE = "be.visible";
 const GONE = "not.exist";
 const CONTAINS = "contain.text";
 const HAS_VALUE = "have.value";
+const HAS_ATTR = "have.attr";
 const NAME = 'input[name="name"]';
+const UNIT = 'input[name="defaultUnit"]';
+const DESCRIPTION = 'textarea[name="description"]';
+const CATEGORY_FIELD = 'input[role="combobox"][placeholder^="Search category"]';
+const OPTION = "[role=option]";
+const METRICS_URL = "/metrics";
+const NEW_METRIC_URL = `${METRICS_URL}/new`;
 const DIALOG = '[role="dialog"]';
 const PICKER = ".category-select-preview";
 const NEW_METRIC = "Add Metric";
@@ -69,6 +76,14 @@ describe("The metrics of a category", () => {
     });
   };
 
+  /** Ariakit learns about an option just after it shows, so a press that did nothing is repeated. */
+  const arrowDownTo = (option: () => Cypress.Chainable<JQuery>, presses = 5) => {
+    cy.focused().type("{downArrow}");
+    option().then(($option) => {
+      if (presses > 1 && !$option.is("[data-active-item]")) arrowDownTo(option, presses - 1);
+    });
+  };
+
   before(() => {
     preflightStack();
     registerUser(user);
@@ -92,12 +107,58 @@ describe("The metrics of a category", () => {
     expectDialogOverPage(NEW_METRIC);
     cy.get(DIALOG).find(PICKER).should(CONTAINS, CATEGORY_NAME);
     cy.get(NAME).type("Weight");
-    cy.get('input[name="defaultUnit"]').type("kg");
+    cy.get(UNIT).type("kg");
     cy.get(SAVE).click();
 
     cy.get(DIALOG).should(GONE);
     cy.location(PATH).should("eq", categoryPage);
     cy.contains("tr", "Weight").should(VISIBLE);
+  });
+
+  // "Create" was a plain button in the list box: the arrow keys missed it, and axe refused it (#382).
+  it("adds a metric to a new category, which the picker creates from the keyboard", () => {
+    const category = `Growth ${STAMP}`;
+    const create = () => cy.contains(OPTION, `Create "${category}"`);
+    addMetric("Waist");
+    cy.visit(METRICS_URL);
+    // The list comes after the page's code runs, and the button does nothing before that.
+    cy.contains("tr", "Waist").should(VISIBLE);
+    cy.get('button[aria-label="Create Metric"]').click();
+    cy.get(NAME).type("Height");
+    cy.get(UNIT).type("cm");
+    cy.get(CATEGORY_FIELD).type(category);
+
+    create().should(VISIBLE);
+    cy.checkPageA11y("new metric, category picker offers to create");
+    arrowDownTo(create);
+    create().should(HAS_ATTR, "data-active-item");
+    cy.focused().type("{enter}");
+
+    cy.get(PICKER).should(CONTAINS, category);
+    cy.get(SAVE).click();
+    cy.location(PATH).should("eq", METRICS_URL);
+    cy.contains("tr", "Height").should(CONTAINS, category);
+  });
+
+  // Closing the list took the focus back, which opened it again (#400).
+  it("lets the user leave the category field while its list is open", () => {
+    const openList = () => {
+      cy.get(CATEGORY_FIELD).click();
+      cy.contains(OPTION, CATEGORY_NAME).should(VISIBLE);
+    };
+    const expectLeft = () => {
+      cy.focused().should(HAS_ATTR, "name", "description");
+      cy.get("[role=listbox]").should("not.be.visible");
+    };
+    cy.visit(NEW_METRIC_URL);
+
+    openList();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    expectLeft();
+
+    openList();
+    cy.get(DESCRIPTION).click();
+    expectLeft();
   });
 
   it("keeps the category when the page is reloaded with the dialog open", () => {
@@ -153,7 +214,7 @@ describe("The metrics of a category", () => {
     cy.contains("tr", category).click();
     cy.contains("button", "Create a metric").click();
     cy.get(NAME).type("Pulse");
-    cy.get('input[name="defaultUnit"]').type("bpm");
+    cy.get(UNIT).type("bpm");
     cy.get(SAVE).click();
     cy.get(DIALOG).should(GONE);
     backToCategories();
@@ -183,7 +244,7 @@ describe("The metrics of a category", () => {
     pressOnCard("Stretch", "Edit");
     cy.get(DIALOG).find('button[aria-label="Clear selected category"]').click();
     cy.get(DIALOG).find('input[role="combobox"]').type(to);
-    cy.contains("[role=option]", to).click();
+    cy.contains(OPTION, to).click();
     cy.get(DIALOG).find(PICKER).should(CONTAINS, to);
     cy.get(SAVE).click();
     cy.get(DIALOG).should(GONE);
@@ -197,7 +258,7 @@ describe("The metrics of a category", () => {
     const before = `Before ${STAMP}`;
     const after = `After ${STAMP}`;
     addCategory(before).then((id) => addMetric("Posture", id));
-    cy.visit("/metrics");
+    cy.visit(METRICS_URL);
     cy.contains("tr", "Posture").should(CONTAINS, before);
 
     follow(LIST_URL);
@@ -206,7 +267,7 @@ describe("The metrics of a category", () => {
     cy.get(DIALOG).find(NAME).should(HAS_VALUE, before).clear().type(after);
     cy.get(DIALOG).contains("button", "Save").click();
     cy.get(DIALOG).should(GONE);
-    follow("/metrics");
+    follow(METRICS_URL);
     cy.contains("tr", "Posture").should(CONTAINS, after);
 
     follow(LIST_URL);
@@ -215,7 +276,7 @@ describe("The metrics of a category", () => {
     pressOnCard(after, "Delete");
     cy.contains("li", after).should(GONE);
     cy.viewport(1280, 800);
-    follow("/metrics");
+    follow(METRICS_URL);
     cy.contains("tr", "Posture").should("not.contain.text", after);
   });
 

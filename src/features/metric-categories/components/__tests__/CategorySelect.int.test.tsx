@@ -2,9 +2,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
+import type { FormEvent } from "react";
 
 import CategorySelect from "@/features/metric-categories/components/CategorySelect";
+import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
@@ -14,12 +16,14 @@ const AT = "2026-12-20T08:00:00.000Z";
 const FAILED = "Categories couldn't be loaded.";
 const NONE_FOUND = "No categories found";
 const TRY_AGAIN = { name: "Try again" };
+const CATEGORIES = "/api/proxy/metric-categories";
+const ACTIVE = "data-active-item";
 
 /** The picker's backend, with one category. The test decides whether its requests fail. */
 const backend = () => {
   const state = { fails: true };
   server.use(
-    http.get("/api/proxy/metric-categories", () =>
+    http.get(CATEGORIES, () =>
       state.fails
         ? HttpResponse.json({ status: "fail", message: "Bad request" }, { status: 400 })
         : HttpResponse.json({
@@ -48,15 +52,20 @@ const backend = () => {
   return state;
 };
 
-const renderPicker = (onChange = jest.fn()) => ({
-  onChange,
-  ...renderWithProviders(
-    <>
-      <label htmlFor="category">Category</label>
-      <CategorySelect id="category" catId={null} onChange={onChange} />
-    </>,
-  ),
-});
+const renderPicker = (onChange = jest.fn()) => {
+  const onSubmit = jest.fn((event: FormEvent) => event.preventDefault());
+  return {
+    onChange,
+    onSubmit,
+    ...renderWithProviders(
+      <form method="post" onSubmit={onSubmit}>
+        <label htmlFor="category">Category</label>
+        <CategorySelect id="category" catId={null} onChange={onChange} />
+        <button type="submit">Save</button>
+      </form>,
+    ),
+  };
+};
 
 /**
  * Presses the down arrow until `option` is the active one. Ariakit learns about a new option on the
@@ -64,8 +73,8 @@ const renderPicker = (onChange = jest.fn()) => ({
  */
 const arrowDownTo = (user: ReturnType<typeof userEvent.setup>, option: HTMLElement) =>
   waitFor(async () => {
-    if (!option.hasAttribute("data-active-item")) await user.keyboard("{ArrowDown}");
-    expect(option).toHaveAttribute("data-active-item");
+    if (!option.hasAttribute(ACTIVE)) await user.keyboard("{ArrowDown}");
+    expect(option).toHaveAttribute(ACTIVE);
   });
 
 describe("CategorySelect when its categories cannot be loaded", () => {
@@ -122,7 +131,7 @@ describe("CategorySelect when its categories cannot be loaded", () => {
     await user.type(screen.getByRole("combobox"), "Health");
 
     await screen.findByRole("option", TRY_AGAIN);
-    expect(screen.queryByRole("button", { name: /create/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/create/i)).not.toBeInTheDocument();
   });
 
   it("keeps loading while there is no connection", async () => {
@@ -151,5 +160,165 @@ describe("CategorySelect when it opens", () => {
     expect(screen.getByRole("dialog", { name: "Categories" })).toBeVisible();
     expect(screen.getByRole("listbox", { name: "Categories" })).toBeVisible();
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+// It was a plain button in the list box, which the arrow keys missed (#382).
+describe("CategorySelect when the typed category is new", () => {
+  const TYPED = "Growth";
+  const CREATE = { name: `Create "${TYPED}"` };
+  const CREATING = { name: "Creating…" };
+  const TAKEN = "Category already exists";
+
+  let consoleErrorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
+  /** The backend above, which finds nothing for a new name and can refuse to create it. */
+  const creatingBackend = () => {
+    const state = { isTaken: false, isHeld: false, isSlow: false, created: [] as unknown[] };
+    server.use(
+      http.get(CATEGORIES, async ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        if (state.isHeld) await delay("infinite");
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { items: [], nextCursor: null, sort: "-metricCount", limit: 15, q },
+        });
+      }),
+      http.post(CATEGORIES, async ({ request }) => {
+        state.created.push(await request.json());
+        if (state.isHeld) await delay("infinite");
+        if (state.isSlow) await delay(100);
+        return state.isTaken
+          ? HttpResponse.json({ status: "fail", message: TAKEN, data: null }, { status: 409 })
+          : HttpResponse.json(
+              {
+                status: "success",
+                message: "created",
+                data: {
+                  id: "c-2",
+                  ...CATEGORY_DEFAULTS,
+                  name: TYPED,
+                  createdAt: AT,
+                  updatedAt: AT,
+                },
+              },
+              { status: 201 },
+            );
+      }),
+    );
+    return state;
+  };
+
+  it("creates it, all from the keyboard", async () => {
+    const user = userEvent.setup();
+    const requests = creatingBackend();
+    const { onChange, onSubmit, container } = renderPicker();
+    await user.tab();
+    await user.keyboard(TYPED);
+
+    const create = await screen.findByRole("option", CREATE);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await arrowDownTo(user, create);
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
+    expect(requests.created).toEqual([
+      { name: TYPED, color: CATEGORY_DEFAULTS.color, icon: CATEGORY_DEFAULTS.icon },
+    ]);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("waits for the search before it offers to create it", async () => {
+    const user = userEvent.setup();
+    creatingBackend().isHeld = true;
+    renderPicker();
+
+    await user.type(screen.getByRole("combobox"), TYPED);
+
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.queryByText(CREATE.name)).not.toBeInTheDocument();
+  });
+
+  it("says why it could not create it, and tries again", async () => {
+    const user = userEvent.setup();
+    const requests = creatingBackend();
+    requests.isTaken = true;
+    const { onChange, container } = renderPicker();
+    const field = screen.getByRole("combobox");
+    await user.type(field, TYPED);
+    await arrowDownTo(user, await screen.findByRole("option", CREATE));
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(TAKEN);
+    expect(await axe(container)).toHaveNoViolations();
+    expect(field).toHaveValue(TYPED);
+    expect(onChange).not.toHaveBeenCalled();
+
+    // The option is still the active one, so Enter alone is enough.
+    requests.isTaken = false;
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
+    expect(requests.created).toHaveLength(2);
+  });
+
+  it("drops that message when the text changes", async () => {
+    const user = userEvent.setup();
+    creatingBackend().isTaken = true;
+    renderPicker();
+    const field = screen.getByRole("combobox");
+    await user.type(field, TYPED);
+    await user.click(await screen.findByRole("option", CREATE));
+    await screen.findByRole("alert");
+
+    await user.type(field, "s");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ignores Enter while it creates, and does not submit the form", async () => {
+    const user = userEvent.setup();
+    const requests = creatingBackend();
+    const { onSubmit } = renderPicker();
+    await user.type(screen.getByRole("combobox"), TYPED);
+    const create = await screen.findByRole("option", CREATE);
+    requests.isHeld = true;
+    await arrowDownTo(user, create);
+    await user.keyboard("{Enter}");
+
+    const creating = await screen.findByRole("option", CREATING);
+    expect(creating).toHaveAttribute("aria-disabled", "true");
+    expect(creating).toHaveAttribute(ACTIVE);
+    await user.keyboard("{Enter}");
+    await user.click(creating);
+
+    expect(requests.created).toHaveLength(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not take the focus back when the user has moved on", async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderPicker();
+    creatingBackend().isSlow = true;
+    await user.type(screen.getByRole("combobox"), TYPED);
+    await user.click(await screen.findByRole("option", CREATE));
+
+    const save = screen.getByRole("button", { name: "Save" });
+    act(() => save.focus());
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
+    expect(save).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });
