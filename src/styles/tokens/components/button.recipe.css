@@ -28,11 +28,24 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  .button:disabled,
-  .button[aria-disabled="true"] {
+  .button:disabled {
     background-color: hsl(var(--button-disabled-bg, var(--button-bg)) / 100%);
     color: hsl(var(--button-disabled-fg, var(--button-fg)) / 100%);
     opacity: var(--disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Dimmed by its colours, not by `opacity`: it can hold the focus (ADR-0078), and `opacity` would
+     fade the ring too, to 1.7:1 in the light theme. The text is mixed with the page, as `opacity`
+     did; see-through text mixes with the button, and "Loading…" was 1.3:1 in the dark theme. */
+  .button[aria-disabled="true"] {
+    border-color: hsl(var(--button-border, var(--border)) / var(--disabled-opacity));
+    background-color: hsl(var(--button-disabled-bg, var(--button-bg)) / var(--disabled-opacity));
+    color: color-mix(
+      in srgb,
+      hsl(var(--button-disabled-fg, var(--button-fg))) calc(var(--disabled-opacity) * 100%),
+      hsl(var(--bg))
+    );
     cursor: not-allowed;
   }
 

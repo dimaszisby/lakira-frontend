@@ -42,13 +42,25 @@ const getPaginationItems = (currentPage: number, totalPages: number): PageItem[]
   return items;
 };
 
-type PagerButtonProps = ComponentProps<"button"> & { isCurrent?: boolean };
+type PagerButtonProps = Omit<ComponentProps<"button">, "disabled"> & {
+  isCurrent?: boolean;
+  /** Ignores presses. The focus may be on it, so it is not `disabled` (ADR-0078). */
+  isOff?: boolean;
+};
 
-const PagerButton = ({ isCurrent = false, className, ...props }: PagerButtonProps) => (
+const PagerButton = ({
+  isCurrent = false,
+  isOff = isCurrent,
+  onClick,
+  className,
+  ...props
+}: PagerButtonProps) => (
   <button
     type="button"
+    onClick={isOff ? undefined : onClick}
     data-current={isCurrent ? "" : undefined}
     aria-current={isCurrent ? "page" : undefined}
+    aria-disabled={isOff || undefined}
     className={cn("pager-button", className)}
     {...props}
   />
@@ -74,9 +86,9 @@ export const Pagination = ({
     : Math.max(1, page);
 
   // With a known total the page bounds always apply; in cursor mode the caller decides.
-  const cursorPrevDisabled = typeof canPrev === "boolean" ? !canPrev : currentPage <= 1;
-  const prevDisabled = isKnownTotal ? currentPage <= 1 || canPrev === false : cursorPrevDisabled;
-  const nextDisabled = isKnownTotal
+  const isCursorPrevOff = typeof canPrev === "boolean" ? !canPrev : currentPage <= 1;
+  const isPrevOff = isKnownTotal ? currentPage <= 1 || canPrev === false : isCursorPrevOff;
+  const isNextOff = isKnownTotal
     ? currentPage >= totalPages || canNext === false
     : canNext === false;
 
@@ -89,7 +101,7 @@ export const Pagination = ({
     <nav aria-label={ariaLabel} className={cn("pager", className)}>
       <PagerButton
         aria-label="Previous page"
-        disabled={prevDisabled}
+        isOff={isPrevOff}
         onClick={() => goToPage(currentPage - 1)}
       >
         Prev
@@ -102,7 +114,6 @@ export const Pagination = ({
               key={item}
               aria-label={`Go to page ${item}`}
               isCurrent={item === currentPage}
-              disabled={item === currentPage}
               onClick={() => goToPage(item)}
             >
               {item}
@@ -121,7 +132,7 @@ export const Pagination = ({
 
       <PagerButton
         aria-label="Next page"
-        disabled={nextDisabled}
+        isOff={isNextOff}
         onClick={() => goToPage(currentPage + 1)}
       >
         Next

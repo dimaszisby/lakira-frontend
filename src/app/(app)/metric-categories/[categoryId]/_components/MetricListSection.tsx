@@ -30,8 +30,8 @@ import { handleApiError } from "@/services/api/handleApiError";
 import { useCategoryMetricSearchState } from "@/src/features/metrics/hooks/category-metric.search-state";
 import { Button } from "@/ui/Button";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { ErrorPanel } from "@/ui/ErrorPanel";
+import { LoadMore } from "@/ui/LoadMore";
 import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
@@ -213,7 +213,14 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   );
 
   const infiniteSection = (
-    <>
+    <LoadMore
+      items="metrics"
+      count={infinite.items.length}
+      hasMore={infinite.hasNextPage}
+      isLoading={infinite.isFetchingNextPage}
+      isError={infinite.isFetchNextPageError}
+      onLoadMore={() => void infinite.fetchNextPage()}
+    >
       <MetricTable
         metrics={infinite.items}
         sortBy={sortField}
@@ -225,22 +232,7 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         variant="mobile"
         onRowHover={handlePrefetchMetric}
       />
-      {infinite.hasNextPage ? (
-        <div className="flex flex-col items-center gap-2">
-          {infinite.isFetchNextPageError && !infinite.isFetchingNextPage ? (
-            <ErrorMessage message="Couldn't load more. Try again." className="w-auto" />
-          ) : null}
-          <Button
-            onClick={() => {
-              void infinite.fetchNextPage();
-            }}
-            disabled={infinite.isFetchingNextPage}
-          >
-            {infinite.isFetchingNextPage ? "Loading…" : "Load more"}
-          </Button>
-        </div>
-      ) : null}
-    </>
+    </LoadMore>
   );
 
   return (

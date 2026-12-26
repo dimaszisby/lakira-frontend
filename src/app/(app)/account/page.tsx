@@ -100,7 +100,7 @@ const AccountPage = () => {
               onClick={() => {
                 void refetch();
               }}
-              disabled={isFetching}
+              loading={isFetching}
             >
               {isFetching ? "Refreshing…" : "Refresh profile"}
             </Button>

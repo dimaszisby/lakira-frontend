@@ -115,6 +115,38 @@ describe("AccountPage integration", () => {
     expect(texts("definition")).toEqual(["testuser001", TEST_EMAIL, "Public"]);
   });
 
+  it("keeps the focus on Refresh profile while it refreshes", async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(mockProfile(200, profile));
+    renderWithProviders(<AccountPage />);
+    const button = await screen.findByRole("button", { name: "Refresh profile" });
+    server.use(
+      http.get(PROFILE_ENDPOINT, async () => {
+        await held;
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { ...profile, username: "renamed001" },
+        });
+      }),
+    );
+
+    await user.click(button);
+    expect(button).toHaveTextContent("Refreshing…");
+    // A browser drops the focus of a button that becomes `disabled`; jsdom does not (ADR-0078).
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    answer();
+    expect(await screen.findByText("renamed001")).toBeInTheDocument();
+    expect(button).toHaveTextContent("Refresh profile");
+    expect(button).toHaveFocus();
+  });
+
   // The notice itself is tested in EmailVerificationNotice.int.test.tsx. The dashboard's copy can
   // be closed, so this page always shows it (#331).
   it("asks an unverified user to confirm their address, with no way to close it", async () => {

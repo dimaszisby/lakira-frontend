@@ -1,3 +1,4 @@
+import { CATEGORY_DEFAULTS } from "../../../src/features/metric-categories/constants";
 import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
 
 // Every page of a list shows its own rows, however it is reached (#358, ADR-0076). The rules for
@@ -12,6 +13,12 @@ const LIST = "/metrics?mode=pages&limit=1&sort=name";
 const NEXT = 'button[aria-label="Next page"]';
 
 const pageButton = (page: number) => cy.get(`button[aria-label="Go to page ${page}"]`);
+
+/** A real key press. Space, since Cypress's own Enter does not press a button. */
+const pressKeyOn = (selector: string) => {
+  cy.get(selector).focus();
+  cy.press(Cypress.Keyboard.Keys.SPACE);
+};
 
 /** The page that is marked as open, with that page's row and no other. */
 const expectPage = (page: number, count = NAMES.length) => {
@@ -32,6 +39,7 @@ describe("The pages of a list", () => {
     signInSession(user);
     NAMES.forEach((name) => {
       cy.request("POST", METRICS, { name, defaultUnit: "kg", isPublic: false });
+      cy.request("POST", "/api/proxy/metric-categories", { ...CATEGORY_DEFAULTS, name });
     });
   });
 
@@ -56,7 +64,7 @@ describe("The pages of a list", () => {
 
     cy.get(NEXT).click();
     expectPage(4);
-    cy.get(NEXT).should("be.disabled");
+    cy.get(NEXT).should("have.attr", "aria-disabled", "true");
     // Pages 2, 3 and 4, and none of them twice.
     cy.get("@page.all").should("have.length", 3);
   });
@@ -75,6 +83,57 @@ describe("The pages of a list", () => {
     expectPage(1);
     cy.location("search").should("not.include", "page=");
   });
+
+  // A browser takes the focus off a button that becomes `disabled`, which jsdom does not do, so
+  // only this can show that a keyboard user keeps their place (#360, ADR-0078).
+  it("keeps the focus on the button that was pressed", () => {
+    cy.visit(`${LIST}&page=3`);
+    expectPage(3);
+
+    const presses = [
+      { label: "Next page", opens: 4 },
+      { label: "Next page", opens: 4 },
+      { label: "Go to page 2", opens: 2 },
+      { label: "Previous page", opens: 1 },
+      { label: "Previous page", opens: 1 },
+    ];
+    for (const { label, opens } of presses) {
+      pressKeyOn(`button[aria-label="${label}"]`);
+      expectPage(opens);
+      cy.focused().should("have.attr", "aria-label", label);
+    }
+  });
+
+  // Cards at every width for metrics. Categories draw a table and cards, and CSS hides one of them,
+  // so the focus must go to the one that shows.
+  for (const { list, path, width, opens, row } of [
+    { list: "metrics", path: "/metrics", width: 1280, opens: "metric", row: "button" },
+    { list: "categories", path: "/metric-categories", width: 1280, opens: "category", row: "tr" },
+    {
+      list: "categories",
+      path: "/metric-categories",
+      width: 390,
+      opens: "category",
+      row: "button",
+    },
+  ]) {
+    it(`goes on to the first new row after Load more: ${list} at ${width} px`, () => {
+      cy.viewport(width, 844);
+      cy.intercept("GET", `/api/proxy${path}?*`, (req) => {
+        req.continue((res) => {
+          res.setDelay(500);
+        });
+      });
+      cy.visit(`${path}?mode=scroll&limit=2&sort=name`);
+
+      pressKeyOn('button:contains("Load more")');
+      cy.focused().should("contain.text", "Loading…");
+      cy.focused().should("have.attr", "aria-label", `Open ${opens} ${NAMES[2]}`);
+      cy.focused().should("be.visible").and("match", row);
+      // Those were the last ones, so the button that was pressed is gone.
+      cy.contains("button", "Load more").should("not.exist");
+    });
+  }
 
   it("goes to the last page there is when the open page's only row is deleted", () => {
     // Below `sm`, where the list is cards: the desktop table has no delete control.
