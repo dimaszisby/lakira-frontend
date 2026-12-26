@@ -30,7 +30,7 @@ Nine jobs run side by side (ADR-0036): `checks`, `unit`, `fork`, `integration`, 
 | `security` | `security:scan` | `npm audit --omit=dev --audit-level=high`, production dependencies only (ADR-0023). A new advisory in a shipped package fails every PR, whatever the diff. |
 | `dependency-audit` (nightly, separate workflow) | `security:audit:full` | Every dependency. A failure here with green PRs means a development-tooling advisory: a task, not a broken branch. |
 | `secret-scan` | pinned gitleaks binary, full history | A digest mismatch in "Install gitleaks" means the download changed — stop and investigate, never update the digest to match. A hit means the secret is already public: rotation first, removal second. |
-| `api-contract` | `api:spec:check`, `api:types:check` | Failure means the backend shipped a contract change. Run `/sync-api-types`. This is expected drift, not a broken build. |
+| `api-contract` | `api:spec:check`, `api:types:check` | "Out of date" means the backend shipped a contract change: run `/sync-api-types`. This is expected drift, not a broken build. "Could not fetch" means GitHub did not send the spec after four tries, and nothing was compared: rerun the job (#377). |
 
 ## CI-versus-local deltas
 

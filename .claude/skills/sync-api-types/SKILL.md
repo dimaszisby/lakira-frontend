@@ -48,7 +48,7 @@ The Zod schemas in `src/types/api/zod-*.schema.ts` are **not** replaced by this.
 
 ## When CI fails
 
-The `api-contract` job failing means the backend shipped a change, not that the branch is broken. Run the sync, regenerate, commit both files together, and note the contract change in the PR body — a frontend change riding on a backend change has a deploy-ordering constraint (backend first).
+If the `api-contract` job says "could not fetch", GitHub did not send the spec after four tries and nothing was compared: rerun the job. Otherwise it failing means the backend shipped a change, not that the branch is broken. Run the sync, regenerate, commit both files together, and note the contract change in the PR body — a frontend change riding on a backend change has a deploy-ordering constraint (backend first).
 
 ## Commit
 
