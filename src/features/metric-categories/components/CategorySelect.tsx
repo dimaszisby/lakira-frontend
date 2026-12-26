@@ -29,6 +29,11 @@ export type CategorySelectProps = FieldProps & {
   ref?: Ref<HTMLInputElement>;
   catId: string | null;
   onChange: (id: string | undefined) => void;
+  /**
+   * Called on every change of the text, with whether the field now holds text that is not a chosen
+   * category. The form must not save while it does, or the text is lost (ADR-0080).
+   */
+  onUnchosenText?: (hasUnchosenText: boolean) => void;
   placeholder?: string;
   disabled?: boolean;
   /** Shown for the selected id until the typeahead results contain it. */
@@ -90,6 +95,7 @@ const CategorySelect = ({
   ref,
   catId,
   onChange,
+  onUnchosenText,
   placeholder = "Search category…",
   disabled = false,
   selectedOptionHint,
@@ -114,7 +120,7 @@ const CategorySelect = ({
 
   const {
     q: searchedQuery,
-    items: options,
+    items: found,
     isPending,
     isFetching,
     isError,
@@ -123,8 +129,10 @@ const CategorySelect = ({
     refetch,
   } = useCategoryTypeahead(query);
   const trimmedQuery = query.trim();
-  // The search follows the typing after a moment. Until it has, its answer is to an older text.
+  // The search follows the typing after a moment. Until it has, its answer is to an older text, and
+  // Enter would choose from the wrong rows.
   const isSearched = searchedQuery === trimmedQuery;
+  const options = isSearched ? found : [];
   const status = listStatus({
     items: options,
     isPending,
@@ -134,13 +142,20 @@ const CategorySelect = ({
   const { createMetricCategory, isPending: isCreating } = useCreateMetricCategory();
   const store = useComboboxStore({ value: query, setValue: setQuery, open, setOpen });
 
-  const selected = resolveSelected(catId, options, selectedOptionHint);
+  const selected = resolveSelected(catId, found, selectedOptionHint);
   const canCreate =
     // Without an answer for this text, the category may exist.
-    isSearched &&
     (status === "filled" || status === "empty") &&
     trimmedQuery.length >= MIN_CREATE_LENGTH &&
     !options.some((option) => option.name.toLowerCase() === trimmedQuery.toLowerCase());
+  /**
+   * The row Enter chooses: the exact name, as the list puts more used ones first, or else the first
+   * row, which `undefined` stands for. None without text, where Enter is for the form.
+   */
+  const rowToHighlight = (rows: { id: string; value?: string }[]) =>
+    trimmedQuery
+      ? rows.find((row) => row.value?.toLowerCase() === trimmedQuery.toLowerCase())?.id
+      : null;
   const refusalMessage = refusal?.name === trimmedQuery ? refusal.message : null;
   const showSelectedPreview = selected !== null && !query && !open;
 
@@ -158,6 +173,7 @@ const CategorySelect = ({
 
   const choose = (nextId: string | undefined) => {
     onChange(nextId);
+    onUnchosenText?.(false);
     setQuery("");
     store.setOpen(false);
   };
@@ -209,7 +225,14 @@ const CategorySelect = ({
             name={name}
             store={store}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              onUnchosenText?.(event.target.value.trim() !== "");
+            }}
+            // Highlights a row for the text, also on coming back to it, so that Enter chooses it. Any
+            // key pressed during the search would turn this off, so it is turned on by the answer.
+            autoSelect={status === "loading" ? false : "always"}
+            getAutoSelectId={rowToHighlight}
             placeholder={showSelectedPreview ? "" : placeholder}
             disabled={disabled}
             // Not a hardcoded autofocus — this is the passthrough for the
@@ -229,8 +252,11 @@ const CategorySelect = ({
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") setOpen(true);
               if (event.key === "Escape") setOpen(false);
-              // The option ignores it while it creates, and the form would be saved without it.
-              if (event.key === "Enter" && isCreating) event.preventDefault();
+              // The form would be saved without the category that is typed or being created.
+              if (event.key === "Enter" && (trimmedQuery || isCreating)) {
+                event.preventDefault();
+                setOpen(true);
+              }
             }}
             onBlur={(event) => {
               const next = event.relatedTarget as Node | null;

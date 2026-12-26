@@ -17,6 +17,8 @@ const UNIT = 'input[name="defaultUnit"]';
 const DESCRIPTION = 'textarea[name="description"]';
 const CATEGORY_FIELD = 'input[role="combobox"][placeholder^="Search category"]';
 const OPTION = "[role=option]";
+const ACTIVE = "data-active-item";
+const CREATE_METRIC = 'button[aria-label="Create Metric"]';
 const METRICS_URL = "/metrics";
 const NEW_METRIC_URL = `${METRICS_URL}/new`;
 const DIALOG = '[role="dialog"]';
@@ -80,7 +82,7 @@ describe("The metrics of a category", () => {
   const arrowDownTo = (option: () => Cypress.Chainable<JQuery>, presses = 5) => {
     cy.focused().type("{downArrow}");
     option().then(($option) => {
-      if (presses > 1 && !$option.is("[data-active-item]")) arrowDownTo(option, presses - 1);
+      if (presses > 1 && !$option.is(`[${ACTIVE}]`)) arrowDownTo(option, presses - 1);
     });
   };
 
@@ -123,7 +125,7 @@ describe("The metrics of a category", () => {
     cy.visit(METRICS_URL);
     // The list comes after the page's code runs, and the button does nothing before that.
     cy.contains("tr", "Waist").should(VISIBLE);
-    cy.get('button[aria-label="Create Metric"]').click();
+    cy.get(CREATE_METRIC).click();
     cy.get(NAME).type("Height");
     cy.get(UNIT).type("cm");
     cy.get(CATEGORY_FIELD).type(category);
@@ -131,7 +133,7 @@ describe("The metrics of a category", () => {
     create().should(VISIBLE);
     cy.checkPageA11y("new metric, category picker offers to create");
     arrowDownTo(create);
-    create().should(HAS_ATTR, "data-active-item");
+    create().should(HAS_ATTR, ACTIVE);
     cy.focused().type("{enter}");
 
     cy.get(PICKER).should(CONTAINS, category);
@@ -159,6 +161,36 @@ describe("The metrics of a category", () => {
     openList();
     cy.get(DESCRIPTION).click();
     expectLeft();
+  });
+
+  // The text was dropped, and the metric saved without a category (#401).
+  it("saves a typed category that Enter chooses, and not one that is only typed", () => {
+    const openForm = (name: string) => {
+      cy.visit(METRICS_URL);
+      cy.contains("tr", "Breath").should(VISIBLE);
+      cy.get(CREATE_METRIC).click();
+      cy.get(NAME).type(name);
+      cy.get(UNIT).type("bpm");
+      cy.get(CATEGORY_FIELD).type(CATEGORY_NAME.toLowerCase());
+      cy.contains(OPTION, CATEGORY_NAME).should(HAS_ATTR, ACTIVE);
+    };
+    addMetric("Breath");
+
+    openForm("Oxygen");
+    cy.focused().type("{enter}");
+    cy.get(PICKER).should(CONTAINS, CATEGORY_NAME);
+    cy.get(SAVE).click();
+    cy.get(DIALOG).should(GONE);
+    cy.contains("tr", "Oxygen").should(CONTAINS, CATEGORY_NAME);
+
+    openForm("Glucose");
+    cy.intercept("POST", "/api/proxy/metrics", cy.spy().as("saving"));
+    // Forced, as the button is off as soon as the press leaves the field.
+    cy.get(SAVE).click({ force: true });
+    cy.contains("Choose a category from the list, or clear the text.").should(VISIBLE);
+    cy.get(SAVE).should("be.disabled");
+    cy.checkPageA11y("new metric, category typed but not chosen");
+    cy.get("@saving").should("not.have.been.called");
   });
 
   it("keeps the category when the page is reloaded with the dialog open", () => {

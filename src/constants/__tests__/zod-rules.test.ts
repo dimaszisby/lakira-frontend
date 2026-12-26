@@ -1,8 +1,9 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 import { ZodMessages } from "@/constants/zod-messages";
 import {
   EMAIL_MAX_LENGTH,
+  EMAIL_PATTERN,
   METRIC_CATEGORY_NAME_MAX_LENGTH,
   METRIC_CATEGORY_NAME_PATTERN,
   METRIC_CATEGORY_NO_NUL_PATTERN,
@@ -337,7 +338,7 @@ describe("password and email rules", () => {
     const email = contractProperty(schema, "email");
 
     expect(email.maxLength).toBe(EMAIL_MAX_LENGTH);
-    expect(email.pattern).toBe(z.regexes.email.source);
+    expect(email.pattern).toBe(EMAIL_PATTERN.source);
   });
 
   it.each([
@@ -394,12 +395,33 @@ describe("password and email rules", () => {
   });
 
   it("accepts an email of 254 characters and refuses one of 255", () => {
-    const domain = "@example.com";
+    // Every part but the last at its own limit: 64 before the "@", and 63 in the domain.
+    const part = "b".repeat(63);
+    const emailOf = (length: number) => {
+      const start = `${"a".repeat(64)}@${part}.${part}.`;
+      return `${start}${"c".repeat(length - start.length - 4)}.com`;
+    };
 
-    expect(messageFor(zEmail, `${"a".repeat(254 - domain.length)}${domain}`)).toBeUndefined();
-    expect(messageFor(zEmail, `${"a".repeat(255 - domain.length)}${domain}`)).toBe(
-      ZodMessages.user.emailMax,
-    );
+    expect(emailOf(254)).toHaveLength(254);
+    expect(messageFor(zEmail, emailOf(254))).toBeUndefined();
+    expect(messageFor(zEmail, emailOf(255))).toBe(ZodMessages.user.emailMax);
     expect(messageFor(zEmail, "nope")).toBe(ZodMessages.user.emailInvalid);
   });
+
+  // No account can hold these, and the backend answers them with a 400 (lakira-backend #519).
+  it.each([
+    ["65 characters before the @", `${"a".repeat(65)}@example.com`],
+    ["a domain part of 64 characters", `john@${"b".repeat(64)}.com`],
+    ["a domain part that ends in a hyphen", "john@example-.com"],
+    ["a last part of 64 letters", `john@example.${"c".repeat(64)}`],
+  ])("refuses an email with %s, with its message", (_label, value) => {
+    expect(messageFor(zEmail, value)).toBe(ZodMessages.user.emailInvalid);
+  });
+
+  it.each(["john@my-example.com", "o'neil+lakira@example.co.uk", "j@x.io"])(
+    "accepts the email %s",
+    (value) => {
+      expect(messageFor(zEmail, value)).toBeUndefined();
+    },
+  );
 });

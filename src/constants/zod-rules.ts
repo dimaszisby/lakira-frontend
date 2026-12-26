@@ -58,13 +58,18 @@ export const zUsername = z
  * so the maximum counts bytes: 72 plain characters, fewer with accented letters or emoji.
  * `zNewPassword` is that rule. `LoginRequest` takes 6 characters and up, so that a password set
  * before the minimum was raised still signs in: login uses `zPassword`, and must not be held to the
- * new-password rule. Every email request takes at most 254 characters, in the same pattern as zod's
- * own email regex. `zod-rules.test.ts` compares all of these with the OpenAPI snapshot.
+ * new-password rule. Every email request takes at most 254 characters. Its pattern is zod's own email
+ * regex with the limits of an account's address: 64 characters before the "@", and 63 in each part
+ * of the domain, with no hyphen at its end (lakira-backend #519). `zod-rules.test.ts` compares all
+ * of these with the OpenAPI snapshot.
  */
 export const PASSWORD_MIN_LENGTH = 6;
 export const NEW_PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72;
 export const EMAIL_MAX_LENGTH = 254;
+export const EMAIL_PATTERN = new RegExp(
+  "^(?![^@]{65})(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$",
+);
 
 /**
  * The length of a string in UTF-8, counted per code point. `TextEncoder` would do, but the unit
@@ -81,7 +86,7 @@ const utf8ByteLength = (value: string): number => {
 
 export const zEmail = z
   .string()
-  .email({ message: ZodMessages.user.emailInvalid })
+  .email({ message: ZodMessages.user.emailInvalid, pattern: EMAIL_PATTERN })
   .max(EMAIL_MAX_LENGTH, { message: ZodMessages.user.emailMax });
 export const zPassword = z
   .string()

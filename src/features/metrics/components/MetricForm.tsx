@@ -26,6 +26,8 @@ import { Modal } from "@/ui/Modal";
 import { TextArea } from "@/ui/TextArea";
 import { TextField } from "@/ui/TextField";
 
+const UNCHOSEN_CATEGORY = "Choose a category from the list, or clear the text.";
+
 interface Props {
   onClose: () => void;
   /** Called instead of `onClose` after a deletion, when the page behind may be what is gone. */
@@ -134,6 +136,17 @@ export const MetricForm = ({
   // picking among them would show a Save refusal after a newer Delete refusal.
   const [actionError, setActionError] = useState<Error | null>(null);
 
+  // Text in the Category field that is not a chosen category would be lost by saving (ADR-0080). It
+  // is an error once the user is done with the field: they left it, or pressed "Save" from it.
+  const [hasUnchosenText, setHasUnchosenText] = useState(false);
+  const [isCategoryDone, setIsCategoryDone] = useState(false);
+  const isCategoryUnchosen = hasUnchosenText && isCategoryDone;
+
+  const handleUnchosenText = useCallback((hasText: boolean) => {
+    setHasUnchosenText(hasText);
+    setIsCategoryDone(false);
+  }, []);
+
   const isBusyInputs = isSubmitting || isCreating || isUpdating || isDeleting;
 
   const onValid = useCallback(
@@ -164,9 +177,15 @@ export const MetricForm = ({
 
   const handleFormSubmit: React.FormEventHandler<HTMLFormElement> = useCallback(
     (e) => {
+      // A screen reader, and a tap on some phones, press the button without leaving the field.
+      if (hasUnchosenText) {
+        e.preventDefault();
+        setIsCategoryDone(true);
+        return;
+      }
       void onSubmitForm(e);
     },
-    [onSubmitForm],
+    [onSubmitForm, hasUnchosenText],
   );
 
   const deleteMetricAsync = useCallback(async () => {
@@ -244,12 +263,17 @@ export const MetricForm = ({
             name="categoryId"
             control={control}
             render={({ field }) => (
-              <FormField invalid={!!errors.categoryId} error={errors.categoryId?.message}>
+              <FormField
+                invalid={!!errors.categoryId}
+                error={isCategoryUnchosen ? UNCHOSEN_CATEGORY : errors.categoryId?.message}
+              >
                 <FormField.Label>Category</FormField.Label>
                 <FormField.Control>
                   <CategorySelect
                     catId={field.value ?? null}
                     onChange={field.onChange}
+                    onUnchosenText={handleUnchosenText}
+                    onBlur={() => setIsCategoryDone(true)}
                     selectedOptionHint={startCategory ?? null}
                     disabled={isBusyInputs}
                   />
@@ -288,7 +312,7 @@ export const MetricForm = ({
             type="submit"
             variant="primary"
             leftIcon={<FloppyDisk size={20} />}
-            disabled={isBusyInputs || !isValid}
+            disabled={isBusyInputs || !isValid || isCategoryUnchosen}
             block
             aria-label="Save Metric"
           >
