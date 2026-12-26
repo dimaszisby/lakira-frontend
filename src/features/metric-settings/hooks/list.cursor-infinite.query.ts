@@ -3,7 +3,6 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useOrganizationId } from "@/features/organizations/context";
-import { httpStatusFrom } from "@/services/api/http-status";
 import { getNextCursor, makeInfiniteItemsSelect } from "@/utils/cursor/page-map";
 
 import { getMetricSettingsListViaCursor } from "../api";
@@ -59,12 +58,6 @@ export function useMetricSettingsListCursorInfinite(
      * While fetching the next page, TanStack already retains existing pages.
      * PlaceholderData can be removed to avoid mismatched shapes with `select`.
      */
-
-    retry: (count, err) => {
-      const status = httpStatusFrom(err);
-      if (status && status < 500 && status !== 429) return false;
-      return count < 2;
-    },
 
     staleTime: 30_000,
     gcTime: 5 * 60_000,

@@ -73,7 +73,7 @@ expect(await axe(container)).toHaveNoViolations();
 
 That is deliberate and stricter than a shared handler list — a test cannot pass while silently depending on a response it never declared. **Write your handlers in the test that needs them.** Add to `handlers.ts` only for a request every integration suite would otherwise repeat.
 
-**Refuse a request with a 4xx, unless its retries are the point.** `api.ts` sends a 5xx, a 429 or a dropped connection three more times, so the error takes 1.5 s to show, longer than `findBy` waits. A hook with its own `retry` adds seconds between tries, which a test client with `retryDelay: 0` removes (`DashboardContent.int.test.tsx`).
+**Refuse a request with a 4xx, unless its retries are the point.** `api.ts` sends a 5xx or a dropped connection three more times, so the error takes 1.5 s to show, longer than `findBy` waits (ADR-0077).
 
 **An arrow key needs its option to be registered, not only on screen.** Ariakit learns about a new option on the next animation frame, so on a slow machine a press right after `findByRole` moves nowhere. `pressUntilItMoves` (`src/test-utils/keyboard.ts`) repeats a press that did nothing, and the test then checks where the key led (#363). Where nothing is active yet, press until the option is, as `arrowDownTo` does in `CategorySelect.int.test.tsx` (#362).
 
@@ -152,7 +152,7 @@ failure is named as one in the run, and `test:e2e:public` takes the rest. Name a
 
 **Never lower a threshold to make a build pass.** Raise them as suites grow.
 
-The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own, and the retry policy in `src/services/api/api.ts`. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is well covered, roughly one suite per primitive.
+The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is well covered, roughly one suite per primitive.
 
 ## Rules
 

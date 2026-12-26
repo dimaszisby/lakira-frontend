@@ -3,7 +3,6 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useOrganizationId } from "@/features/organizations/context";
-import { httpStatusFrom } from "@/services/api/http-status";
 import { getNextCursor, makeInfiniteItemsSelect } from "@/utils/cursor/page-map";
 
 import { metricsKeys } from "../keys";
@@ -59,12 +58,6 @@ export function useMetricListInfiniteViaCursor(opts: UseMetricArgs & { enabled: 
     staleTime: 30_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
-
-    retry: (count, err) => {
-      const status = httpStatusFrom(err);
-      if (status && status < 500 && status !== 429) return false;
-      return count < 2;
-    },
 
     enabled: enabled,
   });

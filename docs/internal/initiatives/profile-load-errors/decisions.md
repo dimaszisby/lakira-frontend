@@ -30,7 +30,8 @@ information." with no reason.
 `withApiErrorHandling(() => api.get(...).then(unwrap), "fetchUserProfile")`. It returns the user
 or rethrows the original Axios error, so the one `handleApiError` call at the page reads the
 status. `useAuthProfileQuery` gains the retry rule the metrics list queries use: no retry on a 4xx
-other than 429, at most two otherwise.
+other than 429, at most two otherwise. (The retry rule was removed on 2026-12-26: only the request
+layer sends a failed request again, [ADR-0077](../../../explanation/decisions/adr-0077-only-the-request-layer-sends-a-failed-request-again.md).)
 
 **Options considered.**
 

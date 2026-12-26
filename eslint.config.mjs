@@ -88,6 +88,19 @@ const formMethodSelectors = [
   },
 ];
 
+/* A query has no retry rule of its own: src/services/api/api.ts sends a failed
+ * request again, and a second layer multiplies its tries. Eight queries had one, and
+ * a failing list was asked for 16 times (ADR-0077). `retry: false` changes nothing and
+ * stays allowed. `ObjectExpression` leaves out the `retry` that an error boundary takes
+ * from its props. src/__tests__/eslint-query-retry.test.ts fails if a directory loses it. */
+const queryRetrySelectors = [
+  {
+    selector: "ObjectExpression > Property[key.name='retry'][value.value!=false]",
+    message:
+      "Only src/services/api/api.ts sends a failed request again. Remove this retry. See ADR-0077.",
+  },
+];
+
 const config = [
   // What to ignore
   {
@@ -210,7 +223,7 @@ const config = [
 
       /* --- Enforce our memo pattern (disallow inline anonymous in memo) --- */
       // Prefer: define component first, then wrap at export: export default memo(Component)
-      "no-restricted-syntax": ["error", ...memoComponentSelectors],
+      "no-restricted-syntax": ["error", ...memoComponentSelectors, ...queryRetrySelectors],
 
       /* --- React Fast Refresh safety --- */
       // Next.js route files must export these alongside the component.
@@ -393,6 +406,7 @@ const config = [
       "no-restricted-syntax": [
         "error",
         ...memoComponentSelectors,
+        ...queryRetrySelectors,
         ...errorMessageSelectors,
         ...formMethodSelectors,
         { selector: `Literal[value=${OPACITY_TINT_PATTERN}]`, message: TINT_MESSAGE },

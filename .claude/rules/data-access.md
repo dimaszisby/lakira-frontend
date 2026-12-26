@@ -23,7 +23,9 @@ component → TanStack Query hook → feature api.ts → axios (src/services/api
 
 `src/services/api/api.ts` resolves its base URL as `/api/proxy` in the browser; on the server it is this server on loopback, `http://127.0.0.1:$PORT` (`resolveSelfOrigin()`), so a server-side call never leaves the container ([ADR-0050](../../docs/explanation/decisions/adr-0050-server-side-calls-carry-the-browsers-address-and-reach-the-proxy-on-loopback.md)). It used to be the public origin, `NEXT_PUBLIC_APP_URL` and its fallbacks, which sent the call out through the reverse proxy and rendered 404 whenever that origin was not this server; `resolveAppOrigin()` now serves `robots.ts`, `sitemap.ts` and the protocol the proxy states in `X-Forwarded-Proto` ([ADR-0059](../../docs/explanation/decisions/adr-0059-the-proxy-writes-its-own-forwarded-and-caching-headers.md)). Never hardcode a backend URL in feature code.
 
-`axios-retry` retries three times with exponential backoff, but **only** for GET/HEAD/OPTIONS or when the caller supplies an `Idempotency-Key` header. If a POST needs to be safely retriable, pass `idempotencyKey` — do not loosen the retry policy.
+**Only `api.ts` sends a failed request again** ([ADR-0077](../../docs/explanation/decisions/adr-0077-only-the-request-layer-sends-a-failed-request-again.md)). `axios-retry` tries three more times over about 1.5 seconds, when no answer came or it was a 5xx, and **only** for GET/HEAD/OPTIONS or when the caller supplies an `Idempotency-Key` header. A 4xx is never sent again, a 429 included, and `Retry-After` is not waited out. If a POST needs to be safely retriable, pass `idempotencyKey` — do not loosen the retry policy.
+
+A query never has a `retry` of its own; lint refuses one. TanStack Query's retries are off in `src/app/providers.tsx`, because two layers multiply: a failing list was asked for 16 times (#359).
 
 ### The proxy
 
@@ -79,7 +81,7 @@ Two things to know:
 - `fetchUserProfile` rethrows like every other call. It returned `null` until 2026-10-16, which made a 401, a 403 and an outage look the same on the account page (kit `profile-load-errors`, D-01). A caller that wants "no profile" on failure handles the query's error itself; do not bring the `null` back.
 - The backend's own docs flag that 4xx/5xx bodies are under-specified in the OpenAPI spec, and its global error handler can emit shapes the spec does not describe. Treat `normalizeApiError` as the compatibility layer and add cases there rather than defensively in features.
 
-Backend rate limits you will hit: 100/15min per IP globally, 50/15min per user, 30/1min on analytics, and 10/hour per IP on `POST /auth/register` (`RATE_LIMIT_REGISTER_IP_MAX`, backend ADR-0053, since backend #127). A 429 is `retryable`, but `api.ts` retries it only for safe methods or a request carrying an `Idempotency-Key`. `registerUser` sends none on purpose: each retry would spend one of the user's hourly attempts. `RegisterForm.int.test.tsx` asserts the request goes out once.
+Backend rate limits you will hit: 100/15min per IP globally, 50/15min per user, 30/1min on analytics, and 10/hour per IP on `POST /auth/register` (`RATE_LIMIT_REGISTER_IP_MAX`, backend ADR-0053, since backend #127). `api.ts` never sends a 429 again (ADR-0077): each try would spend one of the user's attempts, and the wait can be 15 minutes. `registerUser` sends no `Idempotency-Key` on purpose, so that no other failure is sent again either. `RegisterForm.int.test.tsx` asserts that a 429 goes out once.
 
 ## TanStack Query
 

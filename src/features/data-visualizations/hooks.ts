@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useOrganizationId } from "@/features/organizations/context";
-import { isAbortError } from "@/src/services/api/isAbortError";
 
 import { getDashboardVisualizations, getMetricVisualization } from "./api";
 import { vizKeys } from "./keys";
@@ -21,7 +20,6 @@ export function useMetricVisualization(
     staleTime,
     gcTime,
     placeholderData: keepPreviousData,
-    retry: (count, err) => !isAbortError(err) && count < 2,
   });
 }
 
@@ -47,6 +45,5 @@ export function useDashboardVisualizations(
     // (register row F-67). The cached figures show at once; the request is usually a 304.
     refetchOnMount: "always",
     placeholderData: keepPreviousData,
-    retry: (count, err) => !isAbortError(err) && count < 2,
   });
 }

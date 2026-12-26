@@ -25,8 +25,11 @@ type ProvidersProps = {
   nonce?: string;
 };
 
+/** `src/services/api/api.ts` sends a failed request again, and nothing else does (ADR-0077). */
+const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 export const Providers = ({ children, nonce }: ProvidersProps) => {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(createQueryClient);
 
   return (
     <ThemeProvider

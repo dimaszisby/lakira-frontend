@@ -14,10 +14,14 @@ const METRICS = "/api/proxy/metrics";
 const CATEGORIES = "/api/proxy/metric-categories";
 const LOGS = "/api/proxy/metric-logs";
 const LOG_VALUE = "74.25";
+const METRICS_FAILED = "Your metrics couldn't be loaded";
+const ALERT = "main [role=alert]";
 const TRY_AGAIN = "Try again";
 const VISIBLE = "be.visible";
-// The app tries a request again for up to 15 seconds before it gives up.
-const GIVES_UP = { timeout: 25_000 };
+// The app sends a request three more times, over a second and a half, before it gives up (ADR-0077).
+// Two layers that each tried again made it 12 to 16 requests and 8 to 14 seconds (#359).
+const TRIES = 4;
+const GIVES_UP = { timeout: 6_000 };
 
 type Created = { data: { id: string } };
 type Place = {
@@ -25,8 +29,6 @@ type Place = {
   path: () => string;
   /** The request that fails. A `*` after `?` keeps a list apart from its own details. */
   request: string;
-  /** 503 is what a backend that is down answers, and the app retries it. A 400 is not worth it. */
-  status: 400 | 503;
   title: string;
   shows: () => Cypress.Chainable;
 };
@@ -71,12 +73,12 @@ describe("When something cannot be loaded", () => {
     cy.viewport(1280, 800);
   });
 
-  /** Refuses matching requests until the returned function is called. */
-  const refuse = (url: string, status: number): (() => void) => {
+  /** Refuses matching requests, which are `@refused`, until the returned function is called. */
+  const refuse = (url: string, status: number, headers = {}): (() => void) => {
     let refuses = true;
     cy.intercept("GET", url, (req) => {
-      if (refuses) req.reply(status, { status: "error", message: "Not now" });
-    });
+      if (refuses) req.reply(status, { status: "error", message: "Not now" }, headers);
+    }).as("refused");
     return () => {
       refuses = false;
     };
@@ -87,15 +89,13 @@ describe("When something cannot be loaded", () => {
       label: "metrics list",
       path: () => "/metrics?mode=pages",
       request: `${METRICS}?*`,
-      status: 503,
-      title: "Your metrics couldn't be loaded",
+      title: METRICS_FAILED,
       shows: () => cy.contains("tr", METRIC_NAMES[0]),
     },
     {
       label: "categories list",
       path: () => "/metric-categories?mode=pages",
       request: `${CATEGORIES}?*`,
-      status: 400,
       title: "Your categories couldn't be loaded",
       shows: () => cy.contains("tr", CATEGORY_NAME),
     },
@@ -103,7 +103,6 @@ describe("When something cannot be loaded", () => {
       label: "category's metrics",
       path: () => `/metric-categories/${categoryId}?mode=pages`,
       request: `${METRICS}?*`,
-      status: 400,
       title: "This category's metrics couldn't be loaded",
       shows: () => cy.contains("tr", METRIC_NAMES[0]),
     },
@@ -111,7 +110,6 @@ describe("When something cannot be loaded", () => {
       label: "metric's logs",
       path: () => `/metrics/${metricId}/logs`,
       request: `${LOGS}?*`,
-      status: 400,
       title: "This metric's logs couldn't be loaded",
       shows: () => cy.contains("tr", LOG_VALUE),
     },
@@ -119,7 +117,6 @@ describe("When something cannot be loaded", () => {
       label: "metric's chart",
       path: () => `/metrics/${metricId}`,
       request: "/api/proxy/analytics/**",
-      status: 400,
       title: "This chart couldn't be loaded",
       shows: () => cy.get("main canvas"),
     },
@@ -127,18 +124,19 @@ describe("When something cannot be loaded", () => {
       label: "dashboard",
       path: () => "/dashboard",
       request: "/api/proxy/analytics/dashboard*",
-      status: 400,
       title: "Your dashboard couldn't be loaded",
       shows: () => cy.contains("main", METRIC_NAMES[0]),
     },
   ];
 
-  for (const { label, path, request, status, title, shows } of PLACES) {
+  for (const { label, path, request, title, shows } of PLACES) {
     it(`says so on the ${label}, in both themes, and recovers`, () => {
-      const allow = refuse(request, status);
+      // What a backend that is down answers.
+      const allow = refuse(request, 503);
       cy.visitInTheme(path(), "light");
 
-      cy.contains("main [role=alert]", title, GIVES_UP).should(VISIBLE);
+      cy.contains(ALERT, title, GIVES_UP).should(VISIBLE);
+      cy.get("@refused.all").should("have.length", TRIES);
       cy.get("main")
         .invoke("text")
         .should("not.match", /no (metrics|categories|logs|visualization|data)\b/i);
@@ -162,13 +160,26 @@ describe("When something cannot be loaded", () => {
     });
   }
 
+  // The app used to wait that long before it asked again: up to 15 minutes of "loading".
+  it("does not wait as long as a refusal for too many requests says", () => {
+    const allow = refuse(`${METRICS}?*`, 429, { "retry-after": "900" });
+    cy.visit("/metrics?mode=pages");
+
+    cy.contains(ALERT, METRICS_FAILED, GIVES_UP).should(VISIBLE);
+    cy.get("@refused.all").should("have.length", 1);
+
+    cy.then(allow);
+    cy.contains("main button", TRY_AGAIN).click();
+    cy.contains("tr", METRIC_NAMES[0]).should(VISIBLE);
+  });
+
   it("keeps the rows when loading more fails", () => {
     cy.visit("/metrics?mode=scroll&limit=1");
     cy.contains("button", "Load more").should(VISIBLE);
     const allow = refuse(`${METRICS}?*`, 400);
 
     cy.contains("button", "Load more").click();
-    cy.contains("main [role=alert]", "Couldn't load more. Try again.").should(VISIBLE);
+    cy.contains(ALERT, "Couldn't load more. Try again.").should(VISIBLE);
     cy.contains(METRIC_NAMES[1]).should(VISIBLE);
 
     cy.then(allow);

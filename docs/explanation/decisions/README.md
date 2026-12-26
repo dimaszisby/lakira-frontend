@@ -102,6 +102,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0074](./adr-0074-the-confirmation-page-reads-the-session-cookies-presence.md)                       | The email confirmation page chooses where to go next by whether a session cookie is present    | Accepted       | 2026-12-25 | #331 (no kit)                       |
 | [ADR-0075](./adr-0075-a-refresh-carries-the-browsers-user-agent.md)                                      | A refresh carries the browser's User-Agent (extends ADR-0050)                                  | Accepted       | 2026-12-25 | #334 (no kit)                       |
 | [ADR-0076](./adr-0076-a-page-of-a-list-starts-where-the-page-before-it-ends.md)                          | A page of a list starts where the page before it ends                                          | Accepted       | 2026-12-25 | #358 (no kit)                       |
+| [ADR-0077](./adr-0077-only-the-request-layer-sends-a-failed-request-again.md)                            | Only the request layer sends a failed request again                                            | Accepted       | 2026-12-26 | #359 (no kit)                       |
 
 ## Where the other decisions went
 
