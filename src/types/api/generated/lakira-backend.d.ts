@@ -1183,7 +1183,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an organization invite
-         * @description Accepts a pending invite using the raw token from the invitation email. Returns a generic 400 for invalid, expired, or already-accepted tokens (anti-enumeration).
+         * @description Accepts a pending invite using the raw token from the invitation email. Returns a generic 400 for invalid, expired, or already-accepted tokens, and for an invite whose sender may no longer invite (anti-enumeration).
          */
         post: {
             parameters: {
@@ -1233,7 +1233,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a member from the organization
-         * @description Only organization owners can remove members. Cannot remove yourself or the last owner.
+         * @description Only organization owners can remove members. Cannot remove yourself or the last owner. Also deletes the pending invites that person sent, and the one to their own address.
          */
         delete: {
             parameters: {
@@ -1270,7 +1270,7 @@ export interface paths {
         head?: never;
         /**
          * Change a member's role
-         * @description Only organization owners can change roles. Cannot demote the last owner.
+         * @description Only organization owners can change roles. Cannot demote the last owner. Changing a role to member deletes the pending invites that person sent.
          */
         patch: {
             parameters: {
@@ -2605,7 +2605,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a user to the organization
-         * @description Sends an invitation email with a single-use token. Only owners and admins can invite, and only once their own email address is verified: an unverified inviter is answered 403. Inviting an address that already has a pending invite replaces it: a new token and expiry, the email sent again, the earlier link no longer accepted, and the newer role applies. A 409 means only that two invites for the same address raced.
+         * @description Sends an invitation email with a single-use token. Only owners and admins can invite, and only once their own email address is verified: an unverified inviter is answered 403. Inviting an address that already has a pending invite replaces it: a new token and expiry, the email sent again, the earlier link no longer accepted, and the newer role applies. An invite works only while its sender could still send it: it ends when they are removed, become a member, or change or reset their password, and they then invite again. An access token from before the sender's password change is answered 401. A 409 means only that two invites for the same address raced.
          */
         post: {
             parameters: {
