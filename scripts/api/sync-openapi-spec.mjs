@@ -30,6 +30,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
+import { describeFetchError } from "../perf/signed-in-session.ts";
+import { fetchText } from "./fetch-text.ts";
+
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 const SNAPSHOT = path.join(REPO_ROOT, "docs", "reference", "api", "lakira-backend-openapi.json");
 const SPEC_SUBPATH = path.join("docs", "reference", "api", "lakira-backend-openapi.json");
@@ -66,13 +69,24 @@ async function fetchSource({ kind, location }) {
     return readFile(location, "utf8");
   }
 
-  const response = await fetch(location);
-
-  if (!response.ok) {
-    fail(`could not fetch ${location} — HTTP ${response.status} ${response.statusText}`);
+  let tries = 1;
+  try {
+    return await fetchText(location, {
+      onRetry: (error, wait) => {
+        console.error(
+          `try ${tries} failed — ${describeFetchError(error)}; trying again in ${wait / 1000} s`,
+        );
+        tries += 1;
+      },
+    });
+  } catch (error) {
+    // Not drift: the job fails for this too, so the message has to tell the two apart (#377).
+    return fail(
+      `could not fetch ${location} — ${describeFetchError(error)}\n` +
+        "Nothing was compared, so this says nothing about the snapshot." +
+        (tries > 1 ? ` It failed ${tries} times: run it again in a few minutes.` : ""),
+    );
   }
-
-  return response.text();
 }
 
 /** Stable stringify so key order never registers as drift. */
