@@ -105,6 +105,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0077](./adr-0077-only-the-request-layer-sends-a-failed-request-again.md)                            | Only the request layer sends a failed request again                                            | Accepted       | 2026-12-26 | #359 (no kit)                       |
 | [ADR-0078](./adr-0078-a-button-that-may-hold-the-focus-is-not-disabled.md)                               | A button that may hold the focus is not disabled                                               | Accepted       | 2026-12-26 | #360 (no kit)                       |
 | [ADR-0079](./adr-0079-a-deletion-leaves-the-page-of-what-is-gone.md)                                     | A deletion leaves the page of what is gone                                                     | Accepted       | 2026-12-26 | #388 (no kit)                       |
+| [ADR-0080](./adr-0080-text-in-the-category-field-is-not-dropped.md)                                      | Text in the Category field is not dropped                                                      | Accepted       | 2026-12-26 | #401 (no kit)                       |
 
 ## Where the other decisions went
 

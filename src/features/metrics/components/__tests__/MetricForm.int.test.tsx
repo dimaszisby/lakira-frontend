@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -273,6 +273,129 @@ describe("MetricForm integration", () => {
       await waitFor(() => expect(saved).toHaveLength(1));
 
       expect(saved[0]).toMatchObject({ categoryId: null });
+    });
+  });
+
+  // It looked chosen, and the metric was saved without it (#401).
+  describe("with a category typed but not chosen", () => {
+    const LEFTOVER = "Choose a category from the list, or clear the text.";
+    const strength = {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Strength",
+      color: "#E897A3",
+      icon: "🔥",
+    };
+
+    const openWithText = async (initialMetric: MetricFormInitial | null = null) => {
+      const saved: Array<{ categoryId: string | null }> = [];
+      const answer = async ({ request }: { request: Request }) => {
+        saved.push((await request.json()) as { categoryId: string | null });
+        return HttpResponse.json({ status: "success", message: "ok", data: { id: metricId } });
+      };
+      server.use(
+        http.get("/api/proxy/metric-categories", () =>
+          HttpResponse.json({
+            status: "success",
+            message: "ok",
+            data: {
+              items: [
+                {
+                  ...strength,
+                  metricCount: 0,
+                  createdAt: fixedDateTime,
+                  updatedAt: fixedDateTime,
+                },
+              ],
+              sort: "-metricCount",
+              limit: 15,
+            },
+          }),
+        ),
+        mockDuplicateMetricLookup(),
+        http.post(metricsEndpoint, answer),
+        http.put(`${metricsEndpoint}/:id`, answer),
+      );
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(
+        <MetricForm initialMetric={initialMetric} onClose={jest.fn()} />,
+      );
+      await waitForCategoryTypeaheadIdle();
+      if (!initialMetric) {
+        await user.type(screen.getByLabelText(/metric name/i), "A");
+        await user.type(screen.getByLabelText(/default unit/i), defaultUnit);
+      }
+      const field = screen.getByRole("combobox");
+      const save = screen.getByRole("button", { name: /save metric/i });
+      await waitFor(() => expect(save).toBeEnabled());
+
+      await user.type(field, "stre");
+      expect(screen.queryByText(LEFTOVER)).not.toBeInTheDocument();
+      return { user, saved, container, field, save };
+    };
+
+    const openWithLeftover = async (initialMetric: MetricFormInitial | null = null) => {
+      const form = await openWithText(initialMetric);
+      await form.user.click(screen.getByLabelText(/description/i));
+      return form;
+    };
+
+    // As a screen reader does, and a tap on some phones: the field is never left.
+    it("does not save when the button is pressed without moving the focus", async () => {
+      const { saved, field, save } = await openWithText();
+
+      fireEvent.click(save);
+
+      expect(await screen.findByText(LEFTOVER)).toBeInTheDocument();
+      expect(field).toHaveFocus();
+      expect(save).toBeDisabled();
+      await settleAsyncUpdates();
+      expect(saved).toHaveLength(0);
+    });
+
+    it("says so and does not save, until the text is cleared", async () => {
+      const { user, saved, container, field, save } = await openWithLeftover();
+
+      expect(await screen.findByText(LEFTOVER)).toBeInTheDocument();
+      expect(field).toBeInvalid();
+      expect(field).toHaveAccessibleDescription(LEFTOVER);
+      expect(field).toHaveValue("stre");
+      expect(save).toBeDisabled();
+      expect(await axe(container)).toHaveNoViolations();
+
+      await user.clear(field);
+      expect(screen.queryByText(LEFTOVER)).not.toBeInTheDocument();
+      await user.click(save);
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).toMatchObject({ categoryId: null });
+    });
+
+    it("saves the category that is chosen on coming back", async () => {
+      const { user, saved, field, save } = await openWithLeftover();
+      await screen.findByText(LEFTOVER);
+
+      await user.click(field);
+      const option = await screen.findByRole("option", { name: /strength/i });
+      await waitFor(() => expect(option).toHaveAttribute("data-active-item"));
+      await user.keyboard("{Enter}");
+
+      expect(screen.queryByText(LEFTOVER)).not.toBeInTheDocument();
+      await user.click(save);
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).toMatchObject({ categoryId: strength.id });
+    });
+
+    it("returns to the metric's own category when the text is cleared", async () => {
+      const category = { ...strength, id: "44444444-4444-4444-8444-444444444444", name: "Health" };
+      const { user, saved, field, save } = await openWithLeftover({ ...existingMetric, category });
+      await screen.findByText(LEFTOVER);
+      expect(save).toBeDisabled();
+
+      await user.clear(field);
+      await user.click(screen.getByLabelText(/description/i));
+      expect(screen.getByText("Health")).toBeInTheDocument();
+      await user.click(save);
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).toMatchObject({ categoryId: category.id });
     });
   });
 

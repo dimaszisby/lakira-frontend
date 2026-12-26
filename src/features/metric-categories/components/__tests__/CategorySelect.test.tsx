@@ -25,6 +25,8 @@ jest.mock("@ariakit/react", () => {
 
   type MockComboboxProps = React.InputHTMLAttributes<HTMLInputElement> & {
     store?: unknown;
+    autoSelect?: unknown;
+    getAutoSelectId?: unknown;
   };
 
   type MockComboboxListProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -34,6 +36,7 @@ jest.mock("@ariakit/react", () => {
   type MockComboboxPopoverProps = React.HTMLAttributes<HTMLDivElement> & {
     children?: React.ReactNode;
     sameWidth?: boolean;
+    autoFocusOnHide?: boolean;
     gutter?: number;
     store?: unknown;
   };
@@ -41,11 +44,17 @@ jest.mock("@ariakit/react", () => {
   type MockComboboxItemProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
     children?: React.ReactNode;
     setValueOnClick?: boolean;
+    accessibleWhenDisabled?: boolean;
   };
 
   const MockCombobox = ReactRuntime.forwardRef<HTMLInputElement, MockComboboxProps>(
     (props, ref) => {
-      const { store: _store, ...rest } = props;
+      const {
+        store: _store,
+        autoSelect: _autoSelect,
+        getAutoSelectId: _getAutoSelectId,
+        ...rest
+      } = props;
       return <input ref={ref} {...rest} />;
     },
   );
@@ -75,12 +84,22 @@ jest.mock("@ariakit/react", () => {
     }) => ({ value, setValue, open, setOpen }),
     Combobox: MockCombobox,
     ComboboxPopover: ({ children, ...props }: MockComboboxPopoverProps) => {
-      const { sameWidth: _sameWidth, gutter: _gutter, store: _store, ...rest } = props;
+      const {
+        sameWidth: _sameWidth,
+        autoFocusOnHide: _autoFocusOnHide,
+        gutter: _gutter,
+        store: _store,
+        ...rest
+      } = props;
       return <div {...rest}>{children}</div>;
     },
     ComboboxList: MockComboboxList,
     ComboboxItem: ({ children, ...props }: MockComboboxItemProps) => {
-      const { setValueOnClick: _setValueOnClick, ...rest } = props;
+      const {
+        setValueOnClick: _setValueOnClick,
+        accessibleWhenDisabled: _accessibleWhenDisabled,
+        ...rest
+      } = props;
       return (
         <button type="button" {...rest}>
           {children}

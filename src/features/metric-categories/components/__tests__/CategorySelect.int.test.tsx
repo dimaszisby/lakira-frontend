@@ -12,6 +12,7 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 // The real combobox: `CategorySelect.test.tsx` replaces Ariakit, so it cannot show what the
 // keyboard reaches.
+const SORT = "-metricCount";
 const AT = "2026-12-20T08:00:00.000Z";
 const FAILED = "Categories couldn't be loaded.";
 const NONE_FOUND = "No categories found";
@@ -42,7 +43,7 @@ const backend = () => {
                 },
               ],
               nextCursor: null,
-              sort: "-metricCount",
+              sort: SORT,
               limit: 15,
               q: "",
             },
@@ -163,6 +164,113 @@ describe("CategorySelect when it opens", () => {
   });
 });
 
+// Enter with no active option went to the form, which was saved without the category (#401).
+describe("CategorySelect when Enter is pressed on typed text", () => {
+  /** A backend that searches these names, in this order. A search waits while `held` is pending. */
+  const searching = (...names: string[]) => {
+    const state = { held: Promise.resolve() };
+    server.use(
+      http.get(CATEGORIES, async ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        if (q) await state.held;
+        const items = names
+          .filter((name) => name.toLowerCase().includes(q.toLowerCase()))
+          .map((name) => ({
+            ...CATEGORY_DEFAULTS,
+            id: `id of ${name}`,
+            name,
+            metricCount: 0,
+            createdAt: AT,
+            updatedAt: AT,
+          }));
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { items, nextCursor: null, sort: SORT, limit: 15, q },
+        });
+      }),
+    );
+    return state;
+  };
+  const option = (name: string) =>
+    screen.findByRole("option", {
+      name: (label) => label.replace(/[^a-z ]/gi, "").trim() === name,
+    });
+
+  it.each([
+    ["the exact name before a more used one", "health", "Health"],
+    ["the first match when no name is exact", "heal", "Mental Health"],
+  ])("chooses %s", async (_label, typed, chosen) => {
+    const user = userEvent.setup();
+    searching("Mental Health", "Health");
+    const { onChange, onSubmit } = renderPicker();
+
+    await user.type(screen.getByRole("combobox"), typed);
+    const expected = await option(chosen);
+    await waitFor(() => expect(expected).toHaveAttribute(ACTIVE));
+    await user.keyboard("{Enter}");
+
+    expect(onChange).toHaveBeenCalledWith(`id of ${chosen}`);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("chooses nothing before the search has answered, and the match once it has", async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    searching("Sleep", "Strength").held = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const { onChange, onSubmit } = renderPicker();
+    await user.click(screen.getByRole("combobox"));
+    await option("Sleep");
+
+    await user.keyboard("str{Enter}");
+
+    // Not the first of the rows that were there before the text.
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+
+    // That early Enter must not leave the answer without a highlighted row.
+    answer();
+    const strength = await option("Strength");
+    await waitFor(() => expect(strength).toHaveAttribute(ACTIVE));
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith("id of Strength");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("opens a closed list again, instead of submitting the form", async () => {
+    const user = userEvent.setup();
+    searching("Strength");
+    const { onChange, onSubmit } = renderPicker();
+    await user.type(screen.getByRole("combobox"), "str");
+    await option("Strength");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await user.keyboard("{Enter}");
+
+    const strength = await option("Strength");
+    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(strength).toHaveAttribute(ACTIVE));
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith("id of Strength");
+  });
+
+  it("still submits the form from an empty field", async () => {
+    const user = userEvent.setup();
+    searching("Strength");
+    const { onChange, onSubmit } = renderPicker();
+    await user.click(screen.getByRole("combobox"));
+    expect(await option("Strength")).not.toHaveAttribute(ACTIVE);
+
+    await user.keyboard("{Enter}");
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 // It was a plain button in the list box, which the arrow keys missed (#382).
 describe("CategorySelect when the typed category is new", () => {
   const TYPED = "Growth";
@@ -190,7 +298,7 @@ describe("CategorySelect when the typed category is new", () => {
         return HttpResponse.json({
           status: "success",
           message: "ok",
-          data: { items: [], nextCursor: null, sort: "-metricCount", limit: 15, q },
+          data: { items: [], nextCursor: null, sort: SORT, limit: 15, q },
         });
       }),
       http.post(CATEGORIES, async ({ request }) => {
@@ -238,6 +346,20 @@ describe("CategorySelect when the typed category is new", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole("combobox")).toHaveFocus();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("creates it on Enter alone, when nothing matches", async () => {
+    const user = userEvent.setup();
+    creatingBackend();
+    const { onChange, onSubmit } = renderPicker();
+    await user.type(screen.getByRole("combobox"), TYPED);
+    const create = await screen.findByRole("option", CREATE);
+
+    await waitFor(() => expect(create).toHaveAttribute(ACTIVE));
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("waits for the search before it offers to create it", async () => {
