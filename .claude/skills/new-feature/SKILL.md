@@ -47,7 +47,7 @@ Omit files for concerns the feature genuinely does not have. Do not relocate a c
    export const getX = (id: string, opts?: RequestOpts) =>
      withApiErrorHandling(() => api.get(`/x/${id}`, opts).then(unwrap), "getX");
    ```
-   Takes `opts: RequestOpts` for `signal` and `headers`. POSTs accept an optional `idempotencyKey` — without it, `axios-retry` will not retry them.
+   Takes `opts: RequestOpts` for `signal` and `headers`. POSTs accept an optional `idempotencyKey` — without it, `api.ts` will not send them again (ADR-0077).
 
 2. **`view-models.ts` and `mappers.ts`** — the DTO shape stops at the mapper. Nothing downstream of `toVM` sees a DTO field name.
 

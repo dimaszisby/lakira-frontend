@@ -1,7 +1,8 @@
 // utils/api.ts
 
+import type { AxiosError } from "axios";
 import axios from "axios";
-import axiosRetry, { isNetworkOrIdempotentRequestError } from "axios-retry";
+import axiosRetry, { isNetworkError } from "axios-retry";
 
 import { resolveSelfOrigin } from "@/lib/env";
 
@@ -29,28 +30,31 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Retry policy
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+/**
+ * A 4xx is an answer, and stays the same when the request is sent again. That includes a 429, whose
+ * wait can be 15 minutes. Anything that saves is sent again only when the caller gave it an
+ * idempotency key, since the first try may have worked.
+ */
+const isWorthAnotherTry = (error: AxiosError): boolean => {
+  const { method = "", headers } = error.config ?? {};
+  const isRepeatable =
+    SAFE_METHODS.includes(method.toUpperCase()) || !!headers?.["Idempotency-Key"];
+  const status = error.response?.status;
+  return isRepeatable && (status === undefined ? isNetworkError(error) : status >= 500);
+};
+
+/**
+ * The only place that sends a failed request again: TanStack Query's own retries are off in
+ * `src/app/providers.tsx`, because two layers multiply each other's tries (ADR-0077).
+ */
 axiosRetry(api, {
   retries: 3,
-  retryDelay: axiosRetry.exponentialDelay, // backoff + jitter
-  retryCondition: (error) => {
-    const method = (error.config?.method || "").toUpperCase();
-    const isSafeMethod = ["GET", "HEAD", "OPTIONS"].includes(method);
-    const hasIdemKey = !!error.config?.headers?.["Idempotency-Key"];
-
-    // Network issues or 429/5xx
-    const retriableServer =
-      (error.response?.status ?? 0) === 429 || (error.response?.status ?? 0) >= 500;
-
-    if (isSafeMethod) {
-      return isNetworkOrIdempotentRequestError(error) || retriableServer;
-    }
-    // Allow retrying POST/PUT only if caller provided idempotency key
-    if (hasIdemKey) {
-      return isNetworkOrIdempotentRequestError(error) || retriableServer;
-    }
-    return false;
-  },
+  // Backoff with jitter, 1.4 to 1.7 seconds in all. Without the error, whose `Retry-After` it would
+  // wait out while the page says "loading".
+  retryDelay: (tries) => axiosRetry.exponentialDelay(tries),
+  retryCondition: isWorthAnotherTry,
 });
 
 /** ----------------------------------------------------------------
@@ -99,7 +103,5 @@ axiosRetry(api, {
 //     return Promise.reject(error);
 //   }
 // );
-
-// Retries (safe + throttling). For POSTs use idempotency keys (see createMetric).
 
 export default api;

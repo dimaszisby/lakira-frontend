@@ -74,7 +74,7 @@ expect(await axe(container)).toHaveNoViolations();
 
 ## Where the gaps are
 
-Look for a `__tests__/` folder beside the source before choosing, since this list goes stale. The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own, and the retry policy in `src/services/api/api.ts`. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is already well covered.
+Look for a `__tests__/` folder beside the source before choosing, since this list goes stale. The thinnest areas are most feature `hooks/` files, the `mappers.ts` and `presenters/` files, which have no suite of their own. The error layer, the proxy, the auth routes and the key factories have suites; extend those. `src/components/ui/` is already well covered.
 
 ## Finishing
 

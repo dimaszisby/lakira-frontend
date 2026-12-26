@@ -1,6 +1,5 @@
 import { useOrganizationId } from "@/features/organizations/context";
 import { useCursorPageQuery } from "@/lib/cursor/useCursorPageQuery";
-import { httpStatusFrom } from "@/services/api/http-status";
 import { makePageItemsSelect } from "@/utils/cursor/page-map";
 
 import { getMetricSettingsListViaCursor } from "../api";
@@ -35,11 +34,6 @@ export function useMetricSettingsListCursorPage(params: {
     load: (after) =>
       getMetricSettingsListViaCursor({ limit, sort, filter, after, includeTotal: true }),
     select: selectItems,
-    retry: (count, err) => {
-      const status = httpStatusFrom(err);
-      if (status && status < 500 && status !== 429) return false;
-      return count < 2;
-    },
     enabled,
   });
 }

@@ -42,8 +42,8 @@ const backendOf = (count: number) => {
 type Backend = ReturnType<typeof backendOf>;
 type Props = { list?: string; page?: number };
 
-const open = (backend: Backend, initialProps: Props = {}, retry: number | false = false) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+const open = (backend: Backend, initialProps: Props = {}) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const hook = renderHook(
     ({ list = "a", page }: Props) =>
       useCursorPageQuery({
@@ -52,7 +52,6 @@ const open = (backend: Backend, initialProps: Props = {}, retry: number | false 
         select: (loaded) => ({ ...loaded, items: loaded.items.map((row) => `row ${row}`) }),
         page,
         limit: 2,
-        retry,
       }),
     {
       initialProps,
@@ -219,18 +218,5 @@ describe("useCursorPageQuery", () => {
     backend.refused = [];
     await act(() => result.current.refetch());
     await expectPage(3, [5, 6]);
-  });
-
-  it("does not retry a page on the way on top of the open page's own retries", async () => {
-    const backend = backendOf(8);
-    const { goTo, expectPage, result } = open(backend, {}, 2);
-    await expectPage(1, [1, 2]);
-    backend.requests.length = 0;
-
-    backend.refused = ["2"];
-    goTo(3);
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(backend.requests).toEqual(["2", "2", "2"]);
   });
 });

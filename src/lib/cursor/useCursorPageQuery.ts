@@ -19,8 +19,7 @@ type PageSource<TPage> = {
  * the page before it ends (ADR-0076). The page before comes from the cache; when it is not there,
  * or a change has invalidated it, the pages up to it are loaded first, and kept.
  *
- * `fetchQuery` joins a page that is on its way. Those pages are not retried here, since the query of
- * the page itself is, and that starts this again.
+ * `fetchQuery` joins a page that is on its way.
  */
 const loadPage = async <TPage extends CursorPageLike<unknown>>(
   client: QueryClient,
@@ -37,7 +36,6 @@ const loadPage = async <TPage extends CursorPageLike<unknown>>(
       queryKey: keyOf(number),
       queryFn: () => load(start),
       staleTime: Infinity,
-      retry: false,
     });
     // The list ends before this page, which `useCursorPageQuery` leaves for the last one.
     if (!previous.nextCursor) return { ...previous, items: [] };
@@ -63,7 +61,7 @@ export function useCursorPageQuery<TPage extends CursorPageLike<unknown>, TItem,
   /** The page the address names. */
   page?: number;
   limit: number;
-} & Pick<UseQueryOptions<TPage, TError>, "enabled" | "retry">) {
+} & Pick<UseQueryOptions<TPage, TError>, "enabled">) {
   const { page, setPage } = useCursorPager(hashKey(keyOf(1)), addressPage);
 
   const query = useQuery<TPage, TError, CursorPageLike<TItem>>({

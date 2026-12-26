@@ -253,10 +253,6 @@ describe("DashboardContent integration", () => {
     const TITLE = "Your dashboard couldn't be loaded";
     const TRY_AGAIN = { name: "Try again" };
 
-    // The dashboard's query tries twice more before it gives up; here, without the seconds between.
-    const impatientClient = () =>
-      new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
-
     const refuse = () =>
       server.use(
         http.get(DASHBOARD_ENDPOINT, () =>
@@ -278,9 +274,7 @@ describe("DashboardContent integration", () => {
       const user = userEvent.setup();
       refuse();
 
-      const { container } = renderWithProviders(<DashboardContent />, {
-        queryClient: impatientClient(),
-      });
+      const { container } = renderWithProviders(<DashboardContent />);
 
       const panel = await screen.findByRole("alert");
       expect(within(panel).getByRole("heading", { level: 2, name: TITLE })).toBeInTheDocument();
@@ -297,7 +291,7 @@ describe("DashboardContent integration", () => {
 
     it("shows that it is trying again when it had loaded before", async () => {
       const user = userEvent.setup();
-      const queryClient = impatientClient();
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       respondWith([dashboardItem], 0);
       const { container } = renderWithProviders(<DashboardContent />, { queryClient });
       await screen.findByText(BODY_WEIGHT);
