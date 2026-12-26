@@ -17,6 +17,7 @@ import { useCategoryTypeahead } from "@/features/metric-categories/useCategoryTy
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
 import { cn } from "@/lib/cn";
 import { composeRefs } from "@/lib/compose-refs";
+import { handleApiError } from "@/services/api/handleApiError";
 import { listStatus } from "@/utils/list-status";
 
 type FieldProps = Pick<
@@ -105,12 +106,14 @@ const CategorySelect = ({
 }: CategorySelectProps) => {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [refusal, setRefusal] = useState<{ name: string; message: string } | null>(null);
   const fallbackId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const {
+    q: searchedQuery,
     items: options,
     isPending,
     isFetching,
@@ -119,17 +122,26 @@ const CategorySelect = ({
     fetchNextPage,
     refetch,
   } = useCategoryTypeahead(query);
-  const status = listStatus({ items: options, isPending, isFetching, isError });
+  const trimmedQuery = query.trim();
+  // The search follows the typing after a moment. Until it has, its answer is to an older text.
+  const isSearched = searchedQuery === trimmedQuery;
+  const status = listStatus({
+    items: options,
+    isPending,
+    isFetching: isFetching || !isSearched,
+    isError,
+  });
   const { createMetricCategory, isPending: isCreating } = useCreateMetricCategory();
   const store = useComboboxStore({ value: query, setValue: setQuery, open, setOpen });
 
   const selected = resolveSelected(catId, options, selectedOptionHint);
-  const trimmedQuery = query.trim();
   const canCreate =
-    // The typed category may be among those that could not be loaded.
-    status !== "error" &&
+    // Without an answer for this text, the category may exist.
+    isSearched &&
+    (status === "filled" || status === "empty") &&
     trimmedQuery.length >= MIN_CREATE_LENGTH &&
     !options.some((option) => option.name.toLowerCase() === trimmedQuery.toLowerCase());
+  const refusalMessage = refusal?.name === trimmedQuery ? refusal.message : null;
   const showSelectedPreview = selected !== null && !query && !open;
 
   // Load the next page when the list is scrolled near its end.
@@ -144,21 +156,31 @@ const CategorySelect = ({
     return () => list.removeEventListener("scroll", handleScroll);
   }, [hasNextPage, fetchNextPage]);
 
-  const finishSelection = (nextId: string | undefined) => {
+  const choose = (nextId: string | undefined) => {
     onChange(nextId);
     setQuery("");
     store.setOpen(false);
+  };
+
+  const finishSelection = (nextId: string | undefined) => {
+    choose(nextId);
     inputRef.current?.focus();
   };
 
   const createCategory = async () => {
     if (!trimmedQuery) return;
-    const created = await createMetricCategory({
-      name: trimmedQuery,
-      color: CATEGORY_DEFAULTS.color,
-      icon: CATEGORY_DEFAULTS.icon,
-    });
-    finishSelection(created.id);
+    setRefusal(null);
+    try {
+      const created = await createMetricCategory({
+        name: trimmedQuery,
+        color: CATEGORY_DEFAULTS.color,
+        icon: CATEGORY_DEFAULTS.icon,
+      });
+      // Without taking the focus: the user may have moved on while this was running.
+      choose(created.id);
+    } catch (error) {
+      setRefusal({ name: trimmedQuery, message: handleApiError(error).join(", ") });
+    }
   };
 
   return (
@@ -207,6 +229,8 @@ const CategorySelect = ({
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") setOpen(true);
               if (event.key === "Escape") setOpen(false);
+              // The option ignores it while it creates, and the form would be saved without it.
+              if (event.key === "Enter" && isCreating) event.preventDefault();
             }}
             onBlur={(event) => {
               const next = event.relatedTarget as Node | null;
@@ -237,6 +261,9 @@ const CategorySelect = ({
         store={store}
         gutter={8}
         sameWidth
+        // The focus never leaves the field, so there is none to return. Returning it on a blur kept
+        // the user in the field: neither Tab nor a click could leave it (#400).
+        autoFocusOnHide={false}
         aria-label={LIST_LABEL}
         className="popover p-0"
       >
@@ -244,6 +271,11 @@ const CategorySelect = ({
         {status === "error" ? (
           <div role="alert" className="listbox-empty">
             Categories couldn&apos;t be loaded.
+          </div>
+        ) : null}
+        {refusalMessage ? (
+          <div role="alert" className="listbox-empty">
+            {refusalMessage}
           </div>
         ) : null}
 
@@ -283,16 +315,17 @@ const CategorySelect = ({
           ) : null}
 
           {canCreate ? (
-            <button
-              type="button"
+            <ComboboxItem
               className="listbox-item category-select-create"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => void createCategory()}
               disabled={isCreating}
+              // It stays the active option, so Enter can try again after a refusal.
+              accessibleWhenDisabled
             >
               <Plus aria-hidden />
               {isCreating ? "Creating…" : `Create "${trimmedQuery}"`}
-            </button>
+            </ComboboxItem>
           ) : null}
 
           {isFetching && status === "filled" ? (

@@ -30,10 +30,8 @@
   }
 
   .category-select-create {
-    width: 100%;
     border-top: 1px solid hsl(var(--border));
     border-radius: 0;
     font-weight: 500;
-    text-align: left;
   }
 }
