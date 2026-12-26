@@ -32,9 +32,9 @@ import { useMetricCategorySearchState } from "@/src/features/metric-categories/h
 import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { ErrorPanel } from "@/ui/ErrorPanel";
 import { ListModeToggle } from "@/ui/ListModeToggle";
+import { LoadMore } from "@/ui/LoadMore";
 import { NoSearchResults } from "@/ui/NoSearchResults";
 import { Pagination } from "@/ui/Pagination";
 import { SearchInput } from "@/ui/SearchInput";
@@ -276,35 +276,24 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
     <section className="flex flex-col gap-4">
       {renderMobileSortControls()}
 
-      <MetricCategoryTable
-        categories={infinite.items}
-        sortBy={sortField}
-        sortOrder={sortDir}
-        onSort={(col) => onColumnSort(String(col))}
-        onEdit={handleEditCategory}
-        onDelete={handleDeleteClick}
-        onRowClick={handleRowClick}
-      />
-
-      {infinite.hasNextPage ? (
-        <div className="my-2 flex flex-col items-center gap-2">
-          {infinite.isFetchNextPageError && !infinite.isFetchingNextPage ? (
-            <ErrorMessage message="Couldn't load more. Try again." className="w-auto" />
-          ) : null}
-          <Button
-            variant="primary"
-            onClick={() => void infinite.fetchNextPage()}
-            aria-label="Load more metric categories"
-            disabled={infinite.isFetchingNextPage}
-          >
-            {infinite.isFetchingNextPage ? "Loading..." : "Load more"}
-          </Button>
-        </div>
-      ) : null}
-
-      <div className="sr-only" aria-live="polite">
-        {infinite.isFetchingNextPage ? "Loading more categories" : ""}
-      </div>
+      <LoadMore
+        items="categories"
+        count={infinite.items.length}
+        hasMore={infinite.hasNextPage}
+        isLoading={infinite.isFetchingNextPage}
+        isError={infinite.isFetchNextPageError}
+        onLoadMore={() => void infinite.fetchNextPage()}
+      >
+        <MetricCategoryTable
+          categories={infinite.items}
+          sortBy={sortField}
+          sortOrder={sortDir}
+          onSort={(col) => onColumnSort(String(col))}
+          onEdit={handleEditCategory}
+          onDelete={handleDeleteClick}
+          onRowClick={handleRowClick}
+        />
+      </LoadMore>
     </section>
   );
 

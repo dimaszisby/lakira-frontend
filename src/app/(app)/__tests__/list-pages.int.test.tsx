@@ -97,8 +97,33 @@ describe.each(LISTS)("The pages of a list: $list", (listCase) => {
 
     await user.click(button(NEXT));
     await expectPage(4);
-    expect(button(NEXT)).toBeDisabled();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // A browser drops the focus of a button that becomes `disabled`, which jsdom does not, so this
+  // checks that none does. `cypress/e2e/stack/list-pages.cy.ts` checks the focus itself (#360).
+  it("keeps the focus on the button that was pressed", async () => {
+    const user = userEvent.setup();
+    const { requests } = backend(listCase);
+    openList(listCase, ONE_ROW);
+    await expectPage(1);
+
+    const pressed = [
+      { name: "Go to page 4", opens: 4 },
+      { name: NEXT, opens: 4 },
+      { name: "Go to page 1", opens: 1 },
+      { name: "Previous page", opens: 1 },
+    ];
+    for (const { name, opens } of pressed) {
+      act(() => button(name).focus());
+      await user.keyboard("{Enter}");
+      await expectPage(opens);
+      expect(button(name)).toHaveFocus();
+      expect(button(name)).toBeEnabled();
+      expect(button(name)).toHaveAttribute("aria-disabled", "true");
+    }
+    // Next on the last page and Previous on the first did nothing.
+    expect(requests).toHaveLength(4);
   });
 
   it("opens the page whose number is pressed", async () => {

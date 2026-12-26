@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -14,11 +14,17 @@ export type ButtonProps = ComponentProps<"button"> & {
   variant?: ButtonVariant;
   /** Stretch to the container width. */
   block?: boolean;
-  /** Disables the button and shows a spinner in place of `leftIcon`. */
+  /**
+   * Shows a spinner in place of `leftIcon` and ignores presses. The button keeps the focus, which
+   * `disabled` would take away from someone who has just pressed it (ADR-0078).
+   */
   loading?: boolean;
 };
 
 const hasText = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+
+/** Enter in a form's field presses its submit button too, so this also stops the form. */
+const ignorePress = (event: MouseEvent) => event.preventDefault();
 
 export const Button = ({
   children,
@@ -28,9 +34,9 @@ export const Button = ({
   variant = "primary",
   block = false,
   loading = false,
-  disabled,
   className,
   type = "button",
+  onClick,
   ...props
 }: ButtonProps) => {
   if (process.env.NODE_ENV !== "production") {
@@ -49,7 +55,8 @@ export const Button = ({
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      onClick={loading ? ignorePress : onClick}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       data-variant={variant}
       data-size={size}

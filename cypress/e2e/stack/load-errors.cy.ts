@@ -181,11 +181,23 @@ describe("When something cannot be loaded", () => {
     cy.contains("button", "Load more").click();
     cy.contains(ALERT, "Couldn't load more. Try again.").should(VISIBLE);
     cy.contains(METRIC_NAMES[1]).should(VISIBLE);
+    cy.focused().should("contain.text", "Load more");
 
     cy.then(allow);
-    cy.contains("button", "Load more").click();
+    cy.focused().click();
     cy.contains(METRIC_NAMES[0]).should(VISIBLE);
     cy.contains("Couldn't load more").should("not.exist");
+    cy.focused().should("have.attr", "aria-label", `Open metric ${METRIC_NAMES[0]}`);
+  });
+
+  it("keeps the focus on Next when the next page fails", () => {
+    cy.visit("/metrics?mode=pages&limit=1");
+    cy.contains("tr", METRIC_NAMES[1]).should(VISIBLE);
+    refuse(`${METRICS}?*`, 400);
+
+    cy.get('button[aria-label="Next page"]').click();
+    cy.contains(ALERT, METRICS_FAILED).should(VISIBLE);
+    cy.focused().should("have.attr", "aria-label", "Next page");
   });
 
   it("says so in the category picker, which can try again", () => {

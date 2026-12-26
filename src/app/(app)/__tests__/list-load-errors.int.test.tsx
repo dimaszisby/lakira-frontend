@@ -134,8 +134,10 @@ describe("A list that cannot be loaded", () => {
       await errorPanel(title);
       // The same pager, not a new one, so a keyboard user's place in the page is kept.
       expect(nextButton).toBeInTheDocument();
+      expect(nextButton).toHaveFocus();
       // Where page 3 starts is not known until page 2 has loaded.
-      expect(nextButton).toBeDisabled();
+      expect(nextButton).toHaveAttribute("aria-disabled", "true");
+      expect(nextButton).toBeEnabled();
       expect(screen.queryByText(untrue)).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Previous page" }));
@@ -149,17 +151,25 @@ describe("A list that cannot be loaded", () => {
       const user = userEvent.setup();
       const requests = backend(listCase);
       requests.fails = "page 2";
-      openList(listCase, { mode: "scroll" });
+      const { container } = openList(listCase, { mode: "scroll" });
       await expectRow(listCase.texts[0]);
 
-      await user.click(screen.getByRole("button", { name: LOAD_MORE }));
+      const button = screen.getByRole("button", { name: LOAD_MORE });
+      await user.click(button);
       expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load more. Try again.");
       await expectRow(listCase.texts[0]);
+      expect(button).toHaveFocus();
 
       requests.fails = "none";
-      await user.click(screen.getByRole("button", { name: LOAD_MORE }));
+      await user.keyboard("{Enter}");
       await expectRow(listCase.texts[1]);
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      // The button went with the last rows, so the focus goes on to the first new one (#360).
+      expect(button).not.toBeInTheDocument();
+      expect(document.activeElement).toHaveAccessibleName(
+        new RegExp(`^Open .*${listCase.texts[1]}$`),
+      );
+      expect(await axe(container)).toHaveNoViolations();
     });
   });
 });

@@ -29,22 +29,25 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  .pager-button:disabled {
+  /* Dimmed by its colours, not by `opacity`: it can hold the focus (ADR-0078), and `opacity` would
+     fade the ring too, to 1.7:1 in the light theme. */
+  .pager-button[aria-disabled="true"] {
+    border-color: hsl(var(--pager-button-border) / var(--disabled-opacity));
+    background-color: hsl(var(--pager-button-bg) / var(--disabled-opacity));
+    color: hsl(var(--pager-button-fg) / var(--disabled-opacity));
     cursor: not-allowed;
-    opacity: var(--disabled-opacity);
   }
 
-  .pager-button:hover:not(:disabled) {
+  .pager-button:hover:not([aria-disabled="true"]) {
     background-color: hsl(var(--pager-button-bg-hover));
   }
 
-  /* The current page is disabled (it cannot be re-selected) but must not look dimmed. */
+  /* The current page is off (it cannot be re-selected) but must not look dimmed. */
   .pager-button[data-current] {
     border-color: hsl(var(--pager-current) / var(--selected-border-alpha));
     background-color: hsl(var(--pager-current) / var(--selected-tint-alpha));
     color: hsl(var(--pager-current-fg));
     cursor: default;
-    opacity: 1;
   }
 
   .pager-ellipsis {
