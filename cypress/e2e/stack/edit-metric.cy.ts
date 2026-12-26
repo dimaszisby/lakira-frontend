@@ -12,6 +12,7 @@ const DIALOG = '[role="dialog"]';
 const PICKER = ".category-select-preview";
 const NAME = 'input[name="name"]';
 const SAVE = 'button[aria-label="Save Metric"]';
+const EDIT = 'button[aria-label="Edit Metric"]';
 
 type Created = { data: { id: string } };
 type Detail = { data: { name: string; category: { name: string } | null } };
@@ -65,7 +66,7 @@ describe("Editing a metric that is in a category", () => {
   it("keeps the category when it is renamed from its own page", () => {
     addMetric("Sleep").then((metricId) => {
       cy.visit(`/metrics/${metricId}`);
-      cy.get('button[aria-label="Edit Metric"]').click();
+      cy.get(EDIT).click();
       rename("Sleep", "Rest");
 
       cy.contains("h1", "Rest").should(VISIBLE);
@@ -92,7 +93,7 @@ describe("Editing a metric that is in a category", () => {
   it("takes the metric out of its category when the user clears it", () => {
     addMetric("Water").then((metricId) => {
       cy.visit(`/metrics/${metricId}`);
-      cy.get('button[aria-label="Edit Metric"]').click();
+      cy.get(EDIT).click();
       cy.get(DIALOG).find('button[aria-label="Clear selected category"]').click();
       cy.get(DIALOG).find(PICKER).should("not.exist");
       cy.get(SAVE).click();
@@ -102,4 +103,24 @@ describe("Editing a metric that is in a category", () => {
       expectStored(metricId, "Water", null);
     });
   });
+
+  // Going back led to the page of the metric that is gone, which said "Page not found" (#391).
+  for (const [tab, path] of [
+    ["overview", ""],
+    ["logs", "/logs"],
+  ] as const) {
+    it(`returns to the metrics list when a metric is deleted on its ${tab} tab`, () => {
+      const name = `Gone from ${tab}`;
+      addMetric(name).then((metricId) => {
+        cy.visit(`/metrics/${metricId}${path}`);
+        cy.get(EDIT).click();
+        cy.get(DIALOG).contains("button", "Delete Metric").click();
+
+        cy.location("pathname").should("eq", "/metrics");
+        cy.contains("h1", "My Metrics").should(VISIBLE);
+        cy.get(DIALOG).should("not.exist");
+        cy.contains("tr", name).should("not.exist");
+      });
+    });
+  }
 });

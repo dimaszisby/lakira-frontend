@@ -1918,8 +1918,6 @@ export interface paths {
                     limit?: number;
                     /** @description Sort field (prefix with - for DESC) */
                     sort?: "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt" | "isActive" | "-isActive";
-                    /** @description Optional free-text search term (trimmed; must be at least 1 character). */
-                    q?: string;
                     /** @description The `nextCursor` of the previous page. Text that is no cursor answers 400. A cursor issued under another `sort` is ignored: the answer is the first page. */
                     after?: string;
                     /** @description Set to true to include totalCount in the response */
@@ -3473,11 +3471,6 @@ export interface components {
              */
             nextCursor: string | null;
             /**
-             * @description Search term applied, if any
-             * @example sleep
-             */
-            q?: string;
-            /**
              * @description Sort applied to the collection
              * @example -createdAt
              */
@@ -3587,6 +3580,7 @@ export interface components {
             /** @example 7500 */
             value: number;
         };
+        /** @description The logs of the last 30 days, oldest first. A metric with more than 1,000 of them gets the newest 1,000. */
         TrendResponse: components["schemas"]["TrendDataPoint"][];
         UpdateDisplayOptionsRequest: {
             /**
@@ -3598,9 +3592,9 @@ export interface components {
              *     }
              */
             displayOptions: {
-                /** @description Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
+                /** @description At most 64 characters as sent. Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
                 chartType?: string;
-                /** @description Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
+                /** @description At most 64 characters as sent. Trimmed, then checked: whitespace alone, a control character inside the text, or an unpaired UTF-16 surrogate is refused with 400. */
                 color?: string;
                 priority?: number;
                 showOnDashboard?: boolean;

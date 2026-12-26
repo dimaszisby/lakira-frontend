@@ -29,12 +29,14 @@ import { TextField } from "@/ui/TextField";
 
 interface Props {
   onClose: () => void;
+  /** Called instead of `onClose` after a deletion, when the page behind may be what is gone. */
+  onDeleted?: (categoryId: string) => void;
   initialCategory: MetricCategoryVM | null;
   /** The dialog title's element; see `Modal`. */
   titleAs?: ModalTitleLevel;
 }
 
-const MetricCategoryForm = ({ onClose, initialCategory, titleAs }: Props) => {
+const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Props) => {
   const isEditMode = !!initialCategory;
 
   const formTitle = isEditMode ? "Edit Category" : "Add Category";
@@ -112,11 +114,12 @@ const MetricCategoryForm = ({ onClose, initialCategory, titleAs }: Props) => {
     try {
       await deleteMetricCategory(initialCategory.id);
       reset();
-      onClose();
+      if (onDeleted) onDeleted(initialCategory.id);
+      else onClose();
     } catch (error) {
       setActionError(error as Error);
     }
-  }, [initialCategory, deleteMetricCategory, reset, onClose]);
+  }, [initialCategory, deleteMetricCategory, reset, onClose, onDeleted]);
 
   const handleDeleteClick = useCallback(() => {
     void deleteCategoryAsync();

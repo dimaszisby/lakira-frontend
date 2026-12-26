@@ -77,9 +77,38 @@ describe("MetricCategoryForm integration", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  // The page behind the dialog may be the deleted category's own, so a deletion is told apart (#388).
+  it("reports a deletion to onDeleted when it is given, and not to onClose", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    const onDeleted = jest.fn();
+    server.use(
+      http.delete(`${METRIC_CATEGORIES_API}/:id`, () =>
+        HttpResponse.json({
+          status: "success",
+          message: "Category deleted",
+          data: { id: existingCategory.id },
+        }),
+      ),
+    );
+
+    renderWithProviders(
+      <MetricCategoryForm
+        onClose={onClose}
+        onDeleted={onDeleted}
+        initialCategory={existingCategory}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^delete category$/i }));
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(existingCategory.id));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("shows the delete error when a refused delete follows a refused save", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
+    const onDeleted = jest.fn();
     const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 
     try {
@@ -96,7 +125,11 @@ describe("MetricCategoryForm integration", () => {
       );
 
       renderWithProviders(
-        <MetricCategoryForm onClose={onClose} initialCategory={existingCategory} />,
+        <MetricCategoryForm
+          onClose={onClose}
+          onDeleted={onDeleted}
+          initialCategory={existingCategory}
+        />,
       );
 
       await user.click(screen.getByRole("button", { name: /^save$/i }));
@@ -108,6 +141,7 @@ describe("MetricCategoryForm integration", () => {
       });
       expect(screen.getByRole("alert")).not.toHaveTextContent(/already exists/i);
       expect(onClose).not.toHaveBeenCalled();
+      expect(onDeleted).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }
