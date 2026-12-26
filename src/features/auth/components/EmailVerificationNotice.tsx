@@ -97,7 +97,7 @@ const Notice = ({ email, onDismiss }: { email: string; onDismiss?: () => void })
             Sent. Give it a minute or two, and check your spam folder if it does not arrive.
           </p>
         ) : (
-          <Button variant="secondary" size="sm" disabled={isPending} onClick={() => mutate()}>
+          <Button variant="secondary" size="sm" loading={isPending} onClick={() => mutate()}>
             {isPending ? "Sending…" : "Send a new link"}
           </Button>
         )}

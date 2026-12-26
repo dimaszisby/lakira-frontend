@@ -119,7 +119,7 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
   // picking among them could show a create refusal after a newer update refusal.
   const [actionError, setActionError] = useState<Error | null>(null);
 
-  const isBusyInputs = isSubmitting || isCreating || isUpdating;
+  const isSaving = isSubmitting || isCreating || isUpdating;
 
   const onValid = useCallback(
     async (data: MetricSettingsFormInputs) => {
@@ -197,7 +197,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                   checked={!!field.value}
                   onCheckedChange={field.onChange}
                   onBlur={field.onBlur}
-                  disabled={isBusyInputs}
                   size="md"
                   onLabel="ON"
                   offLabel=""
@@ -222,7 +221,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                     mode="date"
                     value={parseDate(field.value)}
                     onChange={(d) => field.onChange(toISODateOnly(d))}
-                    disabled={isBusyInputs}
                     aria-label="Start date"
                   />
                 </FormField.Control>
@@ -242,7 +240,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                     value={parseDate(field.value)}
                     onChange={(d) => field.onChange(toISODateOnly(d))}
                     minuteStep={5}
-                    disabled={isBusyInputs}
                     aria-label="Deadline date and time"
                   />
                 </FormField.Control>
@@ -272,7 +269,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                   checked={!!field.value}
                   onCheckedChange={field.onChange}
                   onBlur={field.onBlur}
-                  disabled={isBusyInputs}
                   size="md"
                   onLabel="ON"
                   offLabel=""
@@ -334,7 +330,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                 checked={!!field.value}
                 onCheckedChange={field.onChange}
                 onBlur={field.onBlur}
-                disabled={isBusyInputs}
                 size="md"
                 onLabel="ON"
                 offLabel=""
@@ -415,7 +410,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
                 checked={!!field.value}
                 onCheckedChange={field.onChange}
                 onBlur={field.onBlur}
-                disabled={isBusyInputs}
                 size="sm"
                 onLabel=""
                 offLabel=""
@@ -488,7 +482,6 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
               <ColorField
                 value={field.value ?? CATEGORY_DEFAULTS.color}
                 onChange={field.onChange}
-                disabled={isBusyInputs}
                 aria-label="Chart color"
               />
             </FormField.Control>
@@ -533,10 +526,11 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
             type="submit"
             variant="primary"
             leftIcon={<FloppyDisk size={20} />}
-            disabled={isSubmitting || isCreating || isUpdating || !isValid}
+            loading={isSaving}
+            disabled={!isValid}
             block
           >
-            {isSubmitting || isCreating || isUpdating ? "Saving..." : isEditMode ? "Save" : "Add"}
+            {isSaving ? "Saving..." : isEditMode ? "Save" : "Add"}
           </Button>
 
           {/* Dev Note: Delete Button currently not added as not part of MVP => only update feature */}

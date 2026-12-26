@@ -188,7 +188,7 @@ describe("ChangePasswordForm integration", () => {
     expect(screen.getByLabelText(CURRENT_LABEL)).not.toHaveAttribute(INVALID, "true");
   });
 
-  it("disables the fields and the button while the request is in flight", async () => {
+  it("says that it is updating while the request is in flight", async () => {
     const user = userEvent.setup();
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -204,8 +204,10 @@ describe("ChangePasswordForm integration", () => {
     renderWithProviders(<ChangePasswordForm />);
     await fill(user);
 
-    expect(await screen.findByRole("button", { name: "Updating…" })).toBeDisabled();
-    expect(screen.getByLabelText(CURRENT_LABEL)).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Updating…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     release();
     expect(await screen.findByRole("status")).toBeInTheDocument();
   });

@@ -133,7 +133,7 @@ describe("InviteMemberForm integration", () => {
     expect(sent).toHaveBeenCalledTimes(2);
   });
 
-  it("disables the form while the request is in flight", async () => {
+  it("says that it is sending, and then that it was sent", async () => {
     const user = userEvent.setup();
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -150,10 +150,12 @@ describe("InviteMemberForm integration", () => {
     await user.type(screen.getByLabelText("Email"), EMAIL);
     await user.click(screen.getByRole("button", SEND));
 
-    expect(await screen.findByRole("button", { name: "Sending…" })).toBeDisabled();
-    expect(screen.getByLabelText("Email")).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Sending…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     release();
-    await waitFor(() => expect(screen.getByText(SENT_NOTE)).toBeInTheDocument());
+    expect(await screen.findByRole("status")).toHaveTextContent(SENT_NOTE);
   });
 });

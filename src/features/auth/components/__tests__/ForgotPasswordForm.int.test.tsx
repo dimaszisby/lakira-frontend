@@ -91,7 +91,7 @@ describe("ForgotPasswordForm integration", () => {
     expect(screen.queryByText(/request failed with status code/i)).not.toBeInTheDocument();
   });
 
-  it("disables the button while the request is in flight", async () => {
+  it("says that it is sending, and then moves the focus to what happened", async () => {
     const user = userEvent.setup();
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -107,9 +107,12 @@ describe("ForgotPasswordForm integration", () => {
     renderWithProviders(<ForgotPasswordForm />);
     await typeEmailAndSend(user);
 
-    expect(await screen.findByRole("button", { name: "Sending…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Sending…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     release();
-    await waitFor(() => expect(screen.getByText(SENT_TITLE)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(SENT_TITLE)).toHaveFocus());
   });
 });

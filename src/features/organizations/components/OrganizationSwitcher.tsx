@@ -8,6 +8,7 @@ import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
 import { ErrorMessage } from "@/ui/ErrorMessage";
+import { LoadError } from "@/ui/LoadError";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -26,10 +27,13 @@ const toMessage = (error: Error | null) => (error ? handleApiError(error).join("
  * never renders the "after" state; see `useSwitchOrganizationMutation`.
  */
 const OrganizationSwitcher = () => {
-  const { data, isPending, error, refetch, isRefetching } = useMyOrganizations();
+  const { data, isPending, isFetching, isFetchedAfterMount, error, refetch } = useMyOrganizations();
   const switchOrganization = useSwitchOrganizationMutation();
 
   const listError = useMemo(() => toMessage(error), [error]);
+  // The error is cleared as soon as the list is tried again, and the button that was pressed must
+  // not go away with it.
+  const isTryingAgain = isPending && isFetchedAfterMount;
   const switchError = useMemo(
     () => toMessage(switchOrganization.error),
     [switchOrganization.error],
@@ -39,6 +43,7 @@ const OrganizationSwitcher = () => {
   // Success counts too: the mutation settles before the page unloads, and the
   // buttons must not come back to life in that gap (AC-8).
   const isSwitching = switchOrganization.isPending || switchOrganization.isSuccess;
+  const switchingTo = isSwitching ? switchOrganization.variables : undefined;
   const hasOnlyOne = organizations.length === 1;
 
   return (
@@ -55,22 +60,10 @@ const OrganizationSwitcher = () => {
       <CardContent>
         {switchError ? <ErrorMessage message={switchError} className="mb-2" /> : null}
 
-        {isPending ? <SkeletonLoader /> : null}
+        {isPending && !isTryingAgain ? <SkeletonLoader /> : null}
 
-        {listError ? (
-          <div className="flex flex-col items-start gap-2">
-            <ErrorMessage message={listError} />
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={isRefetching}
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              Try again
-            </Button>
-          </div>
+        {listError || isTryingAgain ? (
+          <LoadError message={listError} onRetry={() => void refetch()} isRetrying={isFetching} />
         ) : null}
 
         {organizations.length > 0 ? (
@@ -94,12 +87,9 @@ const OrganizationSwitcher = () => {
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={isSwitching}
-                    loading={
-                      isSwitching
-                        ? switchOrganization.variables === organization.organizationId
-                        : false
-                    }
+                    loading={switchingTo === organization.organizationId}
+                    // Not the one that was pressed: it has the focus.
+                    disabled={isSwitching ? switchingTo !== organization.organizationId : false}
                     onClick={() => switchOrganization.mutate(organization.organizationId)}
                   >
                     Switch<span className="sr-only"> to {organization.name}</span>

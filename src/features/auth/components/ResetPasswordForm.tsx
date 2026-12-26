@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useResetPasswordMutation } from "@/features/auth/hooks/reset-password.mutation";
@@ -33,7 +33,7 @@ const ResetPasswordForm = ({ token }: Props) => {
   } = useForm<ResetPasswordInput>({ resolver: zodResolver(resetPasswordSchema) });
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
 
   // See the note in ForgotPasswordForm: onSubmit must receive a sync handler.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -42,6 +42,12 @@ const ResetPasswordForm = ({ token }: Props) => {
       mutate({ ...values, token });
     })(event);
   };
+
+  // The form goes away with the focus in it.
+  const updatedRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isSuccess) updatedRef.current?.focus();
+  }, [isSuccess]);
 
   // A missing token means the link was mistyped or truncated. Say so rather
   // than showing a form that cannot succeed.
@@ -67,7 +73,9 @@ const ResetPasswordForm = ({ token }: Props) => {
     return (
       <Card variant="primary" size="md" className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle as="h1">Password updated</CardTitle>
+          <CardTitle as="h1" ref={updatedRef} tabIndex={-1} className="focus:outline-none">
+            Password updated
+          </CardTitle>
           <CardDescription>Sign in with your new password.</CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center">
@@ -99,7 +107,6 @@ const ResetPasswordForm = ({ token }: Props) => {
                 {...register("password")}
                 autoComplete="new-password"
                 invalid={!!errors.password}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
@@ -117,13 +124,12 @@ const ResetPasswordForm = ({ token }: Props) => {
                 {...register("passwordConfirmation")}
                 autoComplete="new-password"
                 invalid={!!errors.passwordConfirmation}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
           </FormField>
 
-          <Button type="submit" variant="primary" disabled={isBusyInputs}>
+          <Button type="submit" variant="primary" loading={isSaving}>
             {isPending ? "Updating…" : "Update password"}
           </Button>
         </form>

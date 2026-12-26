@@ -11,13 +11,14 @@ import { useAuthProfileQuery } from "@/features/auth/hooks/profile.query";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
-import { ErrorMessage } from "@/ui/ErrorMessage";
+import { LoadError } from "@/ui/LoadError";
 import { ThemeSwitcher } from "@/ui/ThemeSwitcher";
 
 import { useSignOut } from "../_components/useSignOut";
 
 const AccountPage = () => {
-  const { data, isLoading, isFetching, isError, error, refetch } = useAuthProfileQuery();
+  const { data, isLoading, isFetching, isFetchedAfterMount, isError, error, refetch } =
+    useAuthProfileQuery();
   const { signOut, isSigningOut } = useSignOut();
 
   const profileError = useMemo(
@@ -25,7 +26,8 @@ const AccountPage = () => {
     [error, isError],
   );
 
-  if (isLoading && !data) {
+  // Only the first time. When it is tried again, the button that was pressed must not go away.
+  if (isLoading && !isFetchedAfterMount) {
     return (
       <section className="flex min-h-[50vh] items-center justify-center">
         <p className="text-base text-ink-secondary" aria-live="polite">
@@ -44,17 +46,11 @@ const AccountPage = () => {
             <CardDescription>We were unable to load your profile information.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {profileError ? <ErrorMessage message={profileError} /> : null}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                void refetch();
-              }}
-              disabled={isFetching}
-            >
-              {isFetching ? "Refreshing…" : "Try again"}
-            </Button>
+            <LoadError
+              message={profileError}
+              onRetry={() => void refetch()}
+              isRetrying={isFetching}
+            />
             {/* A failing profile can mean a failing session: signing out must still be possible
                 below `lg`, where this page is the only place to do it (kit `mobile-sign-out`). */}
             <SignOutControl onSignOut={signOut} isSigningOut={isSigningOut} className="w-auto" />

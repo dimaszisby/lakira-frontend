@@ -1,0 +1,209 @@
+import type { CyHttpMessages } from "cypress/types/net-stubbing";
+
+import { CATEGORY_DEFAULTS } from "../../../src/features/metric-categories/constants";
+import {
+  BUSY,
+  hold,
+  holdChanges,
+  pressEnter,
+  pressKeepsFocus,
+  REFUSED,
+  refuseHeld,
+} from "../../support/focus";
+import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
+
+// WCAG 2.4.3 on the forms and the other buttons of a signed-in user (#385). The signed-out ones are
+// in `cypress/e2e/public/form-focus.cy.ts`. Needs the local stack: `npm run test:e2e:stack`.
+type Created = { data: { id: string } };
+
+type Dialog = {
+  label: string;
+  path: () => string;
+  fields?: Record<string, string>;
+  /** The field in which Enter is pressed as well. */
+  field?: string;
+  hasDelete?: boolean;
+};
+
+const THEME = "light";
+const ACCOUNT = "/account";
+const ORGANIZATION = "/organization";
+const DIALOG = '[role="dialog"]';
+const SUBMIT = 'button[type="submit"]';
+const DIALOG_SUBMIT = `${DIALOG} ${SUBMIT}`;
+const DESTRUCTIVE = `${DIALOG} button[data-variant="destructive"]`;
+const NAME = 'input[name="name"]';
+const EMAIL = 'input[name="email"]';
+const CURRENT_PASSWORD = 'input[name="currentPassword"]';
+
+describe("The focus when a signed-in form is saved", () => {
+  const user = newUser("form-focus");
+  let categoryPath = "";
+  let metricPath = "";
+  let logPath = "";
+
+  before(() => {
+    preflightStack();
+    registerUser(user);
+    signInSession(user);
+    cy.request<Created>("POST", "/api/proxy/metric-categories", {
+      name: "Health",
+      color: CATEGORY_DEFAULTS.color,
+      icon: CATEGORY_DEFAULTS.icon,
+    }).then(({ body }) => {
+      categoryPath = `/metric-categories/${body.data.id}`;
+    });
+    cy.request<Created>("POST", "/api/proxy/metrics", {
+      name: "Pulse",
+      defaultUnit: "bpm",
+      isPublic: false,
+    }).then(({ body }) => {
+      const metricId = body.data.id;
+      metricPath = `/metrics/${metricId}`;
+      cy.request<Created>("POST", "/api/proxy/metric-logs", {
+        metricId,
+        type: "manual",
+        logValue: 61,
+        loggedAt: new Date().toISOString(),
+      }).then(({ body: log }) => {
+        logPath = `${metricPath}/logs/${log.data.id}`;
+      });
+    });
+  });
+
+  beforeEach(() => {
+    signInSession(user);
+    cy.viewport(1280, 800);
+    holdChanges();
+  });
+
+  const DIALOGS: readonly Dialog[] = [
+    {
+      label: "a new metric",
+      path: () => "/metrics/new",
+      fields: { name: "Sleep", defaultUnit: "h" },
+      field: NAME,
+    },
+    { label: "a metric", path: () => `${metricPath}/edit`, field: NAME, hasDelete: true },
+    {
+      label: "a new category",
+      path: () => "/metric-categories/new",
+      fields: { name: "Sport" },
+      field: NAME,
+    },
+    { label: "a category", path: () => `${categoryPath}/edit`, field: NAME, hasDelete: true },
+    { label: "a log", path: () => logPath, field: 'input[name="logValue"]', hasDelete: true },
+    { label: "a metric's settings", path: () => `${metricPath}/settings/edit` },
+  ];
+
+  for (const { label, path, fields = {}, field, hasDelete } of DIALOGS) {
+    it(`stays where Enter was pressed when ${label} is refused`, () => {
+      cy.visitInTheme(path(), THEME);
+      for (const [name, value] of Object.entries(fields)) {
+        cy.get(`${DIALOG} input[name="${name}"]`).type(value);
+      }
+      cy.get(DIALOG_SUBMIT).should("be.enabled");
+
+      pressKeepsFocus({ on: DIALOG_SUBMIT });
+      if (field) pressKeepsFocus({ on: `${DIALOG} ${field}`, button: DIALOG_SUBMIT });
+      if (hasDelete) pressKeepsFocus({ on: DESTRUCTIVE });
+    });
+  }
+
+  it("stays where Enter was pressed when an invitation is refused", () => {
+    cy.visitInTheme(ORGANIZATION, THEME);
+    cy.get(EMAIL).type("someone@example.com");
+
+    pressKeepsFocus({ on: `form ${SUBMIT}` });
+    pressKeepsFocus({ on: EMAIL, button: `form ${SUBMIT}` });
+  });
+
+  it("stays on Switch when switching to another organization is refused", () => {
+    const organization = (name: string, isCurrent: boolean) => ({
+      organizationId: `id-of-${name}`,
+      name,
+      role: "member",
+      isCurrent,
+    });
+    cy.intercept("GET", /\/api\/proxy\/organizations(\?|$)/, {
+      body: {
+        status: "success",
+        message: "OK",
+        data: { organizations: [organization("Acme", true), organization("Beta", false)] },
+      },
+    });
+    cy.visitInTheme(ORGANIZATION, THEME);
+
+    pressKeepsFocus({ on: 'button:contains("Switch to Beta")' });
+  });
+
+  // These two ask for the current password, and a refusal goes to that field (#355).
+  it("goes to the current password when a password change is refused", () => {
+    const form = 'form[aria-label="Change password"]';
+    const current = `${form} ${CURRENT_PASSWORD}`;
+    cy.visitInTheme(ACCOUNT, THEME);
+    cy.get(current).type(user.password);
+    cy.get(`${form} input[name="password"]`).type("another-password");
+    cy.get(`${form} input[name="passwordConfirmation"]`).type("another-password");
+
+    pressKeepsFocus({ on: `${form} ${SUBMIT}`, then: current });
+    pressKeepsFocus({ on: current, button: `${form} ${SUBMIT}` });
+  });
+
+  it("goes to the current password when ending the other sessions is refused", () => {
+    cy.request("POST", "/api/proxy/auth/login", { email: user.email, password: user.password });
+    cy.visitInTheme(ACCOUNT, THEME);
+    cy.contains("button", "End all other sessions").click();
+    const current = `${DIALOG} ${CURRENT_PASSWORD}`;
+    cy.get(current).type(user.password);
+
+    pressKeepsFocus({ on: DIALOG_SUBMIT, then: current });
+    pressKeepsFocus({ on: current, button: DIALOG_SUBMIT });
+  });
+
+  it("stays on the button when a new link, or signing out, is refused", () => {
+    cy.visitInTheme(ACCOUNT, THEME);
+    // "Sending…" while it works.
+    pressKeepsFocus({ on: 'main button:contains("Send")' });
+
+    cy.get("main").contains("button", "Sign out").click();
+    pressKeepsFocus({ on: DESTRUCTIVE, says: "Logout failed" });
+  });
+
+  const LISTS = [
+    { label: "the profile", path: ACCOUNT, request: "auth/profile", shows: "Profile Visibility" },
+    { label: "the sessions", path: ACCOUNT, request: "auth/sessions", shows: "Last used" },
+    { label: "the organizations", path: ORGANIZATION, request: "organizations", shows: "Current" },
+  ];
+
+  for (const { label, path, request, shows } of LISTS) {
+    it(`stays on "Try again" while ${label} fail, and goes to the page once they load`, () => {
+      let respond: (req: CyHttpMessages.IncomingHttpRequest) => void | Promise<void> = (req) =>
+        req.reply(REFUSED);
+      cy.intercept("GET", new RegExp(`/api/proxy/${request}(\\?|$)`), (req) => respond(req));
+      // "Refreshing…" while it works.
+      const retry = 'main button:contains("Try again"), main button:contains("Refreshing")';
+      cy.visitInTheme(path, THEME);
+
+      cy.get(retry)
+        .focus()
+        .then(() => {
+          respond = hold;
+        });
+      pressEnter();
+      cy.get(retry).should("match", BUSY);
+      cy.focused().should("match", retry);
+      refuseHeld();
+      cy.get(retry).should("not.match", BUSY);
+      cy.focused()
+        .should("match", retry)
+        .then(() => {
+          respond = (req) => req.continue();
+        });
+
+      pressEnter();
+      cy.get("main").contains(shows).should("be.visible");
+      cy.focused().should("have.attr", "id", "main");
+    });
+  }
+});

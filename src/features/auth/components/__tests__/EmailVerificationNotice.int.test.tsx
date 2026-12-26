@@ -189,15 +189,17 @@ describe("EmailVerificationNotice integration", () => {
       expect(screen.queryByText(SENT)).not.toBeInTheDocument();
     });
 
-    it("disables the button while the request is in flight", async () => {
+    it("sends one link, however often the button is pressed", async () => {
       const user = userEvent.setup();
       let release: () => void = () => {};
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
+      const sent = jest.fn();
       answerProfile(UNVERIFIED);
       server.use(
         http.post(RESEND_ENDPOINT, async () => {
+          sent();
           await held;
           return ok({ message: "OK" });
         }),
@@ -206,10 +208,15 @@ describe("EmailVerificationNotice integration", () => {
       renderNotice();
       await user.click(await screen.findByRole("button", RESEND));
 
-      expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+      const sending = screen.getByRole("button", { name: "Sending…" });
+      // Not `disabled`: it has the focus, which a browser would take away (ADR-0078).
+      expect(sending).toHaveAttribute("aria-disabled", "true");
+      expect(sending).toBeEnabled();
+      await user.click(sending);
 
       release();
       expect(await screen.findByText(SENT)).toBeInTheDocument();
+      expect(sent).toHaveBeenCalledTimes(1);
     });
   });
 });

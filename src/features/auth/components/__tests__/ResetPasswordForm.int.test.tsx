@@ -130,7 +130,7 @@ describe("ResetPasswordForm integration", () => {
     expect(screen.queryByText(/request failed with status code/i)).not.toBeInTheDocument();
   });
 
-  it("disables the button while the request is in flight", async () => {
+  it("says that it is updating, and then moves the focus to what happened", async () => {
     const user = userEvent.setup();
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -146,9 +146,12 @@ describe("ResetPasswordForm integration", () => {
     renderWithProviders(<ResetPasswordForm token={TOKEN} />);
     await fill(user);
 
-    expect(await screen.findByRole("button", { name: "Updating…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Updating…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     release();
-    await waitFor(() => expect(screen.getByText(UPDATED_TITLE)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(UPDATED_TITLE)).toHaveFocus());
   });
 });

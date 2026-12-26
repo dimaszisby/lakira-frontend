@@ -147,7 +147,7 @@ export const MetricForm = ({
     setIsCategoryDone(false);
   }, []);
 
-  const isBusyInputs = isSubmitting || isCreating || isUpdating || isDeleting;
+  const isSaving = isSubmitting || isCreating || isUpdating;
 
   const onValid = useCallback(
     async (data: MetricFormInputs) => {
@@ -236,7 +236,6 @@ export const MetricForm = ({
                 placeholder="e.g., Daily Steps"
                 {...register("name")}
                 invalid={!!errors.name}
-                disabled={isBusyInputs}
                 clearable
                 required
                 wrapperClassName={cn(inputBg, "w-full")}
@@ -251,7 +250,6 @@ export const MetricForm = ({
                 placeholder="e.g., km, reps, hours"
                 {...register("defaultUnit")}
                 invalid={!!errors.defaultUnit}
-                disabled={isBusyInputs}
                 clearable
                 required
                 wrapperClassName={cn(inputBg, "w-full")}
@@ -275,7 +273,6 @@ export const MetricForm = ({
                     onUnchosenText={handleUnchosenText}
                     onBlur={() => setIsCategoryDone(true)}
                     selectedOptionHint={startCategory ?? null}
-                    disabled={isBusyInputs}
                   />
                 </FormField.Control>
               </FormField>
@@ -289,7 +286,6 @@ export const MetricForm = ({
                 placeholder="e.g., Track muscle growth over time"
                 {...register("description")}
                 invalid={!!errors.description}
-                disabled={isBusyInputs}
                 rows={5}
                 maxLength={METRIC_DESCRIPTION_MAX_LENGTH}
                 wrapperClassName={cn(
@@ -312,15 +308,12 @@ export const MetricForm = ({
             type="submit"
             variant="primary"
             leftIcon={<FloppyDisk size={20} />}
-            disabled={isBusyInputs || !isValid || isCategoryUnchosen}
+            loading={isSaving}
+            disabled={isDeleting || !isValid || isCategoryUnchosen}
             block
             aria-label="Save Metric"
           >
-            {isSubmitting || isCreating || isUpdating
-              ? "Saving..."
-              : isEditMode
-                ? "Save"
-                : "Add Metric"}
+            {isSaving ? "Saving..." : isEditMode ? "Save" : "Add Metric"}
           </Button>
 
           {isEditMode ? (
@@ -329,7 +322,8 @@ export const MetricForm = ({
               variant="destructive"
               leftIcon={<Trash size={20} />}
               onClick={handleDeleteClick}
-              disabled={isBusyInputs}
+              loading={isDeleting}
+              disabled={isSaving}
               block
               aria-label="Delete Metric"
             >
