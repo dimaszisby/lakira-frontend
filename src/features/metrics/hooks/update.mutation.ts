@@ -2,6 +2,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { invalidateDashboardVisualizations } from "@/features/data-visualizations/cache";
+import { invalidateMetricCategoryLists } from "@/features/metric-categories/cache";
 import { useOrganizationId } from "@/features/organizations/context";
 
 import {
@@ -59,9 +60,12 @@ export function useUpdateMetric(
       onErrorCb?.(err);
     },
     onSettled: async (_data, _err, vars) => {
-      await invalidateMetricDetail(qc, organizationId, vars.metricId);
-      await invalidateMetricLists(qc, organizationId);
-      await invalidateDashboardVisualizations(qc, organizationId);
+      await Promise.all([
+        invalidateMetricDetail(qc, organizationId, vars.metricId),
+        invalidateMetricLists(qc, organizationId),
+        invalidateMetricCategoryLists(qc, organizationId),
+        invalidateDashboardVisualizations(qc, organizationId),
+      ]);
     },
     // (Optional) Setup for a success callback for UI toasts
     onSuccess: (updated) => {

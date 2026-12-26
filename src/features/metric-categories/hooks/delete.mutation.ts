@@ -2,6 +2,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { invalidateDashboardVisualizations } from "@/features/data-visualizations/cache";
+import { invalidateMetricLists } from "@/features/metrics/cache";
 import { useOrganizationId } from "@/features/organizations/context";
 import type { MetricCategoryResponseDTO } from "@/types/dtos/metric-category.dto";
 
@@ -53,8 +54,11 @@ export const useDeleteMetricCategory = (
       onSuccess?.(categoryId);
     },
     onSettled: async () => {
-      await invalidateMetricCategoryLists(qc, organizationId);
-      await invalidateDashboardVisualizations(qc, organizationId);
+      await Promise.all([
+        invalidateMetricCategoryLists(qc, organizationId),
+        invalidateMetricLists(qc, organizationId),
+        invalidateDashboardVisualizations(qc, organizationId),
+      ]);
     },
   });
 

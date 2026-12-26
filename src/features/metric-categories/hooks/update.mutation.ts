@@ -2,6 +2,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { invalidateDashboardVisualizations } from "@/features/data-visualizations/cache";
+import { invalidateMetricLists } from "@/features/metrics/cache";
 import { useOrganizationId } from "@/features/organizations/context";
 import type {
   MetricCategoryResponseDTO,
@@ -56,9 +57,12 @@ export const useUpdateMetricCategory = (
       onErrorCb?.(err);
     },
     onSettled: async (_data, _err, vars) => {
-      await invalidateMetricCategoryDetail(qc, organizationId, vars.categoryId);
-      await invalidateMetricCategoryLists(qc, organizationId);
-      await invalidateDashboardVisualizations(qc, organizationId);
+      await Promise.all([
+        invalidateMetricCategoryDetail(qc, organizationId, vars.categoryId),
+        invalidateMetricCategoryLists(qc, organizationId),
+        invalidateMetricLists(qc, organizationId),
+        invalidateDashboardVisualizations(qc, organizationId),
+      ]);
     },
     // (Optional) Setup for a success callback for UI toasts
     onSuccess: (updated) => {
