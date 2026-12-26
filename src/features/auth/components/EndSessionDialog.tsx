@@ -112,7 +112,7 @@ const EndSessionForm = ({ target, ending, onClose, onEnded, passwordRef }: EndSe
   const refusal = useMemo(() => passwordPromptError(isAlreadyEnded(error) ? null : error), [error]);
   const passwordError = errors.currentPassword?.message ?? refusal.onField;
 
-  // The field was disabled while the request ran, which took the focus away from it.
+  // To the field that is wrong, wherever Enter was pressed.
   useEffect(() => {
     if (refusal.onField || refusal.onForm) passwordRef.current?.focus();
   }, [refusal, passwordRef]);
@@ -155,7 +155,6 @@ const EndSessionForm = ({ target, ending, onClose, onEnded, passwordRef }: EndSe
             ref={composeRefs(registerRef, passwordRef)}
             autoComplete="current-password"
             invalid={!!passwordError}
-            disabled={isPending}
             required
           />
         </FormField.Control>
@@ -165,7 +164,7 @@ const EndSessionForm = ({ target, ending, onClose, onEnded, passwordRef }: EndSe
         <Button variant="ghost" onClick={onClose} disabled={isPending}>
           Cancel
         </Button>
-        <Button type="submit" variant="destructive" disabled={isPending}>
+        <Button type="submit" variant="destructive" loading={isPending}>
           {isPending ? "Ending…" : copy.submit}
         </Button>
       </div>

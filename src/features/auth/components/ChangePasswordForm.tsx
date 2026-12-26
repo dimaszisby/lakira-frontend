@@ -41,16 +41,16 @@ const ChangePasswordForm = () => {
   const refusal = useMemo(() => changePasswordError(error), [error]);
   const currentPasswordError = errors.currentPassword?.message ?? refusal.onCurrentPassword;
   const newPasswordError = errors.password?.message ?? refusal.onNewPassword;
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
   const successRef = useRef<HTMLParagraphElement>(null);
 
-  // The fields were disabled while the request ran, which took the focus away from the form.
+  // To the field that is wrong, wherever Enter was pressed.
   useEffect(() => {
     if (refusal.onCurrentPassword || refusal.onForm) setFocus("currentPassword");
     else if (refusal.onNewPassword) setFocus("password");
   }, [refusal, setFocus]);
 
-  // For the same reason, after a success it goes to what happened, as in `SessionsCard`.
+  // After a success the fields are empty, so it goes to what happened, as in `SessionsCard`.
   useEffect(() => {
     if (isSuccess) successRef.current?.focus();
   }, [isSuccess]);
@@ -103,7 +103,6 @@ const ChangePasswordForm = () => {
                 {...register("currentPassword")}
                 autoComplete="current-password"
                 invalid={!!currentPasswordError}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
@@ -118,7 +117,6 @@ const ChangePasswordForm = () => {
                 {...register("password")}
                 autoComplete="new-password"
                 invalid={!!newPasswordError}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
@@ -136,14 +134,13 @@ const ChangePasswordForm = () => {
                 {...register("passwordConfirmation")}
                 autoComplete="new-password"
                 invalid={!!errors.passwordConfirmation}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
           </FormField>
 
           <div className="flex justify-end">
-            <Button type="submit" variant="primary" disabled={isBusyInputs}>
+            <Button type="submit" variant="primary" loading={isSaving}>
               {isPending ? "Updating…" : "Change password"}
             </Button>
           </div>

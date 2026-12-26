@@ -35,7 +35,7 @@ const InviteMemberForm = () => {
 
   const { mutate, isPending, isSuccess, error } = useInviteMemberMutation(() => reset());
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
 
   // onSubmit must receive a sync handler; handleSubmit returns a promise.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -59,7 +59,9 @@ const InviteMemberForm = () => {
           {/* Re-inviting replaces a pending invite (lakira-backend #284), so sending again is
               always the remedy for an email that never arrived (#169). */}
           {isSuccess ? (
-            <p className="text-body2">Invitation sent. If it doesn&apos;t arrive, send it again.</p>
+            <p role="status" className="text-body2">
+              Invitation sent. If it doesn&apos;t arrive, send it again.
+            </p>
           ) : null}
 
           <FormField invalid={!!errors.email} error={errors.email?.message}>
@@ -69,7 +71,6 @@ const InviteMemberForm = () => {
                 placeholder="e.g., teammate@example.com"
                 {...register("email")}
                 invalid={!!errors.email}
-                disabled={isBusyInputs}
                 required
               />
             </FormField.Control>
@@ -80,7 +81,6 @@ const InviteMemberForm = () => {
             <FormField.Control>
               <select
                 {...register("role")}
-                disabled={isBusyInputs}
                 className="rounded border border-surface2 bg-surface p-2 text-ink"
               >
                 <option value="member">Member</option>
@@ -89,7 +89,7 @@ const InviteMemberForm = () => {
             </FormField.Control>
           </FormField>
 
-          <Button type="submit" variant="primary" disabled={isBusyInputs}>
+          <Button type="submit" variant="primary" loading={isSaving}>
             {isPending ? "Sending…" : "Send invitation"}
           </Button>
         </form>

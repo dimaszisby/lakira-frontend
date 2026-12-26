@@ -9,7 +9,7 @@ import { useSessionsQuery } from "@/features/auth/hooks/sessions.query";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
-import { ErrorMessage } from "@/ui/ErrorMessage";
+import { LoadError } from "@/ui/LoadError";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
 import { formatHuman } from "@/utils/date-io";
 
@@ -31,13 +31,23 @@ const formatMoment = (iso: string) => formatHuman(iso, { withTime: true });
  * only place to sign out (kit `mobile-sign-out`, D-01).
  */
 const SessionsCard = ({ signOut }: SessionsCardProps) => {
-  const { data: sessions, isPending, isFetching, error, refetch } = useSessionsQuery();
+  const {
+    data: sessions,
+    isPending,
+    isFetching,
+    isFetchedAfterMount,
+    error,
+    refetch,
+  } = useSessionsQuery();
   const [target, setTarget] = useState<EndSessionTarget | null>(null);
   // An object, so that the same sentence twice still moves the focus twice.
   const [outcome, setOutcome] = useState<{ message: string } | null>(null);
   const outcomeRef = useRef<HTMLParagraphElement>(null);
 
   const listError = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
+  // The error is cleared as soon as the list is tried again, and the button that was pressed must
+  // not go away with it.
+  const isTryingAgain = isPending && isFetchedAfterMount;
   const own = sessions?.find((session) => session.isCurrent);
   const others = sessions?.filter((session) => !session.isCurrent) ?? [];
 
@@ -100,21 +110,12 @@ const SessionsCard = ({ signOut }: SessionsCardProps) => {
           })}
         </ul>
 
-        {isPending ? <SkeletonLoader count={2} label="Loading your other sessions" /> : null}
+        {isPending && !isTryingAgain ? (
+          <SkeletonLoader count={2} label="Loading your other sessions" />
+        ) : null}
 
-        {listError ? (
-          <div className="flex flex-col items-start gap-3">
-            <ErrorMessage message={listError} />
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void refetch();
-              }}
-              disabled={isFetching}
-            >
-              {isFetching ? "Refreshing…" : "Try again"}
-            </Button>
-          </div>
+        {listError || isTryingAgain ? (
+          <LoadError message={listError} onRetry={() => void refetch()} isRetrying={isFetching} />
         ) : null}
 
         {sessions && others.length === 0 ? (

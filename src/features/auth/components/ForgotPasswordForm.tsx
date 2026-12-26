@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useForgotPasswordMutation } from "@/features/auth/hooks/forgot-password.mutation";
@@ -26,7 +26,7 @@ const ForgotPasswordForm = () => {
   } = useForm<ForgotPasswordInput>({ resolver: zodResolver(forgotPasswordSchema) });
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
 
   // handleSubmit returns a promise; passing it straight to onSubmit trips
   // @typescript-eslint/no-misused-promises. Wrap it in a sync handler.
@@ -37,13 +37,21 @@ const ForgotPasswordForm = () => {
     })(event);
   };
 
+  // The form goes away with the focus in it.
+  const sentRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isSuccess) sentRef.current?.focus();
+  }, [isSuccess]);
+
   // Shown whether or not the address exists. The backend answers identically in
   // both cases, and branching here would leak which accounts are real.
   if (isSuccess) {
     return (
       <Card variant="primary" size="md" className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle as="h1">Check your email</CardTitle>
+          <CardTitle as="h1" ref={sentRef} tabIndex={-1} className="focus:outline-none">
+            Check your email
+          </CardTitle>
           <CardDescription>
             If an account exists for that address, a reset link is on its way. The link expires
             shortly, so use it soon.
@@ -80,14 +88,13 @@ const ForgotPasswordForm = () => {
                 type="email"
                 autoComplete="email"
                 invalid={!!errors.email}
-                disabled={isBusyInputs}
                 clearable
                 required
               />
             </FormField.Control>
           </FormField>
 
-          <Button type="submit" variant="primary" disabled={isBusyInputs}>
+          <Button type="submit" variant="primary" loading={isSaving}>
             {isPending ? "Sending…" : "Send reset link"}
           </Button>
 

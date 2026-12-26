@@ -199,15 +199,17 @@ describe("OrganizationSwitcher", () => {
       expect(screen.getByRole("button", SWITCH_TO_BETA)).toBeEnabled();
     });
 
-    it("disables every switch button while a switch is in flight (AC-8)", async () => {
+    it("sends one switch, and switches off the other buttons meanwhile (AC-8)", async () => {
       const gamma = { ...beta, organizationId: "org-gamma", name: "Gamma", slug: "gamma" };
       useOrganizations([acme, beta, gamma]);
       let release: () => void = () => {};
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
+      const sent = jest.fn();
       server.use(
         http.post(SWITCH_URL, async () => {
+          sent();
           await held;
           return HttpResponse.json({ status: "success", data: {} });
         }),
@@ -217,14 +219,20 @@ describe("OrganizationSwitcher", () => {
       renderWithProviders(<OrganizationSwitcher />);
       await user.click(await screen.findByRole("button", SWITCH_TO_BETA));
 
-      await waitFor(() => expect(screen.getByRole("button", SWITCH_TO_BETA)).toBeDisabled());
+      // Not `disabled`: it has the focus, which a browser would take away (ADR-0078).
+      const pressed = screen.getByRole("button", SWITCH_TO_BETA);
+      await waitFor(() => expect(pressed).toHaveAttribute("aria-disabled", "true"));
+      expect(pressed).toBeEnabled();
       expect(screen.getByRole("button", { name: "Switch to Gamma" })).toBeDisabled();
+      await user.click(pressed);
 
       release();
 
       // Still disabled after the switch settles: the page is about to unload.
       await waitFor(() => expect(mockHardNavigate).toHaveBeenCalled());
       expect(screen.getByRole("button", { name: "Switch to Gamma" })).toBeDisabled();
+      expect(pressed).toHaveAttribute("aria-disabled", "true");
+      expect(sent).toHaveBeenCalledTimes(1);
     });
   });
 

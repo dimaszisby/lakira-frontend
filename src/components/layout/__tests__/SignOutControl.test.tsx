@@ -44,14 +44,16 @@ describe("SignOutControl", () => {
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it("disables the confirm button while sign-out is in flight", async () => {
+  it("ignores the confirm button while sign-out is in flight", async () => {
     const user = userEvent.setup();
     const onSignOut = jest.fn();
     renderControl({ onSignOut, isSigningOut: true });
 
     const dialog = await openDialog(user);
     const confirm = within(dialog).getByRole("button", { name: "Signing out…" });
-    expect(confirm).toBeDisabled();
+    // Not `disabled`: it has the focus, which a browser would take away (ADR-0078).
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toBeEnabled();
 
     await user.click(confirm);
     expect(onSignOut).not.toHaveBeenCalled();

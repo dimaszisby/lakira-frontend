@@ -82,7 +82,7 @@ const LoginForm = () => {
   );
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
 
   return (
     <Card variant="primary" size="md" className="mx-auto w-full max-w-md">
@@ -105,7 +105,6 @@ const LoginForm = () => {
                 type="email"
                 autoComplete="email"
                 invalid={!!errors.email}
-                disabled={isBusyInputs}
                 clearable
                 required
               />
@@ -121,7 +120,6 @@ const LoginForm = () => {
                 {...register("password")}
                 autoComplete="current-password"
                 invalid={!!errors.password}
-                disabled={isBusyInputs}
                 clearable
                 required
                 type="password"
@@ -142,11 +140,11 @@ const LoginForm = () => {
             type="submit"
             variant="primary"
             className="mt-4"
-            disabled={isBusyInputs}
+            loading={isSaving}
             block
             aria-label="Login"
           >
-            {isBusyInputs ? "Logging In..." : "Log in"}
+            {isSaving ? "Logging In..." : "Log in"}
           </Button>
         </form>
       </CardContent>

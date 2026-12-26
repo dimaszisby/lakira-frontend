@@ -20,6 +20,8 @@ const INCORRECT = "Current password is incorrect";
 const PASSWORD_LABEL = "Current password";
 const END_ALL = "End all other sessions";
 const SIGN_OUT = "Sign out";
+const NOT_ALLOWED = "Not allowed";
+const TRY_AGAIN = "Try again";
 const NOWHERE_ELSE = "You're not signed in anywhere else.";
 const IPHONE_NAME = "Safari on iPhone";
 const FIFTEEN_MINUTES = /can keep working for up to 15 minutes/;
@@ -280,7 +282,10 @@ describe("SessionsCard integration", () => {
 
     const dialog = await openPhoneDialog(user);
     await submit(user, dialog);
-    expect(await within(dialog).findByRole("button", { name: "Ending…" })).toBeDisabled();
+    expect(await within(dialog).findByRole("button", { name: "Ending…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await user.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
@@ -309,19 +314,45 @@ describe("SessionsCard integration", () => {
   it("offers sign-out and another try when the list cannot be loaded", async () => {
     const user = userEvent.setup();
     let answer = () =>
-      HttpResponse.json({ status: "fail", message: "Not allowed" }, { status: 403 }) as Response;
+      HttpResponse.json({ status: "fail", message: NOT_ALLOWED }, { status: 403 }) as Response;
     server.use(http.get(SESSIONS_ENDPOINT, () => answer()));
     const { container } = renderCard();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not allowed");
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOT_ALLOWED);
     expect(screen.getByRole("button", { name: SIGN_OUT })).toBeInTheDocument();
     expect(screen.queryByText(NOWHERE_ELSE)).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
 
     answer = () => listed([OWN, PHONE]) as Response;
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: TRY_AGAIN }));
     expect(await phoneButton()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  // The button used to go away on the press, and the focus with it, also when the list failed again.
+  it("keeps the focus on Try again until the list has loaded", async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    let answered = Promise.resolve();
+    server.use(
+      http.get(SESSIONS_ENDPOINT, async () => {
+        await answered;
+        return HttpResponse.json({ status: "fail", message: NOT_ALLOWED }, { status: 403 });
+      }),
+    );
+    renderCard();
+
+    const retry = await screen.findByRole("button", { name: TRY_AGAIN });
+    answered = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await user.click(retry);
+    expect(retry).toHaveTextContent("Refreshing…");
+
+    answer();
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOT_ALLOWED);
+    expect(retry).toHaveTextContent(TRY_AGAIN);
+    expect(retry).toHaveFocus();
   });
 
   // The same element before and after: a sign-out dialog opened while the list loads stays open.

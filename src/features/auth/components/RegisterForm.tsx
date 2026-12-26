@@ -80,7 +80,7 @@ const RegisterForm = () => {
   );
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isBusyInputs = isPending || isSubmitting;
+  const isSaving = isPending || isSubmitting;
   const passwordsMismatch = !!(passwordConfirmation && password !== passwordConfirmation);
 
   return (
@@ -103,7 +103,6 @@ const RegisterForm = () => {
                 {...register("username")}
                 autoComplete="nickname"
                 invalid={!!errors.username}
-                disabled={isBusyInputs}
                 clearable
                 required
               />
@@ -119,7 +118,6 @@ const RegisterForm = () => {
                 {...register("email")}
                 autoComplete="email"
                 invalid={!!errors.email}
-                disabled={isBusyInputs}
                 clearable
                 required
                 type="email"
@@ -135,7 +133,6 @@ const RegisterForm = () => {
                 placeholder="Enter your password"
                 {...register("password")}
                 invalid={!!errors.password}
-                disabled={isBusyInputs}
                 clearable
                 required
                 type="password"
@@ -158,7 +155,6 @@ const RegisterForm = () => {
                 placeholder="Confirm your password"
                 {...register("passwordConfirmation")}
                 invalid={Boolean(errors.passwordConfirmation) || passwordsMismatch}
-                disabled={isBusyInputs}
                 clearable
                 required
                 type="password"
@@ -170,12 +166,13 @@ const RegisterForm = () => {
           <Button
             type="submit"
             variant="primary"
-            disabled={isBusyInputs || !isValid || passwordsMismatch}
+            loading={isSaving}
+            disabled={!isValid || passwordsMismatch}
             className="mt-4"
             block
             aria-label="Register"
           >
-            {isBusyInputs ? "Registering..." : "Sign Up"}
+            {isSaving ? "Registering..." : "Sign Up"}
           </Button>
         </form>
       </CardContent>

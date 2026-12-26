@@ -53,7 +53,7 @@ const SignOutControl = ({ onSignOut, isSigningOut, className }: SignOutControlPr
           <Button
             variant="destructive"
             onClick={onSignOut}
-            disabled={isSigningOut}
+            loading={isSigningOut}
             className="w-full"
           >
             {isSigningOut ? "Signing out…" : "Sign out"}

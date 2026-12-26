@@ -78,7 +78,7 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
   // picking among them would show a Save refusal after a newer Delete refusal.
   const [actionError, setActionError] = useState<Error | null>(null);
 
-  const isBusyInputs = isSubmitting || isCreating || isUpdating || isDeleting;
+  const isSaving = isSubmitting || isCreating || isUpdating;
 
   const onValid = useCallback(
     async (data: MetricCategoryFormInput) => {
@@ -157,7 +157,6 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
                 {...register("name")}
                 leftAddon={<Folder weight="duotone" className="text-ink-secondary" />}
                 invalid={!!errors.name}
-                disabled={isBusyInputs}
                 clearable
                 required
                 wrapperClassName={cn(inputBg, "w-full")}
@@ -173,7 +172,6 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
                   placeholder="e.g. 💪"
                   {...register("icon")}
                   invalid={!!errors.icon}
-                  disabled={isBusyInputs}
                   clearable
                   wrapperClassName={cn(inputBg, "w-full")}
                 />
@@ -190,7 +188,6 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
                     <ColorField
                       value={field.value ?? CATEGORY_DEFAULTS.color}
                       onChange={field.onChange}
-                      disabled={isBusyInputs}
                       className={cn(inputBg, "w-full")}
                       aria-label="Category color"
                     />
@@ -206,14 +203,11 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
             type="submit"
             variant="primary"
             leftIcon={<FloppyDisk size={20} />}
-            disabled={isSubmitting || isCreating || isUpdating || !isValid}
+            loading={isSaving}
+            disabled={isDeleting || !isValid}
             block
           >
-            {isSubmitting || isCreating || isUpdating
-              ? "Saving..."
-              : isEditMode
-                ? "Save"
-                : "Add Category"}
+            {isSaving ? "Saving..." : isEditMode ? "Save" : "Add Category"}
           </Button>
 
           {isEditMode ? (
@@ -222,7 +216,8 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
               variant="destructive"
               leftIcon={<Trash size={20} />}
               onClick={handleDeleteClick}
-              disabled={isBusyInputs}
+              loading={isDeleting}
+              disabled={isSaving}
               block
             >
               {isDeleting ? "Deleting..." : "Delete Category"}

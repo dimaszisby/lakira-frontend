@@ -79,7 +79,7 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
   // picking among them would show a Save refusal after a newer Delete refusal.
   const [actionError, setActionError] = useState<Error | null>(null);
 
-  const isBusyInputs = isSubmitting || isCreating || isUpdating || isDeleting;
+  const isSaving = isSubmitting || isCreating || isUpdating;
 
   const onValid = useCallback(
     async (data: LogFormInputs) => {
@@ -180,7 +180,6 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
                 placeholder="Enter a value"
                 leftAddon={<Lightning weight="duotone" className="text-ink-secondary" />}
                 invalid={!!errors.logValue}
-                disabled={isBusyInputs}
                 clearable
                 required
                 wrapperClassName={cn(inputBg, "w-full")}
@@ -200,7 +199,6 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
                     value={parseDate(field.value)}
                     onChange={(d) => field.onChange(d)}
                     minuteStep={5}
-                    disabled={isBusyInputs}
                     aria-label="Log date and time"
                   />
                 </FormField.Control>
@@ -214,10 +212,11 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
             type="submit"
             variant="primary"
             leftIcon={<FloppyDisk size={20} />}
-            disabled={isBusyInputs || !isValid}
+            loading={isSaving}
+            disabled={isDeleting || !isValid}
             block
           >
-            {isSubmitting || isCreating || isUpdating ? "Saving..." : isEditMode ? "Save" : "Add"}
+            {isSaving ? "Saving..." : isEditMode ? "Save" : "Add"}
           </Button>
 
           {isEditMode ? (
@@ -226,7 +225,8 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
               variant="destructive"
               leftIcon={<Trash size={20} />}
               onClick={handleDeleteClick}
-              disabled={isBusyInputs}
+              loading={isDeleting}
+              disabled={isSaving}
               block
             >
               {isDeleting ? "Deleting..." : "Delete Log"}
