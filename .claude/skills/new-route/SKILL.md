@@ -81,7 +81,7 @@ export { default } from "@/src/app/(app)/_components/ModalRouteError";
 
 - `params` and `searchParams` are **Promises**. `const { id } = await params;` — never destructure synchronously in the signature.
 - Server-side prefetches for protected routes need `getServerAuthHeaders()` or they 401 silently.
-- Closing a modal with `router.back()` restores the cached RSC tree — pair it with `router.refresh()` or the list behind it shows stale data.
+- A dialog closes with `useDialogRoute` (`src/hooks/useDialogRoute.ts`), never with a `router.back()` of its own. While its `isLeaving` is true, render `<SkeletonLoader />` instead of the form.
 - `useRouter` and other client hooks cannot live in a file that is still a server component. Put them in the `_components/` client child.
 - If the route is protected, add its top-level segment to `PROTECTED_APP_PATHS` in `src/lib/auth-paths.ts`, and nowhere else. The gate is not inferred from the folder structure. Leave `config.matcher` in `src/proxy.ts` alone: it is one wide pattern that already runs on every page.
 
@@ -89,4 +89,4 @@ export { default } from "@/src/app/(app)/_components/ModalRouteError";
 
 `npm run build` is the real test — `Invalid interception route` is a build-time error, and neither lint nor typecheck catches it.
 
-Then check by hand: navigate in-app (modal appears over the list), hard-refresh on the modal URL (full page renders), close the modal (list is fresh, not stale), and use browser back.
+Then check by hand: navigate in-app (modal appears over the list), hard-refresh on the modal URL (full page renders), close the modal (list is fresh, not stale), and use browser back. Close it once more after opening its address in a new tab: its own page shows.

@@ -7,6 +7,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import path from "path";
 
+import { dialogPage } from "@/lib/routes";
+
 /**
  * A parallel slot must not hold two interceptors that can match the same
  * segment.
@@ -52,6 +54,23 @@ const collectSlotDirs = (dir: string, found: string[] = []): string[] => {
   }
   return found;
 };
+
+const collectPages = (dir: string): string[] =>
+  readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry);
+    if (isDirectory(full)) return collectPages(full);
+    return entry === "page.tsx" ? [full] : [];
+  });
+
+/** `(app)/metrics/@modal/(.)new/page.tsx` is at `/metrics/new`; a dynamic segment stays as it is. */
+const addressOf = (page: string): string =>
+  path
+    .relative(APP_DIR, path.dirname(page))
+    .split(path.sep)
+    .map((segment) => segment.slice(markerFor(segment)?.length ?? 0))
+    .filter((segment) => !segment.startsWith("(") && !segment.startsWith("@"))
+    .map((segment) => `/${segment}`)
+    .join("");
 
 describe("parallel route slots", () => {
   const slotDirs = collectSlotDirs(APP_DIR);
@@ -119,4 +138,19 @@ describe("parallel route slots", () => {
       expect(existsSync(path.join(dir, "error.tsx"))).toBe(true);
     },
   );
+
+  // A dialog that is opened by its address closes to the page its address names (ADR-0082). A new
+  // dialog under a folder that has no page of its own needs its own rule in `dialogPage`.
+  const pages = new Set(
+    collectPages(APP_DIR)
+      .filter((page) => !path.relative(APP_DIR, page).includes("@"))
+      .map(addressOf),
+  );
+  const dialogs = new Set(slotDirs.flatMap(collectPages).map(addressOf));
+
+  it.each([...dialogs])("%s closes to a page that exists", (address) => {
+    expect(pages).toContain(address);
+    expect(pages).toContain(dialogPage(address));
+    expect(dialogs).not.toContain(dialogPage(address));
+  });
 });
