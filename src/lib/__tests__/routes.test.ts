@@ -2,6 +2,7 @@ import {
   authRoutes,
   buildPath,
   dashboardRoute,
+  dialogPage,
   metricCategoryRoutes,
   metricRoutes,
 } from "@/lib/routes";
@@ -118,6 +119,34 @@ describe("metricRoutes", () => {
     expect(metricRoutes.modal.edit(METRIC_ID)).toBe("/metrics/m-1/edit");
     expect(metricRoutes.modal.log(METRIC_ID)).toBe("/metrics/m-1/logs/new");
     expect(metricRoutes.modal.log(METRIC_ID, "l-9")).toBe("/metrics/m-1/logs/l-9");
+  });
+});
+
+describe("dialogPage", () => {
+  it.each([
+    ["a new metric", metricRoutes.modal.new(), metricRoutes.list()],
+    ["a metric", metricRoutes.modal.edit(METRIC_ID), metricRoutes.detail(METRIC_ID)],
+    ["a new log", metricRoutes.modal.log(METRIC_ID), metricRoutes.logs(METRIC_ID)],
+    ["a log", metricRoutes.modal.log(METRIC_ID, "l-1"), metricRoutes.logs(METRIC_ID)],
+    ["settings", `${metricRoutes.settings(METRIC_ID)}/edit`, metricRoutes.settings(METRIC_ID)],
+    ["a new category", metricCategoryRoutes.modal.new(), metricCategoryRoutes.list()],
+    [
+      "a category",
+      metricCategoryRoutes.modal.edit(CATEGORY_ID),
+      metricCategoryRoutes.detail(CATEGORY_ID),
+    ],
+    [
+      "a new metric of a category",
+      metricCategoryRoutes.modal.metric(CATEGORY_ID),
+      metricCategoryRoutes.detail(CATEGORY_ID),
+    ],
+    [
+      "a metric of a category",
+      metricCategoryRoutes.modal.metric(CATEGORY_ID, METRIC_ID),
+      metricCategoryRoutes.detail(CATEGORY_ID),
+    ],
+  ])("finds the page of the dialog for %s", (_dialog, address, page) => {
+    expect(dialogPage(address)).toBe(page);
   });
 });
 

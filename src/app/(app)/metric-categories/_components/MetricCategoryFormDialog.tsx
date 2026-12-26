@@ -9,6 +9,7 @@ import type { MetricCategoryVM } from "@/features/metric-categories/view-models"
 import { useDialogRoute } from "@/hooks/useDialogRoute";
 import { metricCategoryRoutes } from "@/lib/routes";
 import type { ModalTitleLevel } from "@/ui/Modal";
+import { SkeletonLoader } from "@/ui/SkeletonLoader";
 
 /** The list as the user left it, which the category's page keeps in its address. */
 const listHref = (query: URLSearchParams) => {
@@ -26,7 +27,9 @@ const MetricCategoryFormDialog = ({
   /** `h1` from a route that is only this dialog, `h2` from its intercept (ADR-0032). */
   titleAs?: ModalTitleLevel;
 }) => {
-  const { close, leaveDeleted } = useDialogRoute();
+  const { close, leaveDeleted, isLeaving } = useDialogRoute();
+
+  if (isLeaving) return <SkeletonLoader />;
 
   return (
     <MetricCategoryForm

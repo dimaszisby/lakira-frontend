@@ -16,7 +16,9 @@ address bar reads `/metric-categories/new`. Reload, and the same route renders a
 That buys three things a component-state dialog cannot:
 
 - The dialog is linkable and shareable.
-- Back and forward work — closing is a `router.back()`, not a state flip.
+- Back and forward work — closing goes back one page, not a state flip. A dialog opened by its
+  address closes to the page it belongs to
+  ([ADR-0082](../decisions/adr-0082-a-dialog-opened-by-its-address-closes-to-its-page.md)).
 - Server rendering, so the form's initial data is fetched on the server.
 
 ## How it is wired

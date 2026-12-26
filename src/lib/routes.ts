@@ -150,6 +150,16 @@ export const metricCategoryRoutes = {
   },
 };
 
+/**
+ * The page a dialog belongs to, from the dialog's own address: the list for a new record, and the
+ * record's page for an edit. The address is enough, so no dialog has to name its page (ADR-0082).
+ */
+export const dialogPage = (pathname: string): string =>
+  pathname
+    .slice(0, pathname.lastIndexOf("/"))
+    // A category's metrics are listed on its own page and have none of their own.
+    .replace(/^(\/metric-categories\/[^/]+)\/metrics$/, "$1");
+
 export const dashboardRoute = (params?: QueryParams) => buildPath("/dashboard", params);
 
 export type AuthRoutes = typeof authRoutes;

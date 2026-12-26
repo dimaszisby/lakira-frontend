@@ -4,6 +4,7 @@ import type { MetricFormInitial } from "@/features/metrics";
 import { useDialogRoute } from "@/hooks/useDialogRoute";
 import { metricRoutes } from "@/lib/routes";
 import type { ModalTitleLevel } from "@/ui/Modal";
+import { SkeletonLoader } from "@/ui/SkeletonLoader";
 
 import MetricForm from "./MetricForm";
 
@@ -16,7 +17,9 @@ type MetricFormDialogProps = {
 };
 
 const MetricFormDialog = ({ initialMetric, initialCategory, titleAs }: MetricFormDialogProps) => {
-  const { close, leaveDeleted } = useDialogRoute();
+  const { close, leaveDeleted, isLeaving } = useDialogRoute();
+
+  if (isLeaving) return <SkeletonLoader />;
 
   return (
     <MetricForm

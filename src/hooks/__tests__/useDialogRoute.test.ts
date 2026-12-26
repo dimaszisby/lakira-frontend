@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 
+import { isOpenedFromApp } from "@/lib/dialog-origin";
+
 import { useDialogRoute } from "../useDialogRoute";
 
 const mockBack = jest.fn();
@@ -8,6 +10,7 @@ const mockReplace = jest.fn();
 const mockRouter = { back: mockBack, refresh: mockRefresh, replace: mockReplace };
 
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+jest.mock("@/lib/dialog-origin", () => ({ isOpenedFromApp: jest.fn() }));
 
 const OWN_PAGE = "/metrics/m1";
 const LIST = "/metrics?sort=name";
@@ -22,6 +25,7 @@ describe("useDialogRoute", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
+    jest.mocked(isOpenedFromApp).mockReturnValue(true);
     window.history.replaceState({}, "", `${OWN_PAGE}/edit`);
   });
 
@@ -81,6 +85,52 @@ describe("useDialogRoute", () => {
       arriveAt(OWN_PAGE);
 
       expect(mockReplace).not.toHaveBeenCalled();
+    });
+  });
+
+  // Going back would leave the app, or lead to the sign-in page (#392).
+  describe("when the dialog was opened by its address", () => {
+    const listHref = (query: URLSearchParams) => `/metrics?${query.toString()}`;
+
+    beforeEach(() => jest.mocked(isOpenedFromApp).mockReturnValue(false));
+
+    const expectPage = (address: string) => {
+      act(() => jest.runOnlyPendingTimers());
+      expect(mockReplace.mock.calls).toEqual([[address]]);
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+      expect(mockBack).not.toHaveBeenCalled();
+    };
+
+    it("puts the dialog's page in its place when it is closed", () => {
+      const { result } = renderHook(() => useDialogRoute());
+      act(() => result.current.close());
+
+      expectPage(OWN_PAGE);
+    });
+
+    // The list behind a dialog does this when it has a search.
+    it("goes by the address it was opened at when another one is in the bar", () => {
+      const { result } = renderHook(() => useDialogRoute());
+      window.history.replaceState({}, "", "/metrics?q=pulse");
+      act(() => result.current.close());
+
+      expect(isOpenedFromApp).toHaveBeenCalledWith(`${OWN_PAGE}/edit`);
+      expectPage(OWN_PAGE);
+    });
+
+    it("puts the list in its place when the record is deleted", () => {
+      const { result } = renderHook(() => useDialogRoute());
+      act(() => result.current.leaveDeleted({ ownPage: OWN_PAGE, listHref }));
+
+      expectPage("/metrics?");
+    });
+
+    it("puts the category's page in its place when one of its metrics is deleted", () => {
+      window.history.replaceState({}, "", "/metric-categories/c1/metrics/m1");
+      const { result } = renderHook(() => useDialogRoute());
+      act(() => result.current.leaveDeleted({ ownPage: OWN_PAGE, listHref }));
+
+      expectPage("/metric-categories/c1");
     });
   });
 });
