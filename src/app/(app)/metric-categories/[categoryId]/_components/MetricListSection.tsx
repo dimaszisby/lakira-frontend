@@ -248,7 +248,7 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
       />
 
       {status === "loading" ? (
-        <SkeletonLoader count={10} itemClassName="h-10" />
+        <SkeletonLoader count={2} />
       ) : status === "error" ? (
         <ErrorPanel
           title="This category's metrics couldn't be loaded"

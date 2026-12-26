@@ -303,7 +303,7 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
 
       <div className="flex flex-col gap-4">
         {status === "loading" ? (
-          <SkeletonLoader count={8} itemClassName="h-10" />
+          <SkeletonLoader count={2} />
         ) : status === "error" ? (
           <ErrorPanel
             title="Your categories couldn't be loaded"

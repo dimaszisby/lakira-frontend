@@ -162,7 +162,7 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
   const status = listStatus(pages);
 
   return (
-    <Card>
+    <Card className="metric-tab-card">
       <CardHeader className="flex w-full flex-row flex-wrap items-center justify-between gap-y-4">
         <section className="flex flex-row items-center gap-4">
           <CardTitle className="text-h3">Logs</CardTitle>
@@ -201,7 +201,7 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
       </CardHeader>
 
       {status === "loading" ? (
-        <SkeletonLoader count={10} itemClassName="h-10" />
+        <SkeletonLoader count={3} itemClassName="h-10" />
       ) : status === "error" ? (
         <ErrorPanel
           title="This metric's logs couldn't be loaded"
@@ -253,6 +253,7 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
           onChange={handlePageChange}
           canPrev={pages.canPrev}
           canNext={pages.canNext}
+          className="mt-auto"
         />
       ) : null}
     </Card>

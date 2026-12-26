@@ -14,4 +14,9 @@
   .metric-tab-divider {
     background-color: var(--tab-divider);
   }
+
+  /* On the tabs' shared placeholder, and on a tab that can be shorter than it. */
+  .metric-tab-card {
+    min-height: var(--metric-tab-min-height);
+  }
 }

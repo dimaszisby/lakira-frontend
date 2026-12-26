@@ -322,7 +322,7 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
 
       <div className="flex flex-col gap-4">
         {status === "loading" ? (
-          <SkeletonLoader count={10} itemClassName="h-10" />
+          <SkeletonLoader count={2} />
         ) : status === "error" ? (
           <ErrorPanel
             title="Your metrics couldn't be loaded"
