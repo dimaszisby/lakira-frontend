@@ -14,7 +14,6 @@ const AT = "2026-12-20T08:00:00.000Z";
 const FAILED = "Categories couldn't be loaded.";
 const NONE_FOUND = "No categories found";
 const TRY_AGAIN = { name: "Try again" };
-const OFF = { enabled: false };
 
 /** The picker's backend, with one category. The test decides whether its requests fail. */
 const backend = () => {
@@ -91,9 +90,7 @@ describe("CategorySelect when its categories cannot be loaded", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FAILED);
     expect(screen.queryByText(NONE_FOUND)).not.toBeInTheDocument();
-    // The popup and its list have no name yet, which is #357.
-    const unnamed = { "aria-dialog-name": OFF, "aria-input-field-name": OFF };
-    expect(await axe(container, { rules: unnamed })).toHaveNoViolations();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("tries again and chooses a category, all from the keyboard", async () => {
@@ -138,5 +135,21 @@ describe("CategorySelect when its categories cannot be loaded", () => {
 
     expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(screen.queryByText(NONE_FOUND)).not.toBeInTheDocument();
+  });
+});
+
+// Without a name they are announced as just "dialog" and "list box" (#357).
+describe("CategorySelect when it opens", () => {
+  it("names its popup and the list in it", async () => {
+    const user = userEvent.setup();
+    backend().fails = false;
+    const { container } = renderPicker();
+
+    await user.click(screen.getByRole("combobox"));
+
+    await screen.findByRole("option", { name: /health/i });
+    expect(screen.getByRole("dialog", { name: "Categories" })).toBeVisible();
+    expect(screen.getByRole("listbox", { name: "Categories" })).toBeVisible();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -177,7 +177,6 @@ describe("When something cannot be loaded", () => {
     cy.contains("Couldn't load more").should("not.exist");
   });
 
-  // No axe here: the picker's popup has no name yet (#357).
   it("says so in the category picker, which can try again", () => {
     const allow = refuse(`${CATEGORIES}?*`, 400);
     cy.visit("/metrics/new");
@@ -185,9 +184,11 @@ describe("When something cannot be loaded", () => {
     cy.get("input[role=combobox]").last().click();
     cy.contains("[role=alert]", "Categories couldn't be loaded.", GIVES_UP).should(VISIBLE);
     cy.contains("No categories found").should("not.exist");
+    cy.checkPageA11y("new metric, category picker open and refused");
 
     cy.then(allow);
     cy.contains("[role=option]", TRY_AGAIN).click();
     cy.contains("[role=option]", CATEGORY_NAME).should(VISIBLE);
+    cy.checkPageA11y("new metric, category picker open");
   });
 });

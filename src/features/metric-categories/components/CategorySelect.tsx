@@ -48,6 +48,8 @@ type SelectedCategory = {
 
 const LOAD_MORE_THRESHOLD_PX = 96;
 const MIN_CREATE_LENGTH = 2;
+/** Names the popup and the list in it, which a screen reader announces one after the other. */
+const LIST_LABEL = "Categories";
 
 /** The category colour is user data, so it reaches the recipe as a custom property. */
 const swatchStyle = (color: string) => ({ "--swatch": color }) as CSSProperties;
@@ -230,7 +232,14 @@ const CategorySelect = ({
         ) : null}
       </div>
 
-      <ComboboxPopover ref={popoverRef} store={store} gutter={8} sameWidth className="popover p-0">
+      <ComboboxPopover
+        ref={popoverRef}
+        store={store}
+        gutter={8}
+        sameWidth
+        aria-label={LIST_LABEL}
+        className="popover p-0"
+      >
         {/* Outside the list, which may hold only options. */}
         {status === "error" ? (
           <div role="alert" className="listbox-empty">
@@ -238,7 +247,7 @@ const CategorySelect = ({
           </div>
         ) : null}
 
-        <ComboboxList ref={listRef} className="listbox">
+        <ComboboxList ref={listRef} aria-label={LIST_LABEL} className="listbox">
           {status === "loading" ? <div className="listbox-empty">Loading…</div> : null}
 
           {/* An option rather than a button, so that the arrow keys reach it from the field. */}
