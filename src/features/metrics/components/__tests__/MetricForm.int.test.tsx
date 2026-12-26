@@ -438,6 +438,28 @@ describe("MetricForm integration", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  // The page behind the dialog may be the deleted metric's own, so a deletion is told apart (#391).
+  it("reports a deletion to onDeleted when it is given, and not to onClose", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    const onDeleted = jest.fn();
+    server.use(
+      mockCategoryTypeahead(),
+      http.delete(`${metricsEndpoint}/:id`, () =>
+        HttpResponse.json({ status: "success", message: "Metric deleted", data: { id: metricId } }),
+      ),
+    );
+
+    renderWithProviders(
+      <MetricForm initialMetric={existingMetric} onClose={onClose} onDeleted={onDeleted} />,
+    );
+    await waitForCategoryTypeaheadIdle();
+    await user.click(screen.getByRole("button", { name: /delete metric/i }));
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(metricId));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("shows an error message and stays open when create fails", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
@@ -475,6 +497,7 @@ describe("MetricForm integration", () => {
   it("shows the delete error when a refused delete follows a refused save", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
+    const onDeleted = jest.fn();
     const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 
     try {
@@ -491,7 +514,9 @@ describe("MetricForm integration", () => {
         ),
       );
 
-      renderWithProviders(<MetricForm initialMetric={existingMetric} onClose={onClose} />);
+      renderWithProviders(
+        <MetricForm initialMetric={existingMetric} onClose={onClose} onDeleted={onDeleted} />,
+      );
       await waitForCategoryTypeaheadIdle();
 
       await user.click(screen.getByRole("button", { name: /save metric/i }));
@@ -503,6 +528,7 @@ describe("MetricForm integration", () => {
       });
       expect(screen.getByRole("alert")).not.toHaveTextContent(/already exists/i);
       expect(onClose).not.toHaveBeenCalled();
+      expect(onDeleted).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }

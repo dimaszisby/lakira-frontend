@@ -1,9 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback } from "react";
-
 import type { MetricFormInitial } from "@/features/metrics";
+import { useDialogRoute } from "@/hooks/useDialogRoute";
+import { metricRoutes } from "@/lib/routes";
 import type { ModalTitleLevel } from "@/ui/Modal";
 
 import MetricForm from "./MetricForm";
@@ -17,22 +16,19 @@ type MetricFormDialogProps = {
 };
 
 const MetricFormDialog = ({ initialMetric, initialCategory, titleAs }: MetricFormDialogProps) => {
-  const router = useRouter();
-
-  const handleClose = useCallback(() => {
-    router.back();
-
-    // Ensure parent route data is refreshed after closing the modal route.
-    setTimeout(() => {
-      router.refresh();
-    }, 0);
-  }, [router]);
+  const { close, leaveDeleted } = useDialogRoute();
 
   return (
     <MetricForm
       initialMetric={initialMetric}
       initialCategory={initialCategory}
-      onClose={handleClose}
+      onClose={close}
+      onDeleted={(metricId) => {
+        leaveDeleted({
+          ownPage: metricRoutes.detail(metricId),
+          listHref: () => metricRoutes.list(),
+        });
+      }}
       titleAs={titleAs}
     />
   );

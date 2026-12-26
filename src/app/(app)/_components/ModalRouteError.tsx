@@ -1,8 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback } from "react";
-
+import { useDialogRoute } from "@/hooks/useDialogRoute";
 import { Modal } from "@/ui/Modal";
 import { RouteErrorPanel } from "@/ui/RouteErrorPanel";
 
@@ -20,18 +18,10 @@ type ModalRouteErrorProps = {
  * would have been, in a dialog that closes back to that page the way the feature dialogs do.
  */
 const ModalRouteError = ({ error, retry }: ModalRouteErrorProps) => {
-  const router = useRouter();
-
-  const handleClose = useCallback(() => {
-    router.back();
-    // As MetricFormDialog: the page under the dialog may have changed while it was open.
-    setTimeout(() => {
-      router.refresh();
-    }, 0);
-  }, [router]);
+  const { close } = useDialogRoute();
 
   return (
-    <Modal open onClose={handleClose} aria-label={MODAL_ROUTE_ERROR_TITLE}>
+    <Modal open onClose={close} aria-label={MODAL_ROUTE_ERROR_TITLE}>
       <RouteErrorPanel
         error={error}
         retry={retry}

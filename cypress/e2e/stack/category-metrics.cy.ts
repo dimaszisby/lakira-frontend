@@ -10,6 +10,7 @@ const METRICS = "/api/proxy/metrics";
 const VISIBLE = "be.visible";
 const GONE = "not.exist";
 const CONTAINS = "contain.text";
+const HAS_VALUE = "have.value";
 const NAME = 'input[name="name"]';
 const DIALOG = '[role="dialog"]';
 const PICKER = ".category-select-preview";
@@ -17,6 +18,8 @@ const NEW_METRIC = "Add Metric";
 const SAVE = 'button[aria-label="Save Metric"]';
 const LIST_URL = "/metric-categories";
 const COUNT_COLUMN = 3;
+const EDIT_CATEGORY = 'button[aria-label="Edit Category"]';
+const PATH = "pathname";
 
 type Created = { data: { id: string } };
 
@@ -44,7 +47,7 @@ describe("The metrics of a category", () => {
   // A page that loads again forgets every list, so these move by the app's own links.
   const follow = (href: string) => {
     cy.get(`a[href="${href}"]:visible`).first().click();
-    cy.location("pathname").should("eq", href);
+    cy.location(PATH).should("eq", href);
   };
   const backToCategories = () => {
     cy.get('button[aria-label="Back to categories"]').click();
@@ -85,7 +88,7 @@ describe("The metrics of a category", () => {
     cy.visit(categoryPage);
     cy.contains("button", "Create a metric").click();
 
-    cy.location("pathname").should("eq", `${categoryPage}/metrics/new`);
+    cy.location(PATH).should("eq", `${categoryPage}/metrics/new`);
     expectDialogOverPage(NEW_METRIC);
     cy.get(DIALOG).find(PICKER).should(CONTAINS, CATEGORY_NAME);
     cy.get(NAME).type("Weight");
@@ -93,7 +96,7 @@ describe("The metrics of a category", () => {
     cy.get(SAVE).click();
 
     cy.get(DIALOG).should(GONE);
-    cy.location("pathname").should("eq", categoryPage);
+    cy.location(PATH).should("eq", categoryPage);
     cy.contains("tr", "Weight").should(VISIBLE);
   });
 
@@ -116,11 +119,11 @@ describe("The metrics of a category", () => {
     pressOnCard("Sleep", "Edit");
 
     expectDialogOverPage("Edit Metric");
-    cy.get(NAME).should("have.value", "Sleep").clear().type("Rest");
+    cy.get(NAME).should(HAS_VALUE, "Sleep").clear().type("Rest");
     cy.get(SAVE).click();
 
     cy.get(DIALOG).should(GONE);
-    cy.location("pathname").should("eq", categoryPage);
+    cy.location(PATH).should("eq", categoryPage);
     cy.contains("li", "Rest").should(VISIBLE);
     cy.contains("li", "Sleep").should(GONE);
   });
@@ -199,8 +202,8 @@ describe("The metrics of a category", () => {
 
     follow(LIST_URL);
     cy.contains("tr", before).click();
-    cy.get('button[aria-label="Edit Category"]').click();
-    cy.get(DIALOG).find(NAME).should("have.value", before).clear().type(after);
+    cy.get(EDIT_CATEGORY).click();
+    cy.get(DIALOG).find(NAME).should(HAS_VALUE, before).clear().type(after);
     cy.get(DIALOG).contains("button", "Save").click();
     cy.get(DIALOG).should(GONE);
     follow("/metrics");
@@ -214,5 +217,58 @@ describe("The metrics of a category", () => {
     cy.viewport(1280, 800);
     follow("/metrics");
     cy.contains("tr", "Posture").should("not.contain.text", after);
+  });
+
+  // The page under the dialog is drawn on the server, so it has to be asked for again (#388).
+  it("shows a category's new name on its own page at once", () => {
+    const before = `Early ${STAMP}`;
+    const after = `Late ${STAMP}`;
+    addCategory(before).then((id) => {
+      cy.visit(`${LIST_URL}/${id}`);
+      cy.get(EDIT_CATEGORY).click();
+      cy.get(DIALOG).find(NAME).should(HAS_VALUE, before).clear().type(after);
+      cy.get(DIALOG).contains("button", "Save").click();
+
+      cy.get(DIALOG).should(GONE);
+      cy.contains("h1", after).should(VISIBLE);
+      cy.location(PATH).should("eq", `${LIST_URL}/${id}`);
+    });
+  });
+
+  it("returns to the list as it was when a category is deleted on its own page", () => {
+    const category = `Leaving ${STAMP}`;
+    addCategory(category);
+    cy.visit(`${LIST_URL}?q=Leaving&sort=name`);
+    cy.contains("tr", category).click();
+    cy.contains("h1", category).should(VISIBLE);
+    cy.get(EDIT_CATEGORY).click();
+    cy.get(DIALOG).contains("button", "Delete Category").click();
+
+    cy.location(PATH).should("eq", LIST_URL);
+    cy.location("search").should("eq", "?q=Leaving&sort=name");
+    cy.contains("h1", "My Categories").should(VISIBLE);
+    cy.get(DIALOG).should(GONE);
+    cy.contains("tr", category).should(GONE);
+
+    // Back skips the page of the category that is gone.
+    cy.go("back");
+    cy.contains("h1", "My Categories").should(VISIBLE);
+    cy.location(PATH).should("eq", LIST_URL);
+  });
+
+  it("stays on the category's page when one of its metrics is deleted there", () => {
+    const category = `Staying ${STAMP}`;
+    addCategory(category).then((id) => {
+      addMetric("Balance", id);
+      cy.viewport(390, 844);
+      cy.visit(`${LIST_URL}/${id}`);
+      pressOnCard("Balance", "Edit");
+      cy.get(DIALOG).contains("button", "Delete Metric").click();
+
+      cy.get(DIALOG).should(GONE);
+      cy.contains("li", "Balance").should(GONE);
+      cy.contains("h1", category).should(VISIBLE);
+      cy.location(PATH).should("eq", `${LIST_URL}/${id}`);
+    });
   });
 });

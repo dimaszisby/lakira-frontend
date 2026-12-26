@@ -100,7 +100,7 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
 
 - `params` and `searchParams` are **Promises**. Always `await` them; never destructure synchronously.
 - Server-side fetches for protected routes go through `/api/proxy/[...path]` and must forward the session cookie (`__Host-lakira_token`) via `getServerAuthHeaders()`. An SSR prefetch without it silently 401s.
-- Closing an edit modal with `router.back()` restores the cached RSC tree. Pair it with `router.refresh()` or the parent route shows stale data.
+- **A dialog with an address of its own leaves through `useDialogRoute`** (`src/hooks/useDialogRoute.ts`), never with a `router.back()` of its own. Going back restores the cached RSC tree, so `close` pairs it with `router.refresh()`; the one dialog without that showed stale data (#388). After a deletion, `leaveDeleted` puts the list in the place of the deleted record's own page ([ADR-0079](../../docs/explanation/decisions/adr-0079-a-deletion-leaves-the-page-of-what-is-gone.md)).
 - Client-only hooks (`useRouter`, `useState`, …) cannot live in a file that is still a server component. Split out a client child.
 - **A file loaded by convention runs only if its name and directory match the version's
   convention**: the proxy, instrumentation, route handlers, config. `middleware.ts` at the repo root

@@ -28,6 +28,8 @@ import { TextField } from "@/ui/TextField";
 
 interface Props {
   onClose: () => void;
+  /** Called instead of `onClose` after a deletion, when the page behind may be what is gone. */
+  onDeleted?: (metricId: string) => void;
   initialMetric: MetricFormInitial | null;
   /** The category a new metric starts in, which the user can change. Ignored when editing one. */
   initialCategory?: MetricFormInitial["category"];
@@ -35,7 +37,13 @@ interface Props {
   titleAs?: ModalTitleLevel;
 }
 
-export const MetricForm = ({ onClose, initialMetric, initialCategory, titleAs }: Props) => {
+export const MetricForm = ({
+  onClose,
+  onDeleted,
+  initialMetric,
+  initialCategory,
+  titleAs,
+}: Props) => {
   const isEditMode = !!initialMetric;
   const formTitle = isEditMode ? "Edit Metric" : "Add Metric";
 
@@ -168,11 +176,12 @@ export const MetricForm = ({ onClose, initialMetric, initialCategory, titleAs }:
     try {
       await deleteMetric(metricId);
       reset();
-      onClose();
+      if (onDeleted) onDeleted(metricId);
+      else onClose();
     } catch (error) {
       setActionError(error as Error);
     }
-  }, [initialMetric, deleteMetric, reset, onClose]);
+  }, [initialMetric, deleteMetric, reset, onClose, onDeleted]);
 
   const handleDeleteClick = useCallback(() => {
     void deleteMetricAsync();
