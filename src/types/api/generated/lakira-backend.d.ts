@@ -223,7 +223,7 @@ export interface paths {
         put?: never;
         /**
          * Ask to change the email
-         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones: after 5 within 15 minutes either route answers 429. The new address must differ from the current one (400 on `email`) and not belong to another account (409). The account's email does not change here: a 202 stores a pending change, sends a confirmation link to the new address, valid for 24 hours, and tells the old address, naming the new one masked. A new request replaces a pending one, and a password change or reset cancels it.
+         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-session count of wrong ones: after 5 within 15 minutes either route answers 429. The new address must differ from the current one (400 on `email`) and not belong to another account (409). The account's email does not change here: a 202 stores a pending change, sends a confirmation link to the new address, valid for 24 hours, and tells the old address, naming the new one masked. A new request replaces a pending one, and a password change or reset cancels it.
          */
         post: {
             parameters: {
@@ -252,7 +252,7 @@ export interface paths {
                 409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                /** @description Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password`), or too many requests (RATE_LIMIT_EMAIL_CHANGE_USER_MAX per hour) */
+                /** @description Too many wrong current passwords in this session (5 within 15 minutes, shared with `POST /auth/change-password`), or too many requests (RATE_LIMIT_EMAIL_CHANGE_USER_MAX per hour) */
                 429: {
                     headers: {
                         "Retry-After": components["headers"]["RetryAfter"];
@@ -282,7 +282,7 @@ export interface paths {
         put?: never;
         /**
          * Change the password
-         * @description Asks for the current password. A wrong one answers 400 with an error on `currentPassword`, never 401, and counts toward a per-user limit: after 5 wrong ones within 15 minutes the route answers 429 until the window passes. A new password equal to the current one answers 400 on `password`. On success every session the user has ends: each refresh token issued before the change answers 401 at `POST /auth/refresh`, and the session making the change continues on the new refresh cookie sent with the 200. An access token already issued stays valid until it expires. Reset links sent before the change stop working.
+         * @description Asks for the current password. A wrong one answers 400 with an error on `currentPassword`, never 401, and counts toward a per-session limit: after 5 wrong ones within 15 minutes the route answers 429 until the window passes. A new password equal to the current one answers 400 on `password`. On success every session the user has ends: each refresh token issued before the change answers 401 at `POST /auth/refresh`, and the session making the change continues on the new refresh cookie sent with the 200. An access token already issued stays valid until it expires. Reset links sent before the change stop working.
          */
         post: {
             parameters: {
@@ -311,7 +311,7 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                /** @description Too many wrong current passwords for this user (5 within 15 minutes), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                /** @description Too many wrong current passwords in this session (5 within 15 minutes), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
                 429: {
                     headers: {
                         "Retry-After": components["headers"]["RetryAfter"];
@@ -426,7 +426,7 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                /** @description Rate limit exceeded for password reset requests */
+                /** @description Too many requests for this address (RATE_LIMIT_PASSWORD_RESET_EMAIL_MAX per 15 minutes) or from this client (RATE_LIMIT_PASSWORD_RESET_IP_MAX per hour). While the first one refuses, the link in the newest email still works. */
                 429: {
                     headers: {
                         "Retry-After": components["headers"]["RetryAfter"];
@@ -896,7 +896,7 @@ export interface paths {
         put?: never;
         /**
          * End every session but the caller's
-         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. Needs the caller's `lakira_refresh` HttpOnly cookie, which names the session that stays: without the cookie of an open session of the caller's it answers 401 and ends nothing. The cookie is not rotated. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires.
+         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-session count of wrong ones. Needs the caller's `lakira_refresh` HttpOnly cookie, which names the session that stays: without the cookie of an open session of the caller's it answers 401 and ends nothing. The cookie is not rotated. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires.
          */
         post: {
             parameters: {
@@ -927,7 +927,7 @@ export interface paths {
                 401: components["responses"]["UnauthorizedError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                /** @description Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                /** @description Too many wrong current passwords in this session (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
                 429: {
                     headers: {
                         "Retry-After": components["headers"]["RetryAfter"];
@@ -957,7 +957,7 @@ export interface paths {
         put?: never;
         /**
          * End one of the caller's sessions
-         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-user count of wrong ones. An id that is unknown, another user's, or of a session already ended answers 404. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires. To end the session making the request, `POST /auth/logout` also clears its cookie.
+         * @description Asks for the current password, as `POST /auth/change-password` does, and shares its per-session count of wrong ones. An id that is unknown, another user's, or of a session already ended answers 404. An ended session cannot refresh or switch organization: its refresh cookie answers 401. An access token already issued to it stays valid until it expires. To end the session making the request, `POST /auth/logout` also clears its cookie.
          */
         post: {
             parameters: {
@@ -989,7 +989,7 @@ export interface paths {
                 404: components["responses"]["NotFoundError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
-                /** @description Too many wrong current passwords for this user (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                /** @description Too many wrong current passwords in this session (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
                 429: {
                     headers: {
                         "Retry-After": components["headers"]["RetryAfter"];
