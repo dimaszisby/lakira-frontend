@@ -1283,7 +1283,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a member from the organization
-         * @description Only organization owners can remove members. Cannot remove yourself or the last owner. Also deletes the pending invites that person sent, and the one to their own address.
+         * @description Only organization owners can remove members, other owners included. Cannot remove yourself. Also deletes the pending invites that person sent, and the one to their own address. Someone removed from their only organization gets a new, empty one that they own, so they can still sign in.
          */
         delete: {
             parameters: {
@@ -1320,7 +1320,7 @@ export interface paths {
         head?: never;
         /**
          * Change a member's role
-         * @description Only organization owners can change roles. Cannot demote the last owner. Changing a role to member deletes the pending invites that person sent.
+         * @description Only organization owners can change roles, their own and another owner's included. Cannot demote the last owner. Changing a role to member deletes the pending invites that person sent. To make someone an owner, use `POST /memberships/{id}/make-owner`.
          */
         patch: {
             parameters: {
@@ -1357,6 +1357,69 @@ export interface paths {
                 500: components["responses"]["InternalServerError"];
             };
         };
+        trace?: never;
+    };
+    "/memberships/{id}/make-owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a member an owner
+         * @description Only organization owners can. An organization may have several, and each may change or remove the others. To hand one over, make someone an owner, then change your own role. Asks for the current password, as `POST /auth/change-password` does, and shares its per-session count of wrong ones. The new owner and every other owner are told by email. Someone who is an owner already answers 200, and nothing changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A UUID identifier for the resource */
+                    id: components["schemas"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MakeOwnerRequest"];
+                };
+            };
+            responses: {
+                /** @description The member is an owner */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
+                404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                /** @description Too many wrong current passwords in this session (5 within 15 minutes, shared with `POST /auth/change-password` and `POST /auth/change-email`), or too many requests (RATE_LIMIT_USER_MAX per 15 minutes) */
+                429: {
+                    headers: {
+                        "Retry-After": components["headers"]["RetryAfter"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateLimitError"];
+                    };
+                };
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/metric-categories": {
@@ -3238,6 +3301,10 @@ export interface components {
                 token: string;
                 user: components["schemas"]["User"];
             };
+        };
+        MakeOwnerRequest: {
+            /** @example OldPass123! */
+            currentPassword: string;
         };
         Member: {
             /**
