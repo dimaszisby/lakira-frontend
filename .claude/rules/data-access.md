@@ -73,6 +73,8 @@ The chain is `withApiErrorHandling` → `handleApiError` → `normalizeApiError`
 
 **A component with several mutations shows the error of its latest action, not `createError ?? updateError`.** Each mutation keeps its `error` until it runs again, so that order showed a Save refusal after a newer Delete refusal (register row F-29). Keep the error in state: clear it when an action starts, set it in the action's `catch`, and render `handleApiError` on it. `LogForm.tsx` is the one to copy (kit `form-shows-latest-error`, D-01).
 
+**A list tells a refused deletion with `showError(refusalMessage(...), id)`, never above its rows,** where someone who has scrolled down does not see it. It calls `closeError(id)` before a new try (#423, [ADR-0088](../../docs/explanation/decisions/adr-0088-a-page-tells-a-refusal-too.md)).
+
 **A list decides what to show with `listStatus` (`src/utils/list-status.ts`), never from having no rows.** No rows can also mean that the request failed, or is paused without a connection, and `isError` alone misses the second. Four lists told users with data that they had none (#343). A failure shows `ErrorPanel` with `handleApiError`'s text and "Try again"; a list with rows keeps them, and a failed "Load more" says so by its button. When a later page fails, the query drops the rows it was still showing, so the pager stays outside them as the way back. `MetricsPageClient.tsx` is the one to copy.
 
 Two things to know:

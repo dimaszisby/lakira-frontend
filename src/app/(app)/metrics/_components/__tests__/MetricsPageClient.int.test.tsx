@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -8,6 +8,7 @@ import type { MetricListSearchParams } from "@/features/metrics/listSearchParams
 import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import { Toaster } from "@/ui/Toaster";
 
 const CARD_LIST = "Metrics mobile list";
 const TABLE = "Metrics table";
@@ -149,6 +150,7 @@ describe("MetricsPageClient integration", () => {
         ),
       );
 
+      render(<Toaster />);
       renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
       // Both variants render in paginated mode and CSS shows one; jsdom applies no CSS, so the
       // card list, which carries the swipe actions, is chosen explicitly (ADR-0035).

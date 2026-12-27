@@ -7,7 +7,10 @@ import { useForm } from "react-hook-form";
 
 import { isAlreadyEnded, useEndSessionMutation } from "@/features/auth/hooks/end-session.mutation";
 import { passwordPromptError } from "@/features/auth/password-prompt-error";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { composeRefs } from "@/lib/compose-refs";
+import { closeError } from "@/lib/show-error";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import type { EndSessionFormInput } from "@/types/api/zod-user.schema";
 import { endSessionSchema } from "@/types/api/zod-user.schema";
 import { Button } from "@/ui/Button";
@@ -39,6 +42,7 @@ const copyFor = (target: EndSessionTarget) =>
         submit: "End session",
         ended: `${target.browser} was signed out. It can keep working for up to 15 minutes.`,
         alreadyEnded: `${target.browser} was already signed out.`,
+        subject: { what: `The session in ${target.browser}` },
       }
     : {
         title: "End all other sessions?",
@@ -48,6 +52,7 @@ const copyFor = (target: EndSessionTarget) =>
         ended:
           "You were signed out everywhere else. Those devices can keep working for up to 15 minutes.",
         alreadyEnded: "Those sessions had already ended.",
+        subject: { what: "Your other sessions", isPlural: true },
       };
 
 /** Asks for the current password, then ends one session or all the others (#334). */
@@ -96,7 +101,8 @@ type EndSessionFormProps = Omit<EndSessionDialogProps, "target"> & {
 
 /** Mounted with the dialog's content, so no password is left for the next one. */
 const EndSessionForm = ({ target, ending, onClose, onEnded, passwordRef }: EndSessionFormProps) => {
-  const { mutate, isPending, error, reset } = ending;
+  const { mutateAsync, isPending, error, reset } = ending;
+  const tellRefusal = useTellRefusal();
   const copy = copyFor(target);
 
   const {
@@ -117,21 +123,30 @@ const EndSessionForm = ({ target, ending, onClose, onEnded, passwordRef }: EndSe
     if (refusal.onField || refusal.onForm) passwordRef.current?.focus();
   }, [refusal, passwordRef]);
 
+  const endSessions = async (currentPassword: string) => {
+    const sessionId = target.kind === "one" ? target.id : null;
+    const refusalId = `end-session-${sessionId ?? "others"}`;
+    reset();
+    closeError(refusalId);
+    try {
+      await mutateAsync({ sessionId, currentPassword });
+      onEnded(copy.ended);
+    } catch (failure) {
+      if (isAlreadyEnded(failure)) {
+        onEnded(copy.alreadyEnded);
+        return;
+      }
+      // The dialog cannot be closed while this runs, but Back leaves the page with it.
+      const { onField, onForm } = passwordPromptError(failure);
+      const reason = onField || onForm;
+      tellRefusal(refusalMessage(failure, { ...copy.subject, done: "ended", reason }), refusalId);
+    }
+  };
+
   // See the note in ForgotPasswordForm: onSubmit must receive a sync handler.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void handleSubmit(({ currentPassword }) => {
-      reset();
-      mutate(
-        { sessionId: target.kind === "one" ? target.id : null, currentPassword },
-        {
-          onSuccess: () => onEnded(copy.ended),
-          onError: (failure) => {
-            if (isAlreadyEnded(failure)) onEnded(copy.alreadyEnded);
-          },
-        },
-      );
-    })(event);
+    void handleSubmit(({ currentPassword }) => void endSessions(currentPassword))(event);
   };
 
   const { ref: registerRef, ...passwordField } = register("currentPassword");

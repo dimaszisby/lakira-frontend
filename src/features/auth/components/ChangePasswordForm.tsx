@@ -6,6 +6,9 @@ import { useForm } from "react-hook-form";
 
 import { useChangePasswordMutation } from "@/features/auth/hooks/change-password.mutation";
 import { changePasswordError } from "@/features/auth/password-prompt-error";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
+import { closeError } from "@/lib/show-error";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import type { ChangePasswordInput } from "@/types/api/zod-user.schema";
 import { changePasswordSchema } from "@/types/api/zod-user.schema";
 import { Button } from "@/ui/Button";
@@ -22,10 +25,20 @@ import { TextField } from "@/ui/TextField";
 export const PASSWORD_CHANGED_MESSAGE =
   "Password changed. You are still signed in here; every other device has been signed out, and reset links sent before now no longer work.";
 
+/** The message about a refusal, for someone who has left the page. */
+const REFUSAL_ID = "change-password";
+
 const EMPTY: ChangePasswordInput = { currentPassword: "", password: "", passwordConfirmation: "" };
 
 const ChangePasswordForm = () => {
-  const { mutate, isPending, isSuccess, error, reset: resetMutation } = useChangePasswordMutation();
+  const {
+    mutateAsync,
+    isPending,
+    isSuccess,
+    error,
+    reset: resetMutation,
+  } = useChangePasswordMutation();
+  const tellRefusal = useTellRefusal();
 
   const {
     register,
@@ -55,16 +68,26 @@ const ChangePasswordForm = () => {
     if (isSuccess) successRef.current?.focus();
   }, [isSuccess]);
 
+  const changePassword = async (values: ChangePasswordInput) => {
+    resetMutation();
+    closeError(REFUSAL_ID);
+    try {
+      await mutateAsync(values);
+      // No password stays in the form once it has been accepted.
+      reset(EMPTY);
+    } catch (failure) {
+      const reason = Object.values(changePasswordError(failure)).filter(Boolean).join(", ");
+      tellRefusal(
+        refusalMessage(failure, { what: "The password", done: "changed", reason }),
+        REFUSAL_ID,
+      );
+    }
+  };
+
   // See the note in ForgotPasswordForm: onSubmit must receive a sync handler.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void handleSubmit((values) => {
-      resetMutation();
-      mutate(values, {
-        // No password stays in the form once it has been accepted.
-        onSuccess: () => reset(EMPTY),
-      });
-    })(event);
+    void handleSubmit((values) => void changePassword(values))(event);
   };
 
   return (

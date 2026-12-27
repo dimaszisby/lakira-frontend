@@ -24,8 +24,10 @@ import type { MetricLogVM } from "@/features/metric-logs/view-models";
 import { useListSearch } from "@/hooks/useListSearch";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricRoutes } from "@/lib/routes";
+import { closeError, showError } from "@/lib/show-error";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
@@ -127,10 +129,11 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
   const { deleteMetricLog } = useDeleteMetricLog();
   const deleteLogAsync = useCallback(
     async (log: MetricLogVM) => {
+      closeError(log.id);
       try {
         await deleteMetricLog({ logId: log.id, metricId });
       } catch (error) {
-        console.error("Error deleting log:", error);
+        showError(refusalMessage(error, { what: "The log", done: "deleted" }), log.id);
       }
     },
     [deleteMetricLog, metricId],

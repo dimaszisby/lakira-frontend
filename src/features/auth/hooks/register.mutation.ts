@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 
 import { registerUser } from "@/api/auth.api";
+import { closeAllMessages } from "@/lib/show-error";
 import { userAtom } from "@/src/services/state/atoms";
 import type { AuthResponseDTO, CreateUserRequestDTO } from "@/types/dtos/user.dto";
 
@@ -20,6 +21,7 @@ export function useRegisterUserMutation(
     // call is a signed-in browser and a rejected one is not.
     mutationFn: registerUser,
     onSuccess: async (response) => {
+      closeAllMessages();
       if (response.user) {
         setUser(response.user);
         setCachedUserProfile(qc, response.user);

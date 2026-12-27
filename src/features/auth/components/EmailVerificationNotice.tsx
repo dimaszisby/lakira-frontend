@@ -8,8 +8,11 @@ import { useAuthProfileQuery } from "@/features/auth/hooks/profile.query";
 import { useResendVerificationMutation } from "@/features/auth/hooks/resend-verification.mutation";
 import { emailNoticeDismissedAtom } from "@/features/auth/state";
 import { useMainFocusOnUnmount } from "@/hooks/useMainFocusOnUnmount";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { cn } from "@/lib/cn";
+import { closeError } from "@/lib/show-error";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ErrorMessage } from "@/ui/ErrorMessage";
 
@@ -56,12 +59,26 @@ export default EmailVerificationNotice;
  */
 const PROFILE_STALE_MS = 1_000;
 
+/** The message about a refusal, for someone who has left the page. */
+const REFUSAL_ID = "resend-verification";
+
 const TEXT = "text-body2 text-status-info-emphasis";
 
 const Notice = ({ email, onDismiss }: { email: string; onDismiss?: () => void }) => {
   useAuthProfileQuery({ staleTime: PROFILE_STALE_MS });
-  const { mutate, isPending, isSuccess, error } = useResendVerificationMutation();
+  const { mutateAsync, isPending, isSuccess, error } = useResendVerificationMutation();
+  const tellRefusal = useTellRefusal();
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
+
+  const sendLink = async () => {
+    closeError(REFUSAL_ID);
+    try {
+      await mutateAsync();
+    } catch (failure) {
+      const what = "The link to confirm your email address";
+      tellRefusal(refusalMessage(failure, { what, done: "sent" }), REFUSAL_ID);
+    }
+  };
 
   const noticeRef = useRef<HTMLDivElement>(null);
   useMainFocusOnUnmount(noticeRef);
@@ -97,7 +114,7 @@ const Notice = ({ email, onDismiss }: { email: string; onDismiss?: () => void })
             Sent. Give it a minute or two, and check your spam folder if it does not arrive.
           </p>
         ) : (
-          <Button variant="secondary" size="sm" loading={isPending} onClick={() => mutate()}>
+          <Button variant="secondary" size="sm" loading={isPending} onClick={() => void sendLink()}>
             {isPending ? "Sending…" : "Send a new link"}
           </Button>
         )}

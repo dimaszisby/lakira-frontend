@@ -1,6 +1,15 @@
 import { THEMES } from "../../support/a11y";
 import { DIALOG } from "../../support/dialog";
-import { pressEnter, REFUSAL, REFUSED } from "../../support/focus";
+import { pressEnter, REFUSAL } from "../../support/focus";
+import {
+  checkMessageFits,
+  CLOSE_MESSAGE,
+  loseConnection,
+  message,
+  pressAndHold,
+  pressWhenReady,
+  refuse,
+} from "../../support/late-answer";
 import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
 
 // A change that is refused after the user has left its dialog was told to nobody (#420), and an open
@@ -17,7 +26,6 @@ const SWITCHED_OFF = "[inert]";
 const NAME = 'input[name="name"]';
 const SUBMIT = `${DIALOG} button[type="submit"]`;
 const CLOSE_DIALOG = `${DIALOG} button[aria-label="Close modal"]`;
-const CLOSE_MESSAGE = 'button[aria-label="Close message"]';
 const CREATE_CATEGORY = "Create Category";
 const SIGN_OUT = "Sign out";
 const NARROW = 320;
@@ -26,51 +34,16 @@ type Created = { data: { id: string } };
 
 describe("A change that is refused after its dialog was left", () => {
   const user = newUser("refused-later");
-  let answer: (how: "refuse" | "lose") => void = () => {};
-
   const addMetric = (name: string) =>
     cy
       .request<Created>("POST", `${API}${METRICS}`, { name, defaultUnit: "bpm", isPublic: false })
       .then(({ body }) => `${METRICS}/${body.data.id}`);
 
-  /** Presses what sends a change, which waits for `answer`. The backend never gets it. */
-  const pressAndHold = (control: () => Cypress.Chainable) => {
-    let sent = 0;
-    let isLost = false;
-    cy.intercept({ method: /^(POST|PUT|PATCH|DELETE)$/, url: /\/api\/(proxy|auth)\// }, (req) => {
-      sent += 1;
-      // The browser, not the app, sends a request again when its open connection is cut.
-      if (isLost) return req.destroy();
-      return new Promise<void>((resolve) => {
-        answer = (how) => {
-          if (how === "refuse") req.reply(REFUSED);
-          else {
-            isLost = true;
-            req.destroy();
-          }
-          resolve();
-        };
-      });
-    });
-    control().click();
-    cy.wrap(null).should(() => expect(sent, "changes sent").to.equal(1));
-  };
-  const refuse = () => cy.then(() => answer("refuse"));
-
-  /** After a visit a button is on the screen before it works. React marks it when it does. */
-  const pressWhenReady = (find: () => Cypress.Chainable<JQuery<HTMLElement>>) => {
-    find().should(($control) => {
-      const marks = Object.keys($control[0]).filter((key) => key.startsWith("__reactProps"));
-      expect(marks, "React has taken the page over").to.have.length(1);
-    });
-    find().click();
-  };
   const editMetric = () => {
     pressWhenReady(() => cy.get('button[aria-label="Edit Metric"]'));
     cy.get(DIALOG).should(VISIBLE);
   };
 
-  const message = (text: string) => cy.contains('[role="alert"]', text);
   const follow = (href: string) => {
     cy.get(`a[href="${href}"]`).filter(":visible").first().click();
     cy.location(PATH).should("eq", href);
@@ -162,7 +135,7 @@ describe("A change that is refused after its dialog was left", () => {
     cy.visit(CATEGORIES);
     waitForList();
     leaveNewCategory("Travel");
-    cy.then(() => answer("lose"));
+    loseConnection();
 
     message('The category "Travel" may not have been saved.').should(VISIBLE);
   });
@@ -205,13 +178,7 @@ describe("A change that is refused after its dialog was left", () => {
       cy.checkPageA11y(`a list with a message (${theme})`);
 
       cy.viewport(NARROW, 640);
-      cy.get(CLOSE_MESSAGE)
-        .parent()
-        .should(($card) => {
-          const { left, right } = $card[0].getBoundingClientRect();
-          expect(left, "the left side").to.be.at.least(0);
-          expect(right, "the right side").to.be.at.most(NARROW);
-        });
+      checkMessageFits(NARROW);
       cy.get(CLOSE_MESSAGE).click();
       message(word).should(GONE);
     });
