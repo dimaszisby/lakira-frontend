@@ -29,6 +29,17 @@ describe("useRouteSync", () => {
     expect(currentSearch().get("q")).toBe("sleep");
   });
 
+  it("leaves the address alone while Back is loading another page", () => {
+    const { result } = openPage();
+    // The bar changes first. The page and its `pathname` follow once the other page is there.
+    window.history.replaceState(null, "", "/dashboard");
+
+    act(() => result.current({ q: "sleep" }));
+
+    expect(currentSearch().get("q")).toBe("pulse");
+    expect(window.location.pathname).toBe("/dashboard");
+  });
+
   it("leaves the address alone while a dialog has it", () => {
     const { result } = openPage();
     act(() => goTo(DIALOG));

@@ -106,6 +106,11 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
   behind the dialog, and `useSearchParams` and `usePathname` then give it the dialog's address: four
   lists lost their sort and page, and put their own address back in the bar (#409,
   [ADR-0084](../../docs/explanation/decisions/adr-0084-a-page-behind-a-dialog-keeps-its-own-address.md)).
+- **A list with a search field takes its text from `useListSearch`** (`src/hooks/useListSearch.ts`).
+  Next drops a navigation that is loading when another one starts, so a timer or an effect that writes
+  the address can cancel what the user has just pressed: a search did that to a dialog (#414). Look at
+  `isNavigationOnItsWay()` and at the bar first. The bar is ahead of `usePathname` while Back loads
+  ([ADR-0085](../../docs/explanation/decisions/adr-0085-a-list-search-follows-the-address.md)).
 - Client-only hooks (`useRouter`, `useState`, …) cannot live in a file that is still a server component. Split out a client child.
 - **A file loaded by convention runs only if its name and directory match the version's
   convention**: the proxy, instrumentation, route handlers, config. `middleware.ts` at the repo root

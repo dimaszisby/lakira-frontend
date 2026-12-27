@@ -34,7 +34,9 @@ export const useRouteSync = <T>({
   return useCallback(
     (next, options) => {
       const href = buildHref(serialize(next));
-      if (href.split("?")[0] !== pathname) return;
+      const [page] = href.split("?");
+      // The browser's bar as well, which is ahead of `pathname` while Back is loading a page.
+      if (page !== pathname || page !== window.location.pathname) return;
       const navigate = options?.method === "push" ? router.push : router.replace;
       navigate(href, { scroll: options?.scroll ?? false });
     },

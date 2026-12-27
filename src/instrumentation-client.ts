@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { reportClientError } from "@/lib/monitoring/report-client-error";
+import { forgetNavigation, noteNavigation } from "@/lib/navigation-on-its-way";
 
 /**
  * Runs in the browser before the app becomes interactive.
@@ -25,4 +26,13 @@ window.addEventListener("error", (event) => {
 
 window.addEventListener("unhandledrejection", (event) => {
   reportClientError(event.reason, "unhandled-rejection");
+});
+
+// Next calls this at the start of every navigation. A list's search needs to know of one that is
+// still loading, so that it does not cancel it (ADR-0085).
+export const onRouterTransitionStart = noteNavigation;
+
+// The browser can bring back a page as it was when it was left, with a navigation still noted.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) forgetNavigation();
 });

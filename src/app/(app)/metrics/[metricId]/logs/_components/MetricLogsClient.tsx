@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
@@ -21,7 +21,7 @@ import {
 } from "@/features/metric-logs/sort";
 import { useMetricLogSearchState } from "@/features/metric-logs/useMetricLogSearchState";
 import type { MetricLogVM } from "@/features/metric-logs/view-models";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListSearch } from "@/hooks/useListSearch";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricRoutes } from "@/lib/routes";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
@@ -50,9 +50,6 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
   const { metricId } = useMetricDetail();
   const { params, replaceParams } = useMetricLogSearchState(metricId, initialParams);
 
-  const [searchValue, setSearchValue] = useState(params.q ?? "");
-  const debouncedSearch = useDebouncedValue(searchValue, 350);
-
   const limit = params.limit ?? DEFAULT_PAGE_SIZE;
   const sortParam = params.sort ?? DEFAULT_METRIC_LOG_SORT;
   const { field: sortField, dir: sortDir } = useMemo(() => parseSort(sortParam), [sortParam]);
@@ -75,18 +72,18 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
 
   const pages = useMetricLogListCursorPage({ ...queryParams, page: params.page, enabled: true });
 
-  useEffect(() => {
-    const nextQ = debouncedSearch.trim();
-    if ((params.q ?? "") === nextQ) return;
-    replaceParams({ ...params, q: nextQ, page: 1 });
-  }, [debouncedSearch, params, replaceParams]);
-
   const handleParamsChange = useCallback(
     (next: Partial<MetricLogListSearchParams>) => {
       replaceParams({ ...params, ...next });
     },
     [params, replaceParams],
   );
+
+  const handleSearch = useCallback(
+    (q: string) => handleParamsChange({ q, page: 1 }),
+    [handleParamsChange],
+  );
+  const [searchText, setSearchText] = useListSearch(params.q, handleSearch);
 
   const onColumnSort = useMemo(
     () =>
@@ -182,9 +179,8 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
         {/* The search keeps room for its placeholder, so on a narrow phone the button wraps. */}
         <section className="flex flex-row flex-wrap items-center gap-4">
           <SearchInput
-            value={searchValue}
-            onChange={setSearchValue}
-            onClear={() => setSearchValue("")}
+            value={searchText}
+            onChange={setSearchText}
             isLoading={pages.isFetching ? !!pages.items.length : undefined}
             aria-label="Search by value"
             placeholder="Search by value…"

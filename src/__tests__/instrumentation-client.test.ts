@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { reportClientError } from "@/lib/monitoring/report-client-error";
+import { isNavigationOnItsWay } from "@/lib/navigation-on-its-way";
 
 jest.mock("@/lib/monitoring/report-client-error", () => ({ reportClientError: jest.fn() }));
 
@@ -48,5 +49,25 @@ describe("instrumentation-client", () => {
     window.dispatchEvent(rejection(reason));
 
     expect(mockReport).toHaveBeenCalledWith(reason, "unhandled-rejection");
+  });
+
+  it("notes a navigation when Next says that it starts", async () => {
+    // Next looks the function up by this name. `cypress/e2e/stack/list-search.cy.ts` shows that it does.
+    const { onRouterTransitionStart } = await import("../instrumentation-client");
+
+    onRouterTransitionStart("/metrics/new", "push");
+
+    expect(isNavigationOnItsWay()).toBe(true);
+  });
+
+  it("forgets the navigation when the browser brings back a page it had kept", async () => {
+    const { onRouterTransitionStart } = await import("../instrumentation-client");
+    onRouterTransitionStart("/metrics/new", "push");
+
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+    expect(isNavigationOnItsWay()).toBe(true);
+
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(isNavigationOnItsWay()).toBe(false);
   });
 });

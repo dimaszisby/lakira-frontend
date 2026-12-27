@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
@@ -22,8 +22,8 @@ import {
   parseSort,
 } from "@/features/metric-categories/sort";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { LIST_MODE_DESKTOP_MQ } from "@/hooks/useListMode";
+import { useListSearch } from "@/hooks/useListSearch";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricCategoryRoutes } from "@/lib/routes";
@@ -55,9 +55,6 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
   const { params, replaceParams, mode } = useMetricCategorySearchState(initialParams);
   const isPages = mode === "pages";
 
-  const [searchValue, setSearchValue] = useState(() => params.q ?? "");
-  const debouncedSearch = useDebouncedValue(searchValue, 350);
-
   const limit = params.limit ?? PAGE_SIZE;
   const sortParam = params.sort ?? DEFAULT_METRIC_CATEGORY_SORT;
   const { field: sortField, dir: sortDir } = useMemo(() => parseSort(sortParam), [sortParam]);
@@ -79,18 +76,18 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
     enabled: isPages,
   });
 
-  useEffect(() => {
-    const nextQ = debouncedSearch.trim();
-    if ((params.q ?? "") === nextQ) return;
-    replaceParams({ ...params, q: nextQ, page: 1 });
-  }, [debouncedSearch, params, replaceParams]);
-
   const handleParamsChange = useCallback(
     (next: Partial<MetricCategoryListSearchParams>) => {
       replaceParams({ ...params, ...next });
     },
     [params, replaceParams],
   );
+
+  const handleSearch = useCallback(
+    (q: string) => handleParamsChange({ q, page: 1 }),
+    [handleParamsChange],
+  );
+  const [searchText, setSearchText] = useListSearch(params.q, handleSearch);
 
   const handleModeChange = useCallback(
     (nextMode: "pages" | "scroll") => {
@@ -210,9 +207,8 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchInput
-          value={searchValue}
-          onChange={setSearchValue}
-          onClear={() => setSearchValue("")}
+          value={searchText}
+          onChange={setSearchText}
           isLoading={
             isPages
               ? pages.isFetching && !!pages.items.length

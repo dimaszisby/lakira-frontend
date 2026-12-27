@@ -24,8 +24,8 @@ import {
   parseSort,
 } from "@/features/metrics/sort";
 import type { MetricPreviewVM } from "@/features/metrics/view-models";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { LIST_MODE_DESKTOP_MQ } from "@/hooks/useListMode";
+import { useListSearch } from "@/hooks/useListSearch";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricRoutes } from "@/lib/routes";
@@ -59,9 +59,6 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
   const { field: sortField, dir: sortDir } = useMemo(() => parseSort(sort), [sort]);
   const isPagesMode = params.mode === "pages";
 
-  const [searchValue, setSearchValue] = useState(() => params.q ?? "");
-  const debouncedSearch = useDebouncedValue(searchValue, 350);
-
   const handleParamsChange = useCallback(
     (next: Partial<MetricListSearchParams>) => {
       replaceParams({
@@ -72,6 +69,12 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     },
     [limit, params, replaceParams],
   );
+
+  const handleSearch = useCallback(
+    (q: string) => handleParamsChange({ q, page: 1 }),
+    [handleParamsChange],
+  );
+  const [searchText, setSearchText] = useListSearch(params.q, handleSearch);
 
   const listParams = useMemo(() => {
     const base: {
@@ -90,11 +93,6 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     enabled: isPagesMode,
   });
 
-  useEffect(() => {
-    if ((params.q ?? "") === debouncedSearch) return;
-    handleParamsChange({ q: debouncedSearch ?? "", page: 1 });
-  }, [debouncedSearch, handleParamsChange, params.q]);
-
   const { createMetricDummy, isPending: isCreatingDummy } = useCreateMetricDummy();
 
   const { deleteMetric } = useDeleteMetric();
@@ -109,9 +107,6 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     },
     [handleParamsChange],
   );
-
-  const handleSearchChange = useCallback((value: string) => setSearchValue(value), []);
-  const handleClearSearch = useCallback(() => setSearchValue(""), []);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -220,9 +215,8 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchInput
-          value={searchValue}
-          onChange={handleSearchChange}
-          onClear={handleClearSearch}
+          value={searchText}
+          onChange={setSearchText}
           isLoading={
             isPagesMode
               ? pages.isFetching && !!pages.items.length

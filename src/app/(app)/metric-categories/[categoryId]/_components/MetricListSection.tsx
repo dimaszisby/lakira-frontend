@@ -2,7 +2,7 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
@@ -23,7 +23,7 @@ import {
   parseSort,
 } from "@/features/metrics/sort";
 import type { MetricPreviewVM } from "@/features/metrics/view-models";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListSearch } from "@/hooks/useListSearch";
 import { useRouteParams } from "@/hooks/useRouteParams";
 import { metricCategoryRoutes, metricRoutes } from "@/lib/routes";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
@@ -49,15 +49,6 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   const { categoryId } = useRouteParams<{ categoryId: string }>({ required: ["categoryId"] });
   const { params, replaceParams } = useCategoryMetricSearchState(categoryId, initialParams);
   const prefetchedMetricIds = useRef<Set<string>>(new Set());
-
-  const [searchValue, setSearchValue] = useState(() => params.q ?? "");
-  const debouncedSearch = useDebouncedValue(searchValue, 300);
-
-  useEffect(() => {
-    const nextQ = debouncedSearch.trim();
-    if ((params.q ?? "") === nextQ) return;
-    replaceParams({ ...params, q: nextQ, page: 1 });
-  }, [debouncedSearch, params, replaceParams]);
 
   const limit = params.limit ?? METRICS_PAGE_SIZE;
   const sort: MetricSortParamViaCursor = params.sort ?? DEFAULT_METRIC_SORT;
@@ -88,6 +79,12 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
     },
     [params, replaceParams],
   );
+
+  const handleSearch = useCallback(
+    (q: string) => handleParamsChange({ q, page: 1 }),
+    [handleParamsChange],
+  );
+  const [searchText, setSearchText] = useListSearch(params.q, handleSearch);
 
   const onColumnSort = useMemo(
     () =>
@@ -168,9 +165,8 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   const header = (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <SearchInput
-        value={searchValue}
-        onChange={setSearchValue}
-        onClear={() => setSearchValue("")}
+        value={searchText}
+        onChange={setSearchText}
         isLoading={
           isPages
             ? pages.isFetching && !!pages.items.length
