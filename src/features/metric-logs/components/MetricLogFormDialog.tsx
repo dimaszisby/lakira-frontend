@@ -13,11 +13,19 @@ type MetricLogFormDialogProps = {
 };
 
 const MetricLogFormDialog = ({ metricId, unit, initialLog }: MetricLogFormDialogProps) => {
-  const { close, isLeaving } = useDialogRoute();
+  const { close, tellRefusal, isLeaving } = useDialogRoute();
 
   if (isLeaving) return <SkeletonLoader />;
 
-  return <MetricLogForm metricId={metricId} unit={unit} initialLog={initialLog} onClose={close} />;
+  return (
+    <MetricLogForm
+      metricId={metricId}
+      unit={unit}
+      initialLog={initialLog}
+      onClose={close}
+      onRefused={tellRefusal}
+    />
+  );
 };
 
 export default MetricLogFormDialog;

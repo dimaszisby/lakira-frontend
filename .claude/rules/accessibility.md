@@ -21,6 +21,7 @@ If Ariakit has no primitive for what you need, the widget needs a documented key
 What is built on it today: Modal (`Dialog`), Select, DateTimePicker (`Popover` plus a `role="grid"` `Composite`), ColorField (`Popover`), SegmentedControl and ListModeToggle (`RadioGroup`), CategorySelect (`Combobox`). Slider stays hand-rolled on the WAI-ARIA slider pattern. See [ADR-0016](../../docs/explanation/decisions/adr-0016-ui-primitives-conventions-ariakit-and-centralised-styling.md).
 
 - **Render Ariakit radios as native inputs.** Ariakit only selects a radio on arrow-key focus when it is a real `<input type="radio">`. Rendered as a `<button>`, arrow keys move focus without changing the value. Wrap the input in a `<label>` and style the label.
+- **An error outside a page goes through `showError`** (`src/lib/show-error.ts`), never `toast.error`. It is an alert, stays until it is closed, and `Modal` keeps it from being `inert`, so a screen reader gets it over an open dialog too ([ADR-0087](../../docs/explanation/decisions/adr-0087-a-refusal-is-told-wherever-the-user-is.md)).
 - **A list box holds only options.** An action in it, such as "Try again" or "Create", is a `ComboboxItem`: the arrow keys miss a plain `<button>`, and axe refuses it. A message with a role goes outside the list. See `CategorySelect` (#382).
 
 ## Structure

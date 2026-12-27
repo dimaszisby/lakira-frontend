@@ -19,6 +19,7 @@ import { metricCategoryFormSchema } from "@/features/metric-categories/types";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ColorField } from "@/ui/ColorField";
 import { ErrorMessage } from "@/ui/ErrorMessage";
@@ -31,12 +32,14 @@ interface Props {
   onClose: () => void;
   /** Called instead of `onClose` after a deletion, when the page behind may be what is gone. */
   onDeleted?: (categoryId: string) => void;
+  /** What to say when a change is refused. The dialog tells it if the user has left (ADR-0087). */
+  onRefused?: (message: string) => void;
   initialCategory: MetricCategoryVM | null;
   /** The dialog title's element; see `Modal`. */
   titleAs?: ModalTitleLevel;
 }
 
-const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Props) => {
+const MetricCategoryForm = ({ onClose, onDeleted, onRefused, initialCategory, titleAs }: Props) => {
   const isEditMode = !!initialCategory;
 
   const formTitle = isEditMode ? "Edit Category" : "Add Category";
@@ -94,9 +97,18 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
         onClose();
       } catch (error) {
         setActionError(error as Error);
+        onRefused?.(refusalMessage(error, { what: `The category "${data.name}"`, done: "saved" }));
       }
     },
-    [initialCategory, isEditMode, updateMetricCategory, createMetricCategory, reset, onClose],
+    [
+      initialCategory,
+      isEditMode,
+      updateMetricCategory,
+      createMetricCategory,
+      reset,
+      onClose,
+      onRefused,
+    ],
   );
 
   const onSubmitForm = useMemo(() => handleSubmit(onValid), [handleSubmit, onValid]);
@@ -118,8 +130,11 @@ const MetricCategoryForm = ({ onClose, onDeleted, initialCategory, titleAs }: Pr
       else onClose();
     } catch (error) {
       setActionError(error as Error);
+      onRefused?.(
+        refusalMessage(error, { what: `The category "${initialCategory.name}"`, done: "deleted" }),
+      );
     }
-  }, [initialCategory, deleteMetricCategory, reset, onClose, onDeleted]);
+  }, [initialCategory, deleteMetricCategory, reset, onClose, onDeleted, onRefused]);
 
   const handleDeleteClick = useCallback(() => {
     void deleteCategoryAsync();

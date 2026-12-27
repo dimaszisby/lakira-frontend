@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 
 import { isOpenedFromApp } from "@/lib/dialog-origin";
 import { forgetNavigation, noteNavigation } from "@/lib/navigation-on-its-way";
+import { showError } from "@/lib/show-error";
 
 import { useDialogRoute } from "../useDialogRoute";
 
@@ -12,6 +13,7 @@ const mockRouter = { back: mockBack, refresh: mockRefresh, replace: mockReplace 
 
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 jest.mock("@/lib/dialog-origin", () => ({ isOpenedFromApp: jest.fn() }));
+jest.mock("@/lib/show-error", () => ({ showError: jest.fn() }));
 
 const OWN_PAGE = "/metrics/m1";
 const LIST = "/metrics?sort=name";
@@ -44,6 +46,13 @@ describe("useDialogRoute", () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("leaves a refusal to the dialog while it is open", () => {
+    const { result } = renderHook(() => useDialogRoute());
+    act(() => result.current.tellRefusal("Not saved"));
+
+    expect(showError).not.toHaveBeenCalled();
   });
 
   // An answer that comes after the user has left moved them once more (#413, ADR-0086).
@@ -136,6 +145,33 @@ describe("useDialogRoute", () => {
       });
 
       for (const move of [mockRefresh, mockBack, mockReplace]) expect(move).not.toHaveBeenCalled();
+    });
+
+    // The dialog showed the refusal, and the dialog was gone (#420, ADR-0087).
+    it.each(WAYS)("tells a refusal: left %s", (_way, leave) => {
+      const { tellRefusal } = leaveBy(leave);
+      act(() => tellRefusal("Not saved"));
+
+      expect(showError).toHaveBeenCalledWith("Not saved");
+      act(() => jest.runOnlyPendingTimers());
+      expect(mockRefresh).not.toHaveBeenCalled();
+    });
+
+    it("tells a refusal when the same dialog was opened again, which cannot know of it", () => {
+      const { tellRefusal } = leaveBy(({ unmount }) => {
+        unmount();
+        renderDialog();
+      });
+      act(() => tellRefusal("Not saved"));
+
+      expect(showError).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells nothing about a cancelled request", () => {
+      const { tellRefusal } = leaveBy(({ unmount }) => unmount());
+      act(() => tellRefusal(""));
+
+      expect(showError).not.toHaveBeenCalled();
     });
 
     // Next drops a navigation that is loading when another one starts.

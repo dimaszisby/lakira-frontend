@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback } from "react";
-import { toast } from "react-hot-toast";
+import { useCallback, useRef } from "react";
 
 import { useLogoutUserMutation } from "@/features/auth/hooks/logout.mutation";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { authRoutes } from "@/lib/routes";
+import { closeError, showError } from "@/lib/show-error";
 
 /**
  * Signing out, wired once for the two places that offer it: the desktop sidebar, through
@@ -16,6 +16,9 @@ import { authRoutes } from "@/lib/routes";
  * the mutation lives here, in the `app` layer (kit `unquarantine-layout-files`, D-02).
  */
 export const useSignOut = () => {
+  /** The message about the last try that failed, for the next try to close. */
+  const failure = useRef("");
+
   // The feature hook, not a second inline mutation. The one this replaced
   // posted to the backend through the proxy and cleared nothing on this origin,
   // so "Logged out successfully" was followed by `/login` redirecting back to
@@ -36,7 +39,7 @@ export const useSignOut = () => {
     },
     (error) => {
       console.error("Logout failed:", error);
-      toast.error("Logout failed. Please try again.");
+      failure.current = showError("Logout failed. Please try again.");
     },
   );
 
@@ -45,6 +48,7 @@ export const useSignOut = () => {
   // left floating: `onError` above is what reports a failure to the user, and
   // an uncaught `mutateAsync` rejection would surface as an unhandled promise.
   const signOut = useCallback(() => {
+    if (failure.current) closeError(failure.current);
     logoutUser().catch(() => undefined);
   }, [logoutUser]);
 

@@ -5,6 +5,7 @@ import { isProtectedAppPath } from "@/lib/auth-paths";
 import { isOpenedFromApp } from "@/lib/dialog-origin";
 import { isNavigationOnItsWay } from "@/lib/navigation-on-its-way";
 import { dialogPage } from "@/lib/routes";
+import { showError } from "@/lib/show-error";
 
 type Deleted = {
   /** The path of the page of what was deleted. The pages below it, such as its tabs, count too. */
@@ -54,6 +55,7 @@ export const useDialogRoute = () => {
 
   const ways = useMemo(() => {
     const isInBar = () => window.location.pathname === address.current;
+    const isLeft = () => !isOpen.current || !isInBar();
 
     // Back can lead to the sign-in page (#410). Asked for again, it sends a signed-in user to the
     // dialog once more.
@@ -72,7 +74,7 @@ export const useDialogRoute = () => {
     return {
       /** After a save, or when the user closes it. */
       close: () => {
-        if (!isOpen.current || !isInBar()) {
+        if (isLeft()) {
           refresh();
           return;
         }
@@ -117,6 +119,14 @@ export const useDialogRoute = () => {
         // The user may have closed it just now, and the browser is on its way back.
         if (isOpen.current) router.back();
         isOpen.current = false;
+      },
+
+      /**
+       * After a refusal, with what to say to a user who has left. A dialog that is still open shows
+       * the refusal itself (ADR-0087).
+       */
+      tellRefusal: (message: string) => {
+        if (message && isLeft()) showError(message);
       },
     };
   }, [router]);

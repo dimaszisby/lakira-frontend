@@ -1221,6 +1221,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel an invite that waits
+         * @description Takes back an invite of the organization the access token is scoped to, whoever sent it. Only owners and admins can cancel one. Its link then answers as an expired one, and the invited person is not told. The address can be invited again. An invite that was already accepted, that belongs to another organization, or that does not exist is answered 404.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A UUID identifier for the resource */
+                    id: components["schemas"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Invitation cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
+                404: components["responses"]["NotFoundError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                429: components["responses"]["TooManyRequestsError"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/memberships/{id}": {
         parameters: {
             query?: never;
@@ -2601,7 +2651,46 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the invites that wait for an answer
+         * @description Returns the organization's invites that can still be accepted, oldest first, with who sent each. Only owners and admins can list them. An invite that was accepted or has expired is left out, and so is one that ended because its sender changed or reset their password. The token of an invite is never returned. Paged by cursor, 100 per page unless `limit` says fewer; follow `nextCursor` until it is null.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Rows per page, 1 to 100; 100 when omitted */
+                    limit?: number;
+                    /** @description The `nextCursor` of the previous page, base64url. A value this API did not issue is answered 400. */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Organization ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invites that wait */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WaitingInviteListResponse"];
+                    };
+                };
+                304: components["responses"]["NotModified"];
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                429: components["responses"]["TooManyRequestsError"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
         put?: never;
         /**
          * Invite a user to the organization
@@ -3846,6 +3935,46 @@ export interface components {
                 max: number | null;
                 /** @example 5 */
                 min: number | null;
+            };
+        };
+        WaitingInvite: {
+            /**
+             * Format: date-time
+             * @example 2025-01-15T09:30:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: email
+             * @example new.member@example.com
+             */
+            email: string;
+            /**
+             * Format: date-time
+             * @example 2025-01-22T09:30:00Z
+             */
+            expiresAt: string;
+            inviteId: components["schemas"]["Uuid"];
+            /** @description Who sent the invite. */
+            invitedBy: {
+                userId: components["schemas"]["Uuid"];
+                /** @example johndoe */
+                username: string;
+            };
+            /**
+             * @description The role the invited person gets when they accept.
+             * @example member
+             * @enum {string}
+             */
+            role: "admin" | "member";
+        };
+        WaitingInviteListResponse: components["schemas"]["SuccessResponse"] & {
+            data?: {
+                invites: components["schemas"]["WaitingInvite"][];
+                /**
+                 * @description Pass as `after` for the next page; null on the last page. A page can hold fewer rows than `limit` and still be followed by another.
+                 * @example null
+                 */
+                nextCursor: string | null;
             };
         };
     };
