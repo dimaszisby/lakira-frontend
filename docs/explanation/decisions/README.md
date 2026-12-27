@@ -111,6 +111,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0083](./adr-0083-a-list-keeps-its-height-until-the-answer-is-in.md)                                 | A list keeps its height until the answer is in                                                 | Accepted       | 2026-12-27 | #395 (no kit)                       |
 | [ADR-0084](./adr-0084-a-page-behind-a-dialog-keeps-its-own-address.md)                                   | A page behind a dialog keeps its own address                                                   | Accepted       | 2026-12-27 | #409 (no kit)                       |
 | [ADR-0085](./adr-0085-a-list-search-follows-the-address.md)                                              | A list's search follows the address, and waits for a press                                     | Accepted       | 2026-12-27 | #416, #414 (no kit)                 |
+| [ADR-0086](./adr-0086-a-dialog-is-left-once.md)                                                          | A dialog is left once                                                                          | Accepted       | 2026-12-27 | #413 (no kit)                       |
 
 ## Where the other decisions went
 
