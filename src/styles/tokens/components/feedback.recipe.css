@@ -65,6 +65,11 @@
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
 
+  /* The height is measured by `KeepHeight`, and set only while a list is asked again. */
+  .keep-height {
+    min-height: var(--kept-height, auto);
+  }
+
   @keyframes skeleton-pulse {
     50% {
       opacity: 0.5;

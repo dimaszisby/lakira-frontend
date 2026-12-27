@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import LogTable from "@/features/metric-logs/components/LogTable";
 import { mobileColumns } from "@/features/metric-logs/components/table-config";
@@ -200,49 +201,51 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
         </section>
       </CardHeader>
 
-      {status === "loading" ? (
-        <SkeletonLoader count={3} itemClassName="h-10" />
-      ) : status === "error" ? (
-        <ErrorPanel
-          title="This metric's logs couldn't be loaded"
-          message={handleApiError(pages.error).join(", ")}
-          onRetry={() => void pages.refetch()}
-          headingLevel={3}
-        />
-      ) : status === "empty" && params.q ? (
-        <NoSearchResults items="logs" query={params.q} />
-      ) : status === "empty" ? (
-        <EmptyDataIndicator
-          title="No logs yet"
-          description="Log a value to start this metric's chart."
-          action={<Button onClick={handleAddFirst}>Add your first log</Button>}
-        />
-      ) : (
-        <>
-          <SortChipGroup
-            sortBy={sortField as keyof MetricLogVM}
-            sortOrder={sortDir}
-            onSort={(key) => onColumnSort(String(key))}
-            columns={mobileColumns}
-            className="w-full"
+      <KeepHeight isLoading={status === "loading"} className="gap-5">
+        {status === "loading" ? (
+          <SkeletonLoader count={3} itemClassName="h-10" />
+        ) : status === "error" ? (
+          <ErrorPanel
+            title="This metric's logs couldn't be loaded"
+            message={handleApiError(pages.error).join(", ")}
+            onRetry={() => void pages.refetch()}
+            headingLevel={3}
           />
-
-          <OutdatedRows isOutdated={pages.isPlaceholderData}>
-            <LogTable
-              logs={pages.items}
-              sortBy={sortField}
+        ) : status === "empty" && params.q ? (
+          <NoSearchResults items="logs" query={params.q} />
+        ) : status === "empty" ? (
+          <EmptyDataIndicator
+            title="No logs yet"
+            description="Log a value to start this metric's chart."
+            action={<Button onClick={handleAddFirst}>Add your first log</Button>}
+          />
+        ) : (
+          <>
+            <SortChipGroup
+              sortBy={sortField as keyof MetricLogVM}
               sortOrder={sortDir}
-              onSort={(col) => onColumnSort(String(col))}
-              onEdit={handleEditLogClick}
-              onDelete={handleDeleteClick}
-              // Desktop's only way into a log: LogDesktopTable renders no
-              // per-row edit control, so without this the row is inert and
-              // editing is reachable on mobile and by URL but nowhere else.
-              onRowClick={handleEditLogClick}
+              onSort={(key) => onColumnSort(String(key))}
+              columns={mobileColumns}
+              className="w-full"
             />
-          </OutdatedRows>
-        </>
-      )}
+
+            <OutdatedRows isOutdated={pages.isPlaceholderData}>
+              <LogTable
+                logs={pages.items}
+                sortBy={sortField}
+                sortOrder={sortDir}
+                onSort={(col) => onColumnSort(String(col))}
+                onEdit={handleEditLogClick}
+                onDelete={handleDeleteClick}
+                // Desktop's only way into a log: LogDesktopTable renders no
+                // per-row edit control, so without this the row is inert and
+                // editing is reachable on mobile and by URL but nowhere else.
+                onRowClick={handleEditLogClick}
+              />
+            </OutdatedRows>
+          </>
+        )}
+      </KeepHeight>
 
       {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
       {status === "filled" || (status !== "empty" && pages.canPrev) ? (

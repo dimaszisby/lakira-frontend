@@ -144,14 +144,14 @@ Every primitive draws these from `src/styles/tokens/scales.css` and `semantic.cs
 
 ### Shared recipes
 
-| Recipe                                                                                                 | Used by                                                                                         |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `input` (`.input-shell`, `.input-control`, …)                                                          | TextField, TextArea, SearchInput, Select / DateTimePicker / ColorField triggers, CategorySelect |
-| `popover` (`.popover`, `.listbox`, `.listbox-item`)                                                    | Select, DateTimePicker, ColorField, CategorySelect                                              |
-| `dialog`                                                                                               | Modal (content keeps `.card`)                                                                   |
-| `feedback` (`.spinner`, `.skeleton`, `.empty-state`, …)                                                | Spinner, FullScreenSpinner, SkeletonLoader, EmptyDataIndicator, IconLabel, DataLabel            |
-| `segmented`                                                                                            | SegmentedControl, ListModeToggle, ThemeSwitcher                                                 |
-| `switch`, `slider`, `chip`, `pager`, `table`, `calendar`, `color-field`, `swipe-card`, `field-message` | one primitive each                                                                              |
+| Recipe                                                                                                 | Used by                                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `input` (`.input-shell`, `.input-control`, …)                                                          | TextField, TextArea, SearchInput, Select / DateTimePicker / ColorField triggers, CategorySelect  |
+| `popover` (`.popover`, `.listbox`, `.listbox-item`)                                                    | Select, DateTimePicker, ColorField, CategorySelect                                               |
+| `dialog`                                                                                               | Modal (content keeps `.card`)                                                                    |
+| `feedback` (`.spinner`, `.skeleton`, `.empty-state`, …)                                                | Spinner, FullScreenSpinner, SkeletonLoader, KeepHeight, EmptyDataIndicator, IconLabel, DataLabel |
+| `segmented`                                                                                            | SegmentedControl, ListModeToggle, ThemeSwitcher                                                  |
+| `switch`, `slider`, `chip`, `pager`, `table`, `calendar`, `color-field`, `swipe-card`, `field-message` | one primitive each                                                                               |
 
 ---
 

@@ -4,6 +4,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
@@ -321,27 +322,29 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
       {header}
 
       <div className="flex flex-col gap-4">
-        {status === "loading" ? (
-          <SkeletonLoader count={2} />
-        ) : status === "error" ? (
-          <ErrorPanel
-            title="Your metrics couldn't be loaded"
-            message={handleApiError(list.error).join(", ")}
-            onRetry={() => void list.refetch()}
-          />
-        ) : status === "empty" && params.q ? (
-          <NoSearchResults items="metrics" query={params.q} />
-        ) : status === "empty" ? (
-          <EmptyDataIndicator
-            title="No metrics yet"
-            description="A metric is something you track, such as weight or sleep."
-            action={<Button onClick={handleCreateFirst}>Create your first metric</Button>}
-          />
-        ) : isPagesMode ? (
-          paginatedSection
-        ) : (
-          infiniteSection
-        )}
+        <KeepHeight isLoading={status === "loading"}>
+          {status === "loading" ? (
+            <SkeletonLoader count={2} />
+          ) : status === "error" ? (
+            <ErrorPanel
+              title="Your metrics couldn't be loaded"
+              message={handleApiError(list.error).join(", ")}
+              onRetry={() => void list.refetch()}
+            />
+          ) : status === "empty" && params.q ? (
+            <NoSearchResults items="metrics" query={params.q} />
+          ) : status === "empty" ? (
+            <EmptyDataIndicator
+              title="No metrics yet"
+              description="A metric is something you track, such as weight or sleep."
+              action={<Button onClick={handleCreateFirst}>Create your first metric</Button>}
+            />
+          ) : isPagesMode ? (
+            paginatedSection
+          ) : (
+            infiniteSection
+          )}
+        </KeepHeight>
 
         {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
         {isPagesMode && (status === "filled" || (status !== "empty" && pages.canPrev)) ? (
