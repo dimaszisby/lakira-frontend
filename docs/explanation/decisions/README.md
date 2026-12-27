@@ -109,6 +109,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0081](./adr-0081-a-form-keeps-the-focus-while-it-saves.md)                                          | A form keeps the focus while it saves                                                          | Accepted       | 2026-12-27 | #385 (no kit)                       |
 | [ADR-0082](./adr-0082-a-dialog-opened-by-its-address-closes-to-its-page.md)                              | A dialog opened by its address closes to its page                                              | Accepted       | 2026-12-27 | #392 (no kit)                       |
 | [ADR-0083](./adr-0083-a-list-keeps-its-height-until-the-answer-is-in.md)                                 | A list keeps its height until the answer is in                                                 | Accepted       | 2026-12-27 | #395 (no kit)                       |
+| [ADR-0084](./adr-0084-a-page-behind-a-dialog-keeps-its-own-address.md)                                   | A page behind a dialog keeps its own address                                                   | Accepted       | 2026-12-27 | #409 (no kit)                       |
 
 ## Where the other decisions went
 

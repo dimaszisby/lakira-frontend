@@ -101,6 +101,11 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
 - `params` and `searchParams` are **Promises**. Always `await` them; never destructure synchronously.
 - Server-side fetches for protected routes go through `/api/proxy/[...path]` and must forward the session cookie (`__Host-lakira_token`) via `getServerAuthHeaders()`. An SSR prefetch without it silently 401s.
 - **A dialog with an address of its own leaves through `useDialogRoute`** (`src/hooks/useDialogRoute.ts`), never with a `router.back()` of its own. Going back restores the cached RSC tree, so `close` pairs it with `router.refresh()`; the one dialog without that showed stale data (#388). After a deletion, `leaveDeleted` puts the list in the place of the deleted record's own page ([ADR-0079](../../docs/explanation/decisions/adr-0079-a-deletion-leaves-the-page-of-what-is-gone.md)). A dialog that was opened by its address has no page of the app behind it, so both put its own page in its place instead. That page has to be fetched: render a placeholder while `isLeaving` is true, or the form can be sent twice ([ADR-0082](../../docs/explanation/decisions/adr-0082-a-dialog-opened-by-its-address-closes-to-its-page.md)).
+- **A page that a dialog can open over reads its own address through `usePageSearchParams`**
+  (`src/hooks/usePageSearchParams.ts`), and writes it through `useRouteSync`. The page stays on screen
+  behind the dialog, and `useSearchParams` and `usePathname` then give it the dialog's address: four
+  lists lost their sort and page, and put their own address back in the bar (#409,
+  [ADR-0084](../../docs/explanation/decisions/adr-0084-a-page-behind-a-dialog-keeps-its-own-address.md)).
 - Client-only hooks (`useRouter`, `useState`, …) cannot live in a file that is still a server component. Split out a client child.
 - **A file loaded by convention runs only if its name and directory match the version's
   convention**: the proxy, instrumentation, route handlers, config. `middleware.ts` at the repo root

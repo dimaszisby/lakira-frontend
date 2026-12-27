@@ -6,6 +6,8 @@ import Visualization from "@/features/data-visualizations/components/Visualizati
 const mockUseMetricVisualization = jest.fn();
 const mockReplace = jest.fn();
 let mockSearchParams = new URLSearchParams();
+const METRIC_PAGE = "/metrics/metric-1";
+let mockPathname = METRIC_PAGE;
 const GRANULARITY_PICKER_TEST_ID = "granularity-picker";
 const TIME_RANGE_PICKER_REL_TEST_ID = "time-range-picker-rel";
 const ABSOLUTE_RANGE_SEARCH =
@@ -16,6 +18,7 @@ const DEFAULT_RELATIVE_RANGE_LABEL = "range-relative-30d";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace }),
+  usePathname: () => mockPathname,
   useSearchParams: () => mockSearchParams,
 }));
 
@@ -88,6 +91,7 @@ describe("Visualization", () => {
     mockUseMetricVisualization.mockReset();
     mockReplace.mockReset();
     mockSearchParams = new URLSearchParams();
+    mockPathname = METRIC_PAGE;
   });
 
   it("shows placeholder skeleton when loading", () => {
@@ -111,7 +115,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-2" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     expect(screen.getByTestId("metric-chart")).toHaveTextContent(/"goalValue":null/);
     expect(screen.getByTestId("metric-chart")).toHaveTextContent(/"points":\[1,2,3\]/);
@@ -124,7 +128,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-3" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     await user.click(screen.getByTestId(GRANULARITY_PICKER_TEST_ID));
     expect(mockReplace).toHaveBeenCalledWith(
@@ -151,7 +155,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-4" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toHaveTextContent("granularity-1m");
     expect(screen.getByTestId(TIME_RANGE_PICKER_REL_TEST_ID)).toHaveTextContent("range-absolute");
@@ -177,7 +181,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-6" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toHaveTextContent(
       DEFAULT_GRANULARITY_LABEL,
@@ -195,7 +199,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-7" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     await user.click(screen.getByTestId(TIME_RANGE_PICKER_REL_TEST_ID));
 
@@ -220,7 +224,7 @@ describe("Visualization", () => {
       const refetch = jest.fn();
       mockUseMetricVisualization.mockReturnValue({ ...failed, refetch });
 
-      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+      render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
       const panel = screen.getByRole("alert");
       expect(
@@ -238,7 +242,7 @@ describe("Visualization", () => {
     it("shows the placeholder while it tries again", () => {
       mockUseMetricVisualization.mockReturnValue({ ...failed, isFetching: true });
 
-      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+      render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
       expect(screen.getByRole("status", LOADING)).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -252,7 +256,7 @@ describe("Visualization", () => {
         isFetching: false,
       });
 
-      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+      render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
       expect(screen.getByRole("status", LOADING)).toBeInTheDocument();
     });
@@ -260,7 +264,7 @@ describe("Visualization", () => {
     it("keeps the chart when only a later refresh fails", () => {
       mockUseMetricVisualization.mockReturnValue({ ...failed, data: { points: [] } });
 
-      render(<Visualization metricId="metric-8" metricName="Body Weight" />);
+      render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
@@ -273,7 +277,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    render(<Visualization metricId="metric-5" metricName="Body Weight" />);
+    render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     await user.click(screen.getByTestId("granularity-picker-invalid"));
 
@@ -289,7 +293,7 @@ describe("Visualization", () => {
       isLoading: false,
     });
 
-    const { rerender } = render(<Visualization metricId="metric-9" metricName="Body Weight" />);
+    const { rerender } = render(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toHaveTextContent(
       DEFAULT_GRANULARITY_LABEL,
@@ -299,7 +303,7 @@ describe("Visualization", () => {
     );
 
     mockSearchParams = new URLSearchParams(RELATIVE_SYNC_SEARCH);
-    rerender(<Visualization metricId="metric-9" metricName="Body Weight" />);
+    rerender(<Visualization metricId="metric-1" metricName="Body Weight" />);
 
     await waitFor(() => {
       expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toHaveTextContent("granularity-1w");
@@ -307,5 +311,23 @@ describe("Visualization", () => {
         "range-relative-7d",
       );
     });
+  });
+
+  // Its query is then the dialog's, which has no period (#409).
+  it("keeps its period while a dialog over the page has the address", () => {
+    mockUseMetricVisualization.mockReturnValue({ data: { points: [] }, isLoading: false });
+    mockSearchParams = new URLSearchParams(RELATIVE_SYNC_SEARCH);
+    const { rerender } = render(<Visualization metricId="metric-1" metricName="Body Weight" />);
+    const asked: unknown = mockUseMetricVisualization.mock.lastCall;
+
+    mockPathname = `${METRIC_PAGE}/edit`;
+    mockSearchParams = new URLSearchParams();
+    rerender(<Visualization metricId="metric-1" metricName="Body Weight" />);
+
+    expect(screen.getByTestId(GRANULARITY_PICKER_TEST_ID)).toHaveTextContent("granularity-1w");
+    expect(screen.getByTestId(TIME_RANGE_PICKER_REL_TEST_ID)).toHaveTextContent(
+      "range-relative-7d",
+    );
+    expect(mockUseMetricVisualization.mock.lastCall).toEqual(asked);
   });
 });

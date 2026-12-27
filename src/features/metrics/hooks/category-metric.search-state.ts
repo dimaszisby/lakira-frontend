@@ -1,8 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
+import { usePageSearchParams } from "@/hooks/usePageSearchParams";
 import { useRouteSync } from "@/hooks/useRouteSync";
 import type { QueryParams } from "@/lib/routes";
 import { metricCategoryRoutes } from "@/lib/routes";
@@ -19,7 +19,7 @@ export const useCategoryMetricSearchState = (
   initial: MetricListSearchParams = DEFAULT_METRIC_LIST_PARAMS,
 ) => {
   const [initialParams] = useState<MetricListSearchParams>(initial);
-  const searchParams = useSearchParams();
+  const searchParams = usePageSearchParams(metricCategoryRoutes.detail(categoryId));
   const returnParams = searchParams?.get("returnParams") ?? undefined;
 
   const params = useMemo(() => {

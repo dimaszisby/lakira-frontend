@@ -249,7 +249,6 @@ describe("A dialog that was opened by its address", () => {
     expectPage(METRICS, MY_METRICS);
   });
 
-  // Sorted and not searched: a list with a search puts its own address back under a dialog (#409).
   it("still goes back to the list as it was when it was opened there and then reloaded", () => {
     const query = "?sort=name";
     cy.visit(`${CATEGORIES}${query}`);

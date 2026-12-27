@@ -8,6 +8,7 @@ import MetricLogsClient from "@/app/(app)/metrics/[metricId]/logs/_components/Me
 import { parseCategoryListSearchParams } from "@/features/metric-categories/listSearchParams";
 import { parseMetricLogSearchParams } from "@/features/metric-logs/listSearchParams";
 import { parseMetricListSearchParams } from "@/features/metrics/listSearchParams";
+import { metricCategoryRoutes, metricRoutes } from "@/lib/routes";
 import { goTo } from "@/src/test-utils/movable-navigation";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
@@ -48,6 +49,8 @@ const log = (id: string, logValue: number) => ({
 
 export type ListCase = {
   list: string;
+  /** The address of its page, without the search parameters. */
+  path: string;
   endpoint: string;
   /** The list as its page renders it, from the address's search parameters. */
   render: (search: URLSearchParams) => ReactElement;
@@ -75,6 +78,7 @@ export const LISTS: ListCase[] = [
   {
     ...metricRows,
     list: "metrics",
+    path: metricRoutes.list(),
     render: (search) => <MetricsPageClient initialParams={parseMetricListSearchParams(search)} />,
     title: "Your metrics couldn't be loaded",
     untrue: /no metrics (yet|found)/i,
@@ -82,12 +86,15 @@ export const LISTS: ListCase[] = [
   {
     ...metricRows,
     list: "a category's metrics",
+    // `movable-navigation` gives this id to `useParams`.
+    path: metricCategoryRoutes.detail("cat-1"),
     render: (search) => <MetricListSection initialParams={parseMetricListSearchParams(search)} />,
     title: "This category's metrics couldn't be loaded",
     untrue: /no metrics (in this category|found)/i,
   },
   {
     list: "categories",
+    path: metricCategoryRoutes.list(),
     endpoint: "/api/proxy/metric-categories",
     render: (search) => (
       <MetricCategoriesPageClient initialParams={parseCategoryListSearchParams(search)} />
@@ -104,6 +111,7 @@ export const LISTS: ListCase[] = [
   },
   {
     list: "logs",
+    path: metricRoutes.logs("metric-1"),
     endpoint: "/api/proxy/metric-logs",
     render: (search) => (
       <MetricDetailProvider
@@ -130,11 +138,11 @@ type Options = Parameters<typeof renderWithProviders>[1];
  * `movable-navigation`, so that the list can change the address too.
  */
 export const openList = (
-  { render }: ListCase,
+  { path, render }: ListCase,
   address: Record<string, string>,
   options?: Options,
 ) => {
   const search = new URLSearchParams(address);
-  goTo(`/list?${search.toString()}`);
+  goTo(`${path}?${search.toString()}`);
   return renderWithProviders(render(search), options);
 };
