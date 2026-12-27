@@ -108,7 +108,7 @@ describe("useDialogRoute", () => {
       expectPage(OWN_PAGE);
     });
 
-    // The list behind a dialog does this when it has a search.
+    // The user pressed Back during a save. Leaving once more is wrong too, which is #413.
     it("goes by the address it was opened at when another one is in the bar", () => {
       const { result } = renderHook(() => useDialogRoute());
       window.history.replaceState({}, "", "/metrics?q=pulse");

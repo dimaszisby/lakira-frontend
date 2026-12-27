@@ -4,11 +4,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 import type { QueryParams } from "@/lib/routes";
-import { buildPath } from "@/lib/routes";
 
 type RouteSyncOptions<T> = {
   serialize: (state: T) => QueryParams;
-  buildHref?: (query: QueryParams) => string;
+  /** The address of the page that keeps the state, with this query. */
+  buildHref: (query: QueryParams) => string;
 };
 
 type RouteSyncHandler<T> = (
@@ -18,7 +18,11 @@ type RouteSyncHandler<T> = (
 
 /**
  * Normalizes the "sync component state to URL search params" pattern.
- * Provide a serialize function + optional custom href builder and receive a memoized updater.
+ * Provide a serialize function and the page's href builder, and receive a memoized updater.
+ *
+ * The updater does nothing while the browser is at another path: the page is then behind a dialog,
+ * and the address is the dialog's (ADR-0084). It is a new function once the browser is back, so an
+ * effect that depends on it runs again.
  */
 export const useRouteSync = <T>({
   serialize,
@@ -27,17 +31,13 @@ export const useRouteSync = <T>({
   const router = useRouter();
   const pathname = usePathname();
 
-  const resolveHref = useCallback(
-    (query: QueryParams) => (buildHref ? buildHref(query) : buildPath(pathname, query)),
-    [buildHref, pathname],
-  );
-
   return useCallback(
     (next, options) => {
-      const href = resolveHref(serialize(next));
+      const href = buildHref(serialize(next));
+      if (href.split("?")[0] !== pathname) return;
       const navigate = options?.method === "push" ? router.push : router.replace;
       navigate(href, { scroll: options?.scroll ?? false });
     },
-    [resolveHref, router, serialize],
+    [buildHref, pathname, router, serialize],
   );
 };

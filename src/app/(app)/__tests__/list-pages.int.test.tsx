@@ -60,7 +60,7 @@ const backend = ({ endpoint, rows }: ListCase) => {
 };
 
 describe.each(LISTS)("The pages of a list: $list", (listCase) => {
-  const { texts, untrue } = listCase;
+  const { path, texts, untrue } = listCase;
 
   /** The page number that is marked as open, with that page's row and no other. */
   const expectPage = async (page: number) => {
@@ -153,7 +153,7 @@ describe.each(LISTS)("The pages of a list: $list", (listCase) => {
 
     await user.click(pageButton(3));
     await expectPage(3);
-    act(() => goTo("/list?mode=pages&limit=1"));
+    act(() => goTo(`${path}?mode=pages&limit=1`));
     await expectPage(1);
   });
 

@@ -29,7 +29,8 @@ export const useDialogRoute = () => {
   const router = useRouter();
   const [isLeaving, startLeaving] = useTransition();
 
-  // As it was when the dialog opened: a list behind it that has a search puts its own address back.
+  // As it was when the dialog opened. When the user presses Back during a save, the answer comes with
+  // the address of the page behind the dialog in the bar (#413).
   const address = useRef("");
   useEffect(() => {
     address.current = window.location.pathname;

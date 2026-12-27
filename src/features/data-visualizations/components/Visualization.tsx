@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -18,6 +18,8 @@ import {
   DEFAULT_FILL,
   DEFAULT_TZ,
 } from "@/features/data-visualizations/viz-helpers";
+import { usePageSearchParams } from "@/hooks/usePageSearchParams";
+import { metricRoutes } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { ErrorPanel } from "@/ui/ErrorPanel";
 
@@ -99,12 +101,9 @@ const Visualization = ({
   goalValue,
   searchParamKey = "view",
 }: VisualizationProps) => {
-  const rawSearchParams = useSearchParams();
+  const pageSearchParams = usePageSearchParams(metricRoutes.overview(metricId));
   const router = useRouter();
-  const searchParams = useMemo(
-    () => new URLSearchParams(rawSearchParams.toString()),
-    [rawSearchParams],
-  );
+  const searchParams = useMemo(() => pageSearchParams ?? new URLSearchParams(), [pageSearchParams]);
 
   const bucket = useMemo(
     () => parseBucket(searchParams, searchParamKey),
