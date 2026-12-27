@@ -37,3 +37,4 @@
 - [Switch-org refresh cookie review](project_switch-org-refresh-cookie_review.md) — approve w/ warnings; cited ADR may not exist, probe decoded cookie into Headers, contract walk misses $ref params
 - [Advisory time frames + data classification review](project_advisory-time-frames-data-classification_review.md) — request changes; check "not yet" claims vs Fixed findings, dead storage keys, hook gcTime overrides
 - [API URL transport rule review](project_api-url-transport-rule_review.md) — approve w/ warnings; probe URL.hostname look-alikes, callers' catch level, event name fit
+- [Dialog left once review](project_dialog-left-once_review.md) — approve w/ warnings; late refresh resets forms fed by server props, late replace drops a loading navigation

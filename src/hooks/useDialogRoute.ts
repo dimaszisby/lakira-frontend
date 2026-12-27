@@ -1,7 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useTransition } from "react";
 
+import { isProtectedAppPath } from "@/lib/auth-paths";
 import { isOpenedFromApp } from "@/lib/dialog-origin";
+import { isNavigationOnItsWay } from "@/lib/navigation-on-its-way";
 import { dialogPage } from "@/lib/routes";
 
 type Deleted = {
@@ -24,19 +26,41 @@ const isWithin = (pathname: string, page: string): boolean =>
  * the app. The page it belongs to then takes its place (ADR-0082). That page has to be fetched:
  * while `isLeaving` is true, render a placeholder instead of the form, which could otherwise be
  * sent again.
+ *
+ * A form calls these when its answer comes, and the user may have left by then: with Back, or by
+ * closing the dialog. They then update the page the user is on, and move nobody (ADR-0086).
  */
 export const useDialogRoute = () => {
   const router = useRouter();
   const [isLeaving, startLeaving] = useTransition();
 
-  // As it was when the dialog opened. When the user presses Back during a save, the answer comes with
-  // the address of the page behind the dialog in the bar (#413).
+  // As it was when the dialog opened. With Back, the bar has the next address before the page changes.
   const address = useRef("");
+  // The address alone does not tell: the same dialog can be open again when the answer comes.
+  const isOpen = useRef(false);
   useEffect(() => {
     address.current = window.location.pathname;
+    isOpen.current = true;
+    // Forward brings back a dialog that was closed, when the page under it had not loaded yet.
+    const onMove = () => {
+      if (window.location.pathname === address.current) isOpen.current = true;
+    };
+    window.addEventListener("popstate", onMove);
+    return () => {
+      isOpen.current = false;
+      window.removeEventListener("popstate", onMove);
+    };
   }, []);
 
   const ways = useMemo(() => {
+    const isInBar = () => window.location.pathname === address.current;
+
+    // Back can lead to the sign-in page (#410). Asked for again, it sends a signed-in user to the
+    // dialog once more.
+    const refresh = () => {
+      if (isProtectedAppPath(window.location.pathname)) router.refresh();
+    };
+
     // A layout that the dialog shares with the page is kept as it was, so it is asked for again.
     const open = (href: string) => {
       startLeaving(() => {
@@ -48,6 +72,11 @@ export const useDialogRoute = () => {
     return {
       /** After a save, or when the user closes it. */
       close: () => {
+        if (!isOpen.current || !isInBar()) {
+          refresh();
+          return;
+        }
+        isOpen.current = false;
         if (!isOpenedFromApp(address.current)) {
           open(dialogPage(address.current));
           return;
@@ -64,21 +93,30 @@ export const useDialogRoute = () => {
        * so that Back does not lead to it either (ADR-0079).
        */
       leaveDeleted: ({ ownPage, listHref }: Deleted) => {
+        const leavePage = () => {
+          const { pathname, search } = window.location;
+          // Next drops a navigation that is loading when another one starts. The user has pressed
+          // something on that page, and it leads away from there too.
+          if (isWithin(pathname, ownPage) && !isNavigationOnItsWay()) {
+            router.replace(listHref(new URLSearchParams(search)));
+          } else {
+            refresh();
+          }
+        };
+
+        if (!isInBar()) {
+          leavePage();
+          return;
+        }
         if (!isOpenedFromApp(address.current)) {
           const page = dialogPage(address.current);
           open(isWithin(page, ownPage) ? listHref(new URLSearchParams()) : page);
           return;
         }
-        const onBack = () => {
-          const { pathname, search } = window.location;
-          if (isWithin(pathname, ownPage)) {
-            router.replace(listHref(new URLSearchParams(search)));
-          } else {
-            router.refresh();
-          }
-        };
-        window.addEventListener("popstate", onBack, { once: true });
-        router.back();
+        window.addEventListener("popstate", leavePage, { once: true });
+        // The user may have closed it just now, and the browser is on its way back.
+        if (isOpen.current) router.back();
+        isOpen.current = false;
       },
     };
   }, [router]);
