@@ -15,6 +15,7 @@ import { useCreateMetricSettings, useUpdateMetricSettings } from "@/features/met
 import type { MetricSettingsExtendedVM } from "@/features/metric-settings/view-models";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ColorField } from "@/ui/ColorField";
 import { DateTimePicker } from "@/ui/DateTimePicker";
@@ -35,11 +36,13 @@ import { CHART_OPT, GOAL_TYPE_OPT, PRIORITY_OPT } from "../constants";
 
 interface Props {
   onClose: () => void;
+  /** What to say when a change is refused. The dialog tells it if the user has left (ADR-0087). */
+  onRefused?: (message: string) => void;
   metricId: string; // non-nullable; ensure ownership
   initialSettings: MetricSettingsExtendedVM | null;
 }
 
-export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props) => {
+export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettings }: Props) => {
   const isEditMode = !!initialSettings;
   const formTitle = isEditMode ? "Edit Metric Settings" : "Add Metric Settings";
 
@@ -143,6 +146,7 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
         onClose();
       } catch (error) {
         setActionError(error as Error);
+        onRefused?.(refusalMessage(error, { what: "The settings", done: "saved", isPlural: true }));
       }
     },
     [
@@ -153,6 +157,7 @@ export const MetricSettingsForm = ({ onClose, metricId, initialSettings }: Props
       createMetricSettings,
       reset,
       onClose,
+      onRefused,
     ],
   );
 

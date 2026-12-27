@@ -1,12 +1,14 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 import type { ComponentPropsWithoutRef, MouseEvent } from "react";
+import { toast } from "react-hot-toast";
 
 import { hardNavigate, hardReload } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import { Toaster } from "@/ui/Toaster";
 
 import AppShell from "../AppShell";
 
@@ -67,6 +69,9 @@ describe("AppShell integration", () => {
     mockHardReload.mockReset();
   });
 
+  // The library keeps its messages from one test to the next, and an error stays until it is closed.
+  afterEach(() => act(() => toast.remove()));
+
   it("renders the page inside the shell's main landmark", () => {
     renderShell();
 
@@ -118,6 +123,33 @@ describe("AppShell integration", () => {
     );
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockHardNavigate).not.toHaveBeenCalled();
+  });
+
+  // The question is still open then, and everything outside a dialog is switched off (#407, ADR-0087).
+  it("says that sign-out failed where a screen reader is told, and once", async () => {
+    let refusals = 0;
+    server.use(
+      http.post(LOGOUT_ENDPOINT, () => {
+        refusals += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const { container: messages } = render(<Toaster />);
+    const { container: shell } = renderShell();
+    await confirmSignOut();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Logout failed. Please try again.");
+    expect(shell.closest("[inert]")).not.toBeNull();
+    expect(alert.closest("[inert]")).toBeNull();
+    expect(await axe(messages)).toHaveNoViolations();
+
+    // A second try takes the first message away.
+    const dialog = screen.getByRole("dialog", { name: "Sign out" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(refusals).toBe(2));
+    await waitFor(() => expect(alert).not.toBeInTheDocument());
+    expect(await screen.findAllByRole("alert")).toHaveLength(1);
   });
 
   // Every signed-in page renders inside the shell, so this is the wiring that

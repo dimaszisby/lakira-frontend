@@ -27,7 +27,7 @@ const MetricCategoryFormDialog = ({
   /** `h1` from a route that is only this dialog, `h2` from its intercept (ADR-0032). */
   titleAs?: ModalTitleLevel;
 }) => {
-  const { close, leaveDeleted, isLeaving } = useDialogRoute();
+  const { close, leaveDeleted, tellRefusal, isLeaving } = useDialogRoute();
 
   if (isLeaving) return <SkeletonLoader />;
 
@@ -36,6 +36,7 @@ const MetricCategoryFormDialog = ({
       initialCategory={initialCategory}
       titleAs={titleAs}
       onClose={close}
+      onRefused={tellRefusal}
       onDeleted={(categoryId) => {
         leaveDeleted({ ownPage: metricCategoryRoutes.detail(categoryId), listHref });
       }}

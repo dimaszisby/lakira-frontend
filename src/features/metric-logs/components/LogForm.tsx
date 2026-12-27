@@ -16,6 +16,7 @@ import { logFormSchema } from "@/features/metric-logs/types";
 import type { MetricLogVM } from "@/features/metric-logs/view-models";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import type {
   CreateMetricLogRequestDTO,
   UpdateMetricLogRequestDTO,
@@ -30,13 +31,15 @@ import { parseDate, toISOZExact } from "@/utils/date-io";
 
 interface Props {
   onClose: () => void;
+  /** What to say when a change is refused. The dialog tells it if the user has left (ADR-0087). */
+  onRefused?: (message: string) => void;
   metricId: string; // non-nullable; ensure ownership
   /** The metric's unit, shown in the value's label. */
   unit: string;
   initialLog?: MetricLogVM | null;
 }
 
-const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
+const MetricLogForm = ({ onClose, onRefused, metricId, unit, initialLog }: Props) => {
   const isEditMode = !!initialLog;
   const formTitle = isEditMode ? "Edit Log Entry" : "Add Log Entry";
 
@@ -110,9 +113,10 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
         onClose();
       } catch (error) {
         setActionError(error as Error);
+        onRefused?.(refusalMessage(error, { what: "The log", done: "saved" }));
       }
     },
-    [isEditMode, initialLog, metricId, updateMetricLog, createMetricLog, reset, onClose],
+    [isEditMode, initialLog, metricId, updateMetricLog, createMetricLog, reset, onClose, onRefused],
   );
 
   const onSubmitForm = useMemo(() => handleSubmit(onValid), [handleSubmit, onValid]);
@@ -133,8 +137,9 @@ const MetricLogForm = ({ onClose, metricId, unit, initialLog }: Props) => {
       onClose();
     } catch (error) {
       setActionError(error as Error);
+      onRefused?.(refusalMessage(error, { what: "The log", done: "deleted" }));
     }
-  }, [initialLog, metricId, deleteMetricLog, reset, onClose]);
+  }, [initialLog, metricId, deleteMetricLog, reset, onClose, onRefused]);
 
   const handleDeleteClick = useCallback(() => {
     void deleteLogAsync();

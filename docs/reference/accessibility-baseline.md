@@ -295,7 +295,10 @@ The label still names the metric by its id, not its name: register row F-55.
 
 - Toasts that communicate important information should be announced with:
   - `role="status"` or `role="alert"` depending on urgency.
-- Avoid toasts that auto-dismiss too quickly; allow enough time to read.
+- An error stays until the user closes it, and is raised with `showError` (`src/lib/show-error.ts`). It is read out,
+  and can be closed, while a dialog is open
+  ([ADR-0087](../explanation/decisions/adr-0087-a-refusal-is-told-wherever-the-user-is.md)).
+- Avoid other toasts that auto-dismiss too quickly; allow enough time to read.
 
 ---
 

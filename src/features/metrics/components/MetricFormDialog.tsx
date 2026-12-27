@@ -17,7 +17,7 @@ type MetricFormDialogProps = {
 };
 
 const MetricFormDialog = ({ initialMetric, initialCategory, titleAs }: MetricFormDialogProps) => {
-  const { close, leaveDeleted, isLeaving } = useDialogRoute();
+  const { close, leaveDeleted, tellRefusal, isLeaving } = useDialogRoute();
 
   if (isLeaving) return <SkeletonLoader />;
 
@@ -26,6 +26,7 @@ const MetricFormDialog = ({ initialMetric, initialCategory, titleAs }: MetricFor
       initialMetric={initialMetric}
       initialCategory={initialCategory}
       onClose={close}
+      onRefused={tellRefusal}
       onDeleted={(metricId) => {
         leaveDeleted({
           ownPage: metricRoutes.detail(metricId),

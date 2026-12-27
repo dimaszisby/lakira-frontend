@@ -13,12 +13,17 @@ const MetricSettingsFormDialog = ({
   metricId: string;
   initialSettings: MetricSettingsExtendedVM | null;
 }) => {
-  const { close, isLeaving } = useDialogRoute();
+  const { close, tellRefusal, isLeaving } = useDialogRoute();
 
   if (isLeaving) return <SkeletonLoader />;
 
   return (
-    <MetricSettingsForm metricId={metricId} initialSettings={initialSettings} onClose={close} />
+    <MetricSettingsForm
+      metricId={metricId}
+      initialSettings={initialSettings}
+      onClose={close}
+      onRefused={tellRefusal}
+    />
   );
 };
 

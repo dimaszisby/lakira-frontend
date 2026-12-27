@@ -29,6 +29,7 @@
 @import url("./tokens/components/swipe-card.recipe.css");
 @import url("./tokens/components/dialog.tokens.css");
 @import url("./tokens/components/dialog.recipe.css");
+@import url("./tokens/components/toast.recipe.css");
 @import url("./tokens/components/segmented.tokens.css");
 @import url("./tokens/components/segmented.recipe.css");
 @import url("./tokens/components/popover.tokens.css");

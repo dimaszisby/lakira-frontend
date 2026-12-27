@@ -18,6 +18,7 @@ import {
 } from "@/features/metrics/hooks";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
@@ -32,6 +33,8 @@ interface Props {
   onClose: () => void;
   /** Called instead of `onClose` after a deletion, when the page behind may be what is gone. */
   onDeleted?: (metricId: string) => void;
+  /** What to say when a change is refused. The dialog tells it if the user has left (ADR-0087). */
+  onRefused?: (message: string) => void;
   initialMetric: MetricFormInitial | null;
   /** The category a new metric starts in, which the user can change. Ignored when editing one. */
   initialCategory?: MetricFormInitial["category"];
@@ -42,6 +45,7 @@ interface Props {
 export const MetricForm = ({
   onClose,
   onDeleted,
+  onRefused,
   initialMetric,
   initialCategory,
   titleAs,
@@ -168,9 +172,10 @@ export const MetricForm = ({
         onClose();
       } catch (error) {
         setActionError(error as Error);
+        onRefused?.(refusalMessage(error, { what: `The metric "${data.name}"`, done: "saved" }));
       }
     },
-    [isEditMode, initialMetric, updateMetric, createMetric, reset, onClose],
+    [isEditMode, initialMetric, updateMetric, createMetric, reset, onClose, onRefused],
   );
 
   const onSubmitForm = useMemo(() => handleSubmit(onValid), [handleSubmit, onValid]);
@@ -199,8 +204,11 @@ export const MetricForm = ({
       else onClose();
     } catch (error) {
       setActionError(error as Error);
+      onRefused?.(
+        refusalMessage(error, { what: `The metric "${initialMetric.name}"`, done: "deleted" }),
+      );
     }
-  }, [initialMetric, deleteMetric, reset, onClose, onDeleted]);
+  }, [initialMetric, deleteMetric, reset, onClose, onDeleted, onRefused]);
 
   const handleDeleteClick = useCallback(() => {
     void deleteMetricAsync();

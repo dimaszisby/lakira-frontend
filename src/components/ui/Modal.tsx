@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 
 import type { CardSize, CardVariant } from "./Card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./Card";
+import { TOASTER_CLASS } from "./Toaster";
 
 /** The title's element: `h1` when the dialog is the whole page, `h2` over a page (ADR-0032). */
 export type ModalTitleLevel = "h1" | "h2";
@@ -44,6 +45,9 @@ const getDialogRoot = (doc: Document) => {
   }
   return root;
 };
+
+/** Messages are read out, and can be closed, while a dialog is open (#407, ADR-0087). */
+const getMessageContainers = () => document.getElementsByClassName(TOASTER_CLASS);
 
 const subscribeToNothing = () => () => {};
 
@@ -92,6 +96,7 @@ export const Modal = ({
       unmountOnHide
       portal={false}
       hideOnInteractOutside={closeOnOverlayClick}
+      getPersistentElements={getMessageContainers}
       // Ariakit reads the ref lazily once the dialog content has mounted.
       initialFocus={initialFocusRef as RefObject<HTMLElement> | undefined}
       backdrop={<div className="dialog-backdrop" />}
