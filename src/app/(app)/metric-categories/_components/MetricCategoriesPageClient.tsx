@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricCategoryTable from "@/features/metric-categories/components/MetricCategoryTable";
 import { mobileColumns } from "@/features/metric-categories/components/table-config";
@@ -302,28 +303,30 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
       {header}
 
       <div className="flex flex-col gap-4">
-        {status === "loading" ? (
-          <SkeletonLoader count={2} />
-        ) : status === "error" ? (
-          <ErrorPanel
-            title="Your categories couldn't be loaded"
-            message={handleApiError(list.error).join(", ")}
-            onRetry={() => void list.refetch()}
-          />
-        ) : status === "empty" && params.q ? (
-          <NoSearchResults items="categories" query={params.q} />
-        ) : status === "empty" ? (
-          <EmptyDataIndicator
-            title="No categories yet"
-            description="Create a category to organize your metrics."
-            tooltip="Categories help keep related metrics grouped."
-            action={<Button onClick={handleCreateFirst}>Create your first category</Button>}
-          />
-        ) : isPages ? (
-          paginatedSection
-        ) : (
-          infiniteSection
-        )}
+        <KeepHeight isLoading={status === "loading"}>
+          {status === "loading" ? (
+            <SkeletonLoader count={2} />
+          ) : status === "error" ? (
+            <ErrorPanel
+              title="Your categories couldn't be loaded"
+              message={handleApiError(list.error).join(", ")}
+              onRetry={() => void list.refetch()}
+            />
+          ) : status === "empty" && params.q ? (
+            <NoSearchResults items="categories" query={params.q} />
+          ) : status === "empty" ? (
+            <EmptyDataIndicator
+              title="No categories yet"
+              description="Create a category to organize your metrics."
+              tooltip="Categories help keep related metrics grouped."
+              action={<Button onClick={handleCreateFirst}>Create your first category</Button>}
+            />
+          ) : isPages ? (
+            paginatedSection
+          ) : (
+            infiniteSection
+          )}
+        </KeepHeight>
 
         {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
         {isPages && (status === "filled" || (status !== "empty" && pages.canPrev)) ? (

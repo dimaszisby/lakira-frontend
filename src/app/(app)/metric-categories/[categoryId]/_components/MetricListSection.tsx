@@ -4,6 +4,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
 import MetricTable from "@/features/metrics/components/MetricTable";
 import { mobileColumns } from "@/features/metrics/components/table-config";
@@ -247,27 +248,29 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
         className="lg:hidden"
       />
 
-      {status === "loading" ? (
-        <SkeletonLoader count={2} />
-      ) : status === "error" ? (
-        <ErrorPanel
-          title="This category's metrics couldn't be loaded"
-          message={handleApiError(list.error).join(", ")}
-          onRetry={() => void list.refetch()}
-        />
-      ) : status === "empty" && params.q ? (
-        <NoSearchResults items="metrics" query={params.q} />
-      ) : status === "empty" ? (
-        <EmptyDataIndicator
-          title="No metrics in this category yet"
-          description="Create a metric and it shows up here."
-          action={<Button onClick={handleCreateFirst}>Create a metric</Button>}
-        />
-      ) : isPages ? (
-        paginatedSection
-      ) : (
-        infiniteSection
-      )}
+      <KeepHeight isLoading={status === "loading"}>
+        {status === "loading" ? (
+          <SkeletonLoader count={2} />
+        ) : status === "error" ? (
+          <ErrorPanel
+            title="This category's metrics couldn't be loaded"
+            message={handleApiError(list.error).join(", ")}
+            onRetry={() => void list.refetch()}
+          />
+        ) : status === "empty" && params.q ? (
+          <NoSearchResults items="metrics" query={params.q} />
+        ) : status === "empty" ? (
+          <EmptyDataIndicator
+            title="No metrics in this category yet"
+            description="Create a metric and it shows up here."
+            action={<Button onClick={handleCreateFirst}>Create a metric</Button>}
+          />
+        ) : isPages ? (
+          paginatedSection
+        ) : (
+          infiniteSection
+        )}
+      </KeepHeight>
 
       {/* Outside the rows, so that it keeps focus, and a way back, when a later page fails. */}
       {isPages && (status === "filled" || (status !== "empty" && pages.canPrev)) ? (
