@@ -4,7 +4,7 @@ import { normalizeApiError } from "./normalizeApiError";
 type Change = {
   /** What was to be changed, as the start of a sentence: `The category "Sport"`. */
   what: string;
-  done: "saved" | "deleted" | "changed" | "ended" | "sent" | "made";
+  done: "saved" | "deleted" | "changed" | "ended" | "sent" | "made" | "cancelled";
   /** `what` is a plural, such as "The settings". */
   isPlural?: boolean;
   /** Why, when the form words it in its own way. */

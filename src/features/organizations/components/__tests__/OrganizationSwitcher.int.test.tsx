@@ -131,7 +131,10 @@ describe("OrganizationSwitcher", () => {
 
       renderWithProviders(<OrganizationSwitcher />);
 
-      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByRole("status", { name: "Loading your organizations" })).toBeVisible();
+      // Not "Switch to another organization you belong to.": it takes two lines on a narrow phone, and
+      // the cards below moved when one organization arrived (`list-loading-height.cy.ts`, #394).
+      expect(screen.getByText("The organizations you belong to.")).toBeInTheDocument();
       await screen.findByRole("list");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });

@@ -8,8 +8,10 @@ import { newUser, preflightStack, registerUser, signInSession } from "../../supp
 // jsdom does no layout, so the unit tests cannot measure it.
 // Needs the local stack: `npm run test:e2e:stack`.
 const THEME = "light";
+const VISIBLE = "be.visible";
 const METRICS = "/api/proxy/metrics";
 const CATEGORIES = "/api/proxy/metric-categories";
+const ORGANIZATIONS = "/api/proxy/organizations";
 const HOLD_MS = 1_000;
 const WIDTHS = [390, 1280] as const;
 // A low window, because a document is never shorter than its window.
@@ -65,7 +67,7 @@ describe("A list while it loads", () => {
           });
           cy.visitInTheme(`${path()}?mode=${mode}`, THEME);
 
-          cy.get("main .skeleton").should("be.visible");
+          cy.get("main .skeleton").should(VISIBLE);
           pageHeight().then((loading) => {
             cy.get("main tbody tr, main li").filter(`:visible:contains("${item}")`).should("exist");
             cy.get("main .skeleton").should("not.exist");
@@ -74,5 +76,25 @@ describe("A list while it loads", () => {
         });
       }
     }
+  }
+
+  // Other cards are under this list, so it may not grow either (#394).
+  for (const width of [320, ...WIDTHS]) {
+    it(`leaves the cards under a user's one organization where they are, ${width} px`, () => {
+      cy.viewport(width, 844);
+      cy.intercept({ method: "GET", pathname: ORGANIZATIONS }, (req) => {
+        req.on("response", (res) => {
+          res.setDelay(HOLD_MS);
+        });
+      });
+      cy.visitInTheme("/organization", THEME);
+
+      const top = () => cy.contains("main h2", "Members").then(($h) => $h[0].offsetTop);
+      cy.contains("main .card", "Your organizations").find(".skeleton").should(VISIBLE);
+      top().then((loading) => {
+        cy.contains("main li", "Current").should(VISIBLE);
+        top().should("equal", loading);
+      });
+    });
   }
 });

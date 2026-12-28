@@ -8,6 +8,8 @@ export const organizationKeys = {
   all: (organizationId: string) => ["organizations", organizationId] as const,
   members: (organizationId: string) =>
     [...organizationKeys.all(organizationId), "members"] as const,
+  invites: (organizationId: string) =>
+    [...organizationKeys.all(organizationId), "invites"] as const,
   /**
    * The signed-in user's own organizations. The response is scoped to the user,
    * not to an organization, but the key still carries the active id so that

@@ -114,6 +114,10 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
   the address can cancel what the user has just pressed: a search did that to a dialog (#414). Look at
   `isNavigationOnItsWay()` and at the bar first. The bar is ahead of `usePathname` while Back loads
   ([ADR-0085](../../docs/explanation/decisions/adr-0085-a-list-search-follows-the-address.md)).
+- **A page leaves out what the user's role does not allow, and does not ask for its data.** The role is that of the
+  `isCurrent` row of `GET /organizations`, and `src/features/organizations/roles.ts` says what it may do. While it is
+  not known, nothing is offered. The backend decides in any case
+  ([ADR-0090](../../docs/explanation/decisions/adr-0090-a-page-offers-what-the-users-role-allows.md)).
 - Client-only hooks (`useRouter`, `useState`, …) cannot live in a file that is still a server component. Split out a client child.
 - **A file loaded by convention runs only if its name and directory match the version's
   convention**: the proxy, instrumentation, route handlers, config. `middleware.ts` at the repo root

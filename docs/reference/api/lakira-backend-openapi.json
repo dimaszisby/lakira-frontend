@@ -459,7 +459,7 @@
           "name": {
             "maxLength": 64,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           }
         },
@@ -522,7 +522,7 @@
           "defaultUnit": {
             "maxLength": 32,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           },
           "description": {
@@ -537,7 +537,7 @@
           "name": {
             "maxLength": 128,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           },
           "originalMetricId": {
@@ -2330,7 +2330,7 @@
           "name": {
             "maxLength": 64,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           }
         },
@@ -2385,7 +2385,7 @@
           "defaultUnit": {
             "maxLength": 32,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           },
           "description": {
@@ -2399,7 +2399,7 @@
           "name": {
             "maxLength": 128,
             "minLength": 1,
-            "pattern": "^[^\\u0000-\\u001F\\u007F]*$",
+            "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u001F\\u007F\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[^\\u0000-\\u001F\\u007F]*$",
             "type": "string"
           },
           "originalMetricId": {
@@ -5162,6 +5162,7 @@
             "name": "filter",
             "required": false,
             "schema": {
+              "additionalProperties": false,
               "properties": {
                 "name": {
                   "minLength": 1,
@@ -5648,6 +5649,7 @@
             "name": "filter",
             "required": false,
             "schema": {
+              "additionalProperties": false,
               "properties": {
                 "logValue": {
                   "minimum": 0,
@@ -6262,6 +6264,7 @@
             "name": "filter",
             "required": false,
             "schema": {
+              "additionalProperties": false,
               "properties": {
                 "isActive": {
                   "type": "boolean"
@@ -6851,6 +6854,7 @@
             "name": "filter",
             "required": false,
             "schema": {
+              "additionalProperties": false,
               "properties": {
                 "categoryId": {
                   "$ref": "#/components/schemas/Uuid"

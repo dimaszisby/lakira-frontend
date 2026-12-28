@@ -64,6 +64,9 @@ const VT = String.fromCharCode(11);
 const CR = String.fromCharCode(13);
 const US = String.fromCharCode(0x1f);
 const DEL = String.fromCharCode(0x7f);
+/** A space, a no-break space and an ideographic space: `trim()` takes all three. */
+const BLANKS = ` ${String.fromCharCode(0xa0)}${String.fromCharCode(0x3000)}`;
+const ALL_BLANK = "nothing but blanks";
 
 /** The first issue's message, or undefined when the value parses. */
 const messageFor = (schema: { safeParse: (v: unknown) => unknown }, value: unknown) => {
@@ -196,6 +199,7 @@ describe("metric category rules", () => {
 
   it.each([
     ["an empty name", "", ZodMessages.metricCategory.nameRequired],
+    [ALL_BLANK, BLANKS, ZodMessages.metricCategory.nameRequired],
     ["65 characters", "a".repeat(65), ZodMessages.metricCategory.nameMax],
     ["a tab", `a${TAB}b`, ZodMessages.metricCategory.nameCharacters],
     ["a NUL", `a${NUL}b`, ZodMessages.metricCategory.nameCharacters],
@@ -242,12 +246,16 @@ describe("metric rules", () => {
     },
   );
 
-  it.each(["a", "a".repeat(128), "Daily Steps", "Café"])("accepts the name %s", (value) => {
-    expect(messageFor(zMetricName, value)).toBeUndefined();
-  });
+  it.each(["a", "a".repeat(128), "Daily Steps", " Steps ", "Café"])(
+    "accepts the name %s",
+    (value) => {
+      expect(messageFor(zMetricName, value)).toBeUndefined();
+    },
+  );
 
   it.each([
     ["an empty name", "", ZodMessages.metric.nameRequired],
+    [ALL_BLANK, BLANKS, ZodMessages.metric.nameRequired],
     ["129 characters", "a".repeat(129), ZodMessages.metric.nameMax],
     ["a tab", `a${TAB}b`, ZodMessages.metric.nameCharacters],
     ["a NUL", `a${NUL}b`, ZodMessages.metric.nameCharacters],
@@ -262,6 +270,7 @@ describe("metric rules", () => {
 
   it.each([
     ["an empty unit", "", ZodMessages.metric.unitRequired],
+    [ALL_BLANK, BLANKS, ZodMessages.metric.unitRequired],
     ["33 characters", "a".repeat(33), ZodMessages.metric.unitMax],
     ["a tab", `a${TAB}b`, ZodMessages.metric.unitCharacters],
     ["a NUL", `a${NUL}b`, ZodMessages.metric.unitCharacters],

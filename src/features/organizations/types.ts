@@ -35,6 +35,15 @@ export type MembersResponse = {
 export type MembersPage = MembersResponse & { nextCursor?: string | null };
 
 /**
+ * An invite that can still be accepted, from `GET /organizations/{id}/invites`. The list leaves out
+ * one that was accepted, has expired, or whose sender could no longer send it.
+ */
+export type WaitingInvite = components["schemas"]["WaitingInvite"];
+
+/** One page of the waiting invites; it can be short, or empty, and still have a next one. */
+export type WaitingInvitesPage = { invites: WaitingInvite[]; nextCursor: string | null };
+
+/**
  * One of the organizations the signed-in user belongs to, from
  * `GET /organizations`.
  *

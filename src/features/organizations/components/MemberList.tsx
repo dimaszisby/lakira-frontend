@@ -3,16 +3,11 @@
 import { useMemo } from "react";
 
 import { useOrganizationMembers } from "@/features/organizations/hooks/members.query";
+import { ROLE_LABEL } from "@/features/organizations/roles";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
 import { ErrorMessage } from "@/ui/ErrorMessage";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Active",
@@ -60,11 +55,13 @@ const MemberList = () => {
             <tbody>
               {members.map((member) => (
                 <tr key={member.membershipId} className="border-t border-surface2">
-                  <td className="py-3">
+                  {/* A long name or address breaks anywhere: on a narrow phone it pushed the other two
+                      columns off the screen. */}
+                  <td className="py-3 pr-4 [overflow-wrap:anywhere]">
                     <span className="block font-medium text-ink">{member.username}</span>
                     <span className="block text-ink-secondary">{member.email}</span>
                   </td>
-                  <td className="py-3">{ROLE_LABEL[member.role] ?? member.role}</td>
+                  <td className="py-3 pr-4">{ROLE_LABEL[member.role] ?? member.role}</td>
                   <td className="py-3">{STATUS_LABEL[member.status] ?? member.status}</td>
                 </tr>
               ))}

@@ -110,6 +110,9 @@
     font-size: 0.875rem; /* ~14px */
     line-height: 1.5;
     color: hsl(var(--text-secondary) / 100%);
+
+    /* It can hold an email address, which has no place to break and is wider than a phone's dialog. */
+    overflow-wrap: anywhere;
   }
 
   .card-content {
