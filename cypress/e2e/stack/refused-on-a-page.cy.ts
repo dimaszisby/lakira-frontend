@@ -195,12 +195,13 @@ describe("A change on a page that is refused", () => {
     cy.location(PATH).should("eq", "/login");
     message(told).should(VISIBLE);
 
-    cy.intercept("POST", `${API}/auth/login`, (req) => req.continue()).as("signIn");
+    // What sends the invitation holds every change back, and this one has to go through.
+    cy.intercept("POST", `${API}/auth/login`, (req) => req.continue());
     cy.get('input[name="email"]').type(user.email);
     cy.get('input[name="password"]').type(user.password);
     cy.get('button[type="submit"]').click();
-    // Where signing in leads is not checked: it stays on this page by mistake (#427).
-    cy.wait("@signIn").its("response.statusCode").should("eq", 200);
+    cy.location(PATH).should("eq", METRICS);
+    cy.contains("h1", "My Metrics").should(VISIBLE);
     message(told).should(GONE);
   });
 

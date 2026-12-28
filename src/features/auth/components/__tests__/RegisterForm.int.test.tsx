@@ -5,17 +5,17 @@ import { http, HttpResponse } from "msw";
 
 import { ZodMessages } from "@/constants/zod-messages";
 import RegisterForm from "@/features/auth/components/RegisterForm";
+import { hardReplace } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
-const mockPush = jest.fn();
-
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
   useSearchParams: () => new URLSearchParams("returnUrl=/metrics"),
 }));
+
+// A full page load, as after signing in: see `LoginForm.int.test.tsx`.
+jest.mock("@/lib/hard-navigate", () => ({ hardReplace: jest.fn() }));
+const mockHardReplace = jest.mocked(hardReplace);
 
 const REGISTER_ENDPOINT = "/api/proxy/auth/register";
 const TEST_EMAIL = "john@example.com";
@@ -36,7 +36,7 @@ describe("RegisterForm integration", () => {
   });
 
   beforeEach(() => {
-    mockPush.mockReset();
+    mockHardReplace.mockReset();
   });
 
   it("submits valid registration data, and redirects to return URL", async () => {
@@ -74,7 +74,7 @@ describe("RegisterForm integration", () => {
     await user.click(screen.getByRole("button", { name: /register/i }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/metrics");
+      expect(mockHardReplace).toHaveBeenCalledWith("/metrics");
     });
 
     // Exactly the contract's RegisterRequest keys: no `role` (#303).
@@ -85,6 +85,36 @@ describe("RegisterForm integration", () => {
       passwordConfirmation: "password123",
       isPublicProfile: true,
     });
+  });
+
+  // The form is still on the screen until the next page has loaded.
+  it("sends nothing more when its button is pressed again after a registration that worked", async () => {
+    const user = userEvent.setup();
+    const sent = jest.fn();
+    server.use(
+      http.post(REGISTER_ENDPOINT, () => {
+        sent();
+        return HttpResponse.json({ status: "success", data: {} }, { status: 201 });
+      }),
+    );
+    const { container } = renderWithProviders(<RegisterForm />);
+
+    await user.type(screen.getByLabelText(/username/i), "john");
+    await user.type(screen.getByLabelText(/email/i), TEST_EMAIL);
+    await user.type(screen.getByPlaceholderText(/enter your password/i), "password123");
+    await user.type(screen.getByPlaceholderText(/confirm your password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /register/i }));
+    await waitFor(() => expect(mockHardReplace).toHaveBeenCalledTimes(1));
+
+    const button = screen.getByRole("button", { name: /register/i });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveTextContent("Registering...");
+    await user.click(button);
+    await user.type(screen.getByLabelText(/email/i), "{enter}");
+
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(mockHardReplace).toHaveBeenCalledTimes(1);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("shows mismatch validation and keeps submit disabled", async () => {
@@ -185,7 +215,7 @@ describe("RegisterForm integration", () => {
       await user.click(screen.getByRole("button", { name: /register/i }));
 
       expect(await screen.findByRole("alert")).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockHardReplace).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }
@@ -218,7 +248,7 @@ describe("RegisterForm integration", () => {
       await user.click(screen.getByRole("button", { name: /register/i }));
 
       expect(await screen.findByRole("alert")).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockHardReplace).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }

@@ -445,6 +445,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/leave-org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave the active organization
+         * @description Ends the caller's own membership of the organization the access token is scoped to, whatever their role. The body names it, and any other is answered 403. The last owner is refused with a 400: they make someone else an owner first. Needs the bearer access token and the caller's `lakira_refresh` HttpOnly cookie: without the cookie it answers 401. The caller's session goes on in the organization a sign-in would open, or in a new, empty one that they own when this was their only one: the refresh token is rotated within its family, as `/auth/switch-org` does, and `GET /organizations` marks the new one. Their other sessions in the organization can no longer be used. The invites they sent there, and one that waits for their own address, are deleted. What they recorded stays with the organization. An access token issued for it stops working at once.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie: {
+                    /** @description Opaque refresh token of the session that goes on elsewhere; 86 base64url characters */
+                    lakira_refresh: string;
+                };
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeaveOrgRequest"];
+                };
+            };
+            responses: {
+                /** @description Left the organization; new tokens issued for the next one */
+                200: {
+                    headers: {
+                        "Set-Cookie": components["headers"]["RefreshCookie"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefreshResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequestError"];
+                401: components["responses"]["UnauthorizedError"];
+                403: components["responses"]["ForbiddenError"];
+                413: components["responses"]["PayloadTooLargeError"];
+                415: components["responses"]["UnsupportedMediaTypeError"];
+                429: components["responses"]["TooManyRequestsError"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1283,7 +1337,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a member from the organization
-         * @description Only organization owners can remove members, other owners included. Cannot remove yourself. Also deletes the pending invites that person sent, and the one to their own address. Someone removed from their only organization gets a new, empty one that they own, so they can still sign in.
+         * @description Only organization owners can remove members, other owners included. Cannot remove yourself: use `POST /auth/leave-org` to leave. Also deletes the pending invites that person sent, and the one to their own address. Someone removed from their only organization gets a new, empty one that they own, so they can still sign in.
          */
         delete: {
             parameters: {
@@ -3285,6 +3339,14 @@ export interface components {
         GenerateDummyMetricsRequest: {
             /** @default 50 */
             count: number;
+        };
+        LeaveOrgRequest: {
+            /**
+             * Format: uuid
+             * @description The organization to leave: the one the access token is scoped to
+             * @example 123e4567-e89b-42d3-a456-426614174000
+             */
+            organizationId: string;
         };
         LoginRequest: {
             /**

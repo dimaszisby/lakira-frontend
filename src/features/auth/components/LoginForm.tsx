@@ -2,13 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 
 import { APP_NAME } from "@/constants/app";
 import { useLoginUserMutation } from "@/features/auth/hooks/login.mutation";
+import { hardReplace } from "@/lib/hard-navigate";
 import { authRoutes, SIGNED_OUT_PARAM } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { loginUserSchema } from "@/types/api/zod-user.schema";
@@ -20,7 +21,6 @@ import { FormField } from "@/ui/FormField";
 import { TextField } from "@/ui/TextField";
 
 const LoginForm = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
   const redirectTarget = useMemo(() => authRoutes.afterAuth(returnUrl), [returnUrl]);
@@ -37,10 +37,10 @@ const LoginForm = () => {
     window.history.replaceState(window.history.state, "", url);
   }, [isSignedOut]);
 
-  const { loginUser, isPending, error } = useLoginUserMutation(
-    async () => {
-      router.push(redirectTarget);
-    },
+  const { loginUser, isPending, isSuccess, error } = useLoginUserMutation(
+    // Not the router: it may have this address stored as one that leads here, from when the
+    // session had ended (#427, ADR-0089).
+    () => hardReplace(redirectTarget),
     (err) => {
       console.error("Login Error:", err);
     },
@@ -82,7 +82,8 @@ const LoginForm = () => {
   );
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isSaving = isPending || isSubmitting;
+  // Success counts too: the form is on the screen until the next page has loaded.
+  const isSaving = isPending || isSubmitting || isSuccess;
 
   return (
     <Card variant="primary" size="md" className="mx-auto w-full max-w-md">

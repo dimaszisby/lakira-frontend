@@ -143,6 +143,7 @@ describe("isPublicApiPath", () => {
     [["metrics"], "already protected before, still protected"],
     [["auth", "profile"], AUTH_PREFIX_NOTE],
     [["auth", "switch-org"], AUTH_PREFIX_NOTE],
+    [["auth", "leave-org"], AUTH_PREFIX_NOTE],
     [["auth", "resend-verification"], AUTH_PREFIX_NOTE],
     [["auth", "change-email"], AUTH_PREFIX_NOTE],
   ])("requires a token for %s — %s", (segments) => {
@@ -261,6 +262,7 @@ describe("isTokenIssuingApiPath", () => {
     [["auth", "login"]],
     [["auth", "register"]],
     [["auth", "switch-org"]],
+    [["auth", "leave-org"]],
     [["auth", "refresh"]],
   ])("is true for %j", (segments) => {
     expect(isTokenIssuingApiPath(segments)).toBe(true);

@@ -86,12 +86,13 @@ export const PUBLIC_API_PATHS = new Set([
  * has to be complete: `src/lib/__tests__/auth-paths.test.ts` walks the OpenAPI
  * contract and fails if an operation that returns a `token` is missing here.
  *
- * All four are `POST`. Matched exactly, like {@link PUBLIC_API_PATHS}.
+ * All five are `POST`. Matched exactly, like {@link PUBLIC_API_PATHS}.
  */
 export const TOKEN_ISSUING_API_PATHS = new Set([
   SIGN_IN_API_PATH,
   "auth/register",
   "auth/switch-org",
+  "auth/leave-org",
   "auth/refresh",
 ]);
 
@@ -103,10 +104,10 @@ export const TOKEN_ISSUING_API_PATHS = new Set([
  * refresh cookie `__Secure-lakira_refresh` (ADR-0062), which the backend does
  * not read, and it carries the access token, which goes as the bearer header.
  * So an operation that takes the refresh cookie gets it only from this list
- * (ADR-0066). `auth/switch-org` rotates the caller's session and answers 401
- * without it (lakira-backend #428). The two session operations only read it, to
- * know which session is the caller's (lakira-backend #469, ADR-0073). Ending one
- * session, `auth/sessions/{id}/end`, does not take it.
+ * (ADR-0066). `auth/switch-org` and `auth/leave-org` rotate the caller's
+ * session and answer 401 without it (lakira-backend #428, #540). The two session
+ * operations only read it, to know which session is the caller's (lakira-backend
+ * #469, ADR-0073). Ending one session, `auth/sessions/{id}/end`, does not take it.
  *
  * The contract's other two, `auth/refresh` and `auth/logout`, are this app's
  * own server code's to call: `src/lib/auth-refresh.ts` coalesces refreshes and
@@ -115,6 +116,7 @@ export const TOKEN_ISSUING_API_PATHS = new Set([
  */
 export const REFRESH_COOKIE_API_PATHS = new Set([
   "auth/switch-org",
+  "auth/leave-org",
   "auth/sessions",
   "auth/sessions/end-others",
 ]);

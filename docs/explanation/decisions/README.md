@@ -114,6 +114,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0086](./adr-0086-a-dialog-is-left-once.md)                                                          | A dialog is left once                                                                          | Accepted       | 2026-12-27 | #413 (no kit)                       |
 | [ADR-0087](./adr-0087-a-refusal-is-told-wherever-the-user-is.md)                                         | A refusal is told wherever the user is by then                                                 | Accepted       | 2026-12-27 | #420, #407 (no kit)                 |
 | [ADR-0088](./adr-0088-a-page-tells-a-refusal-too.md)                                                     | A page tells a refusal too, and a card always in the message                                   | Accepted       | 2026-12-28 | #423 (no kit)                       |
+| [ADR-0089](./adr-0089-signing-in-loads-the-next-page-anew.md)                                            | Signing in loads the next page anew, in the form's place                                       | Accepted       | 2026-12-28 | #427, #410 (no kit)                 |
 
 ## Where the other decisions went
 

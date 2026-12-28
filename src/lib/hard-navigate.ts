@@ -13,6 +13,15 @@ export const hardNavigate = (url: string): void => {
 };
 
 /**
+ * Leave the current page as {@link hardNavigate} does, and let the next one take
+ * its place in the tab's history, so that Back does not lead to it. For a page
+ * that has done its work, such as the sign-in form.
+ */
+export const hardReplace = (url: string): void => {
+  window.location.replace(url);
+};
+
+/**
  * Load the current page again as a new document, through the session gate in
  * `src/proxy.ts`. Here for the same reason as {@link hardNavigate}: jsdom does
  * not let `window.location.reload` be spied on.

@@ -29,7 +29,7 @@ A query never has a `retry` of its own; lint refuses one. TanStack Query's retri
 
 ### The proxy
 
-`src/app/api/proxy/[...path]/route.ts` reads the httpOnly session cookie and sets `Authorization: Bearer <token>`. It does not forward the browser's `Cookie` header; an operation in `REFRESH_COOKIE_API_PATHS` (`auth/switch-org`, `auth/sessions` and `auth/sessions/end-others`) is sent the refresh token as `lakira_refresh`, and a retry after a refresh sends the rotated one ([ADR-0066](../../docs/explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md), [ADR-0073](../../docs/explanation/decisions/adr-0073-the-session-operations-get-the-refresh-cookie.md)).
+`src/app/api/proxy/[...path]/route.ts` reads the httpOnly session cookie and sets `Authorization: Bearer <token>`. It does not forward the browser's `Cookie` header; an operation in `REFRESH_COOKIE_API_PATHS` (`auth/switch-org`, `auth/leave-org`, `auth/sessions` and `auth/sessions/end-others`) is sent the refresh token as `lakira_refresh`, and a retry after a refresh sends the rotated one ([ADR-0066](../../docs/explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md), [ADR-0073](../../docs/explanation/decisions/adr-0073-the-session-operations-get-the-refresh-cookie.md)).
 
 **It denies by default.** A request without a token is rejected with 401 unless its path is in `PUBLIC_API_PATHS` (`src/lib/auth-paths.ts`), which lists the eight unauthenticated auth entry points and nothing else. That list is derived from the OpenAPI contract, where every other operation declares `security`. Adding a new authed backend resource requires **no change** — it is protected the moment it exists.
 
@@ -97,6 +97,7 @@ Backend rate limits you will hit: 100/15min per IP globally, 50/15min per user, 
 - Anything that scopes to a tenant, user, or filter set must have that in the key. A missing scope in a cache key is a cross-account data leak, not a staleness bug.
 - Changing the active organization reloads the document (`hardNavigate`), never `router.push` or `router.refresh`: a full load is the only thing that empties every client cache of the previous tenant. See ADR-0020.
 - Signing out does the same, for the same reason: the logout mutation clears the whole query cache, and `useSignOut` loads `/login?signedOut=1` with `hardNavigate`, where the login form shows the toast the load would otherwise drop (S-19, #264). Back cannot bring the signed-in page back from the browser's back-forward cache either: `AppShell` hides it as it is stored and reloads it when restored (#286, ADR-0065).
+- Signing in and registering load the next page as a new document too, with `hardReplace`, never `router.push` or `router.replace`: the router can have that address stored as one that leads to the sign-in page. The page takes the form's place, so that Back does not lead to it (#427, #410, [ADR-0089](../../docs/explanation/decisions/adr-0089-signing-in-loads-the-next-page-anew.md)).
 
 ## The contract
 

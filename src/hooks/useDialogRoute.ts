@@ -57,8 +57,8 @@ export const useDialogRoute = () => {
     const isInBar = () => window.location.pathname === address.current;
     const isLeft = () => !isOpen.current || !isInBar();
 
-    // Back can lead to the sign-in page (#410). Asked for again, it sends a signed-in user to the
-    // dialog once more.
+    // A page that needs no session shows nothing that a change makes old. The sign-in page, asked
+    // for again, would even send a signed-in user on.
     const refresh = () => {
       if (isProtectedAppPath(window.location.pathname)) router.refresh();
     };

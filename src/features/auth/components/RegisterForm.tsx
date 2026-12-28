@@ -1,12 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { APP_NAME } from "@/constants/app";
 import { useRegisterUserMutation } from "@/features/auth/hooks/register.mutation";
+import { hardReplace } from "@/lib/hard-navigate";
 import { authRoutes } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { createUserSchema } from "@/types/api/zod-user.schema";
@@ -18,15 +19,13 @@ import { FormField } from "@/ui/FormField";
 import { TextField } from "@/ui/TextField";
 
 const RegisterForm = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
   const redirectTarget = useMemo(() => authRoutes.afterAuth(returnUrl), [returnUrl]);
 
-  const { registerUser, isPending, error } = useRegisterUserMutation(
-    async () => {
-      router.push(redirectTarget);
-    },
+  const { registerUser, isPending, isSuccess, error } = useRegisterUserMutation(
+    // A full page load, as after signing in (ADR-0089).
+    () => hardReplace(redirectTarget),
     (err) => {
       console.error("Register Error:", err);
     },
@@ -80,7 +79,8 @@ const RegisterForm = () => {
   );
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
-  const isSaving = isPending || isSubmitting;
+  // Success counts too: the form is on the screen until the next page has loaded.
+  const isSaving = isPending || isSubmitting || isSuccess;
   const passwordsMismatch = !!(passwordConfirmation && password !== passwordConfirmation);
 
   return (
