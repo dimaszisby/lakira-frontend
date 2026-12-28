@@ -41,10 +41,10 @@ place in the history.**
 
 - The next page is right whatever the router has stored, and a new store in the browser needs no handling here, as
   ADR-0020 says of a switch.
-- It takes no longer than before, measured in Chrome against a local build. Without delays the page's heading is there
-  after about 0.15 s, both ways. On a simulated slow phone connection the heading shows after 0.45 s instead of 0.85 s
-  (dashboard) or 1.2 s (metrics), because the server sends the page itself, and the page can be used at the same time
-  as before.
+- It takes about as long as before, measured in Chrome against a local build. Without delays the page's heading is
+  there after 0.16 to 0.17 s instead of 0.15 s. On a simulated slow phone connection it shows after 0.45 s instead of
+  0.85 s (dashboard) or 1.2 s (metrics), because the server sends the page itself, and the page can be used at the same
+  time as before.
 - Jest replaces the router and has no history, so only `cypress/e2e/stack/sign-in-leads-on.cy.ts` shows the two
   faults. The form tests check the address and the button.
 - The sign-in page is no longer behind a dialog that was opened by signing in, which ADR-0082 and
