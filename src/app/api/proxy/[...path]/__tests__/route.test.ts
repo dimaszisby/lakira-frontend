@@ -1014,7 +1014,9 @@ describe("the headers a request carries to the backend", () => {
 
   // lakira-backend #469: the list reads the cookie to mark the caller's own
   // session, and ending the others to know which one stays (ADR-0073).
+  // lakira-backend #540: leaving an organization rotates it, as a switch does.
   it.each([
+    ["auth/leave-org", POST, "POST"],
     ["auth/sessions", GET, "GET"],
     ["auth/sessions/end-others", POST, "POST"],
   ] as const)(
@@ -1186,6 +1188,7 @@ describe("a response that issues an access token", () => {
     ["auth/login", ["auth", "login"], 200, { user: USER }, {}],
     ["auth/register", ["auth", "register"], 201, { user: USER }, {}],
     [SWITCH_PATH, SWITCH_SEGMENTS, 200, {}, SESSION],
+    ["auth/leave-org", ["auth", "leave-org"], 200, {}, SESSION],
     ["auth/refresh", ["auth", "refresh"], 200, {}, {}],
   ])(
     "stores the token from %s as the session cookie and strips it from the body",

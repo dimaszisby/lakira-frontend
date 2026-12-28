@@ -41,7 +41,7 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    `x-real-ip`, `forwarded` and every `x-forwarded-*`. The browser's cookies are the proxy's to read:
    the backend is sent the access token as the bearer header, and the refresh token, as
    `lakira_refresh`, only on an operation in `REFRESH_COOKIE_API_PATHS`: `auth/switch-org`,
-   `auth/sessions` and `auth/sessions/end-others`
+   `auth/leave-org`, `auth/sessions` and `auth/sessions/end-others`
    ([ADR-0066](../explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md),
    [ADR-0073](../explanation/decisions/adr-0073-the-session-operations-get-the-refresh-cookie.md)). The backend takes an incoming request id as its
    own, so a browser may not send one; the proxy sends the id it minted for its own log lines

@@ -339,7 +339,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // whatever the backend said (ADR-0059).
   responseHeaders.set("cache-control", NO_STORE);
 
-  // Four operations answer with the access token in the body. It is stored
+  // Five operations answer with the access token in the body. It is stored
   // here, in the same response that carries the refresh cookie, and removed
   // from what the browser receives: no client code ever holds it (ADR-0025).
   // The browser used to read it and post it back to be stored.
