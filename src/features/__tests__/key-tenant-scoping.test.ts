@@ -66,6 +66,7 @@ const scopedKeys: Array<{
 
   { name: "organizations.all", build: (o) => organizationKeys.all(o) },
   { name: "organizations.members", build: (o) => organizationKeys.members(o) },
+  { name: "organizations.invites", build: (o) => organizationKeys.invites(o) },
   { name: "organizations.mine", build: (o) => organizationKeys.mine(o) },
 ];
 

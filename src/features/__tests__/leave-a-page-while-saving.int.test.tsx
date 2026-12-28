@@ -19,6 +19,7 @@ import MetricFormDialog from "@/features/metrics/components/MetricFormDialog";
 import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import InviteMemberForm from "@/features/organizations/components/InviteMemberForm";
 import OrganizationSwitcher from "@/features/organizations/components/OrganizationSwitcher";
+import WaitingInvitesCard from "@/features/organizations/components/WaitingInvitesCard";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 import { Toaster } from "@/ui/Toaster";
@@ -48,6 +49,7 @@ const METRIC_ID = "11111111-1111-4111-8111-111111111111";
 const TIMESTAMP = "2026-02-18T08:00:00.000Z";
 const TIMES = { createdAt: TIMESTAMP, updatedAt: TIMESTAMP };
 const ELSEWHERE = "/dashboard";
+const ORGANIZATION = "/organization";
 const REFUSAL = "Not now";
 const PASSWORD = "the-current-password";
 const PASSWORD_LABEL = "Current password";
@@ -98,6 +100,15 @@ const organization = (organizationId: string, name: string, isCurrent: boolean) 
   joinedAt: TIMESTAMP,
   isCurrent,
 });
+
+const INVITE = {
+  inviteId: "invite-1",
+  email: "sam@example.com",
+  role: "member",
+  invitedBy: { userId: "user-1", username: "ada" },
+  createdAt: TIMESTAMP,
+  expiresAt: TIMESTAMP,
+};
 
 const answer = (data: unknown) => HttpResponse.json({ status: "success", message: "ok", data });
 const listOf = (item: unknown) => () =>
@@ -203,7 +214,7 @@ const IN_A_FORM: Change[] = [
   },
   {
     change: "invites someone",
-    address: "/organization",
+    address: ORGANIZATION,
     element: <InviteMemberForm />,
     start: async (user) => {
       await user.type(screen.getByLabelText("Email"), "sam@example.com");
@@ -212,8 +223,19 @@ const IN_A_FORM: Change[] = [
     told: "The invitation to sam@example.com was not sent.",
   },
   {
+    change: "cancels an invite",
+    address: ORGANIZATION,
+    element: <WaitingInvitesCard />,
+    start: async (user) => {
+      await press(user, "Cancel invite to sam@example.com");
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("button", { name: "Cancel invite" }));
+    },
+    told: "The invite to sam@example.com was not cancelled.",
+  },
+  {
     change: "switches organization",
-    address: "/organization",
+    address: ORGANIZATION,
     element: <OrganizationSwitcher />,
     start: (user) => press(user, "Switch to Acme"),
     told: 'The switch to "Acme" was not made.',
@@ -252,6 +274,9 @@ const answerWhenAsked = () => {
     http.get("/api/proxy/auth/profile", () => answer(PROFILE)),
     http.get("/api/proxy/auth/sessions", () =>
       answer({ sessions: [session("own", true), session("other", false)] }),
+    ),
+    http.get("/api/proxy/organizations/:id/invites", () =>
+      answer({ invites: [INVITE], nextCursor: null }),
     ),
     http.get("/api/proxy/organizations", () =>
       answer({

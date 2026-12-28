@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 
-import InviteMemberForm from "@/features/organizations/components/InviteMemberForm";
-import MemberList from "@/features/organizations/components/MemberList";
-import OrganizationSwitcher from "@/features/organizations/components/OrganizationSwitcher";
+import OrganizationPageClient from "./_components/OrganizationPageClient";
 
 export const metadata: Metadata = {
   title: "Organization",
@@ -17,9 +15,7 @@ const OrganizationPage = () => (
       </p>
     </header>
 
-    <OrganizationSwitcher />
-    <MemberList />
-    <InviteMemberForm />
+    <OrganizationPageClient />
   </section>
 );
 

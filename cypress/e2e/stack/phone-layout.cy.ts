@@ -1,4 +1,5 @@
 import { CATEGORY_DEFAULTS } from "../../../src/features/metric-categories/constants";
+import { shouldKeepTheMargin } from "../../support/margin";
 import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
 
 // On a phone every signed-in page keeps a margin at both sides and shows all of its content. Until
@@ -10,7 +11,6 @@ import { newUser, preflightStack, registerUser, signInSession } from "../../supp
 // Needs the local stack: `npm run test:e2e:stack`.
 const THEME = "light";
 const VISIBLE = "be.visible";
-const MARGIN = 16;
 const HEIGHT = 780;
 // A narrow phone, and the narrowest screen WCAG 2.1 asks a page to fit (1.4.10, Reflow).
 // On Linux, so in CI, the scrollbar takes 15 px of these: a row can pass on macOS and fail there.
@@ -29,31 +29,6 @@ const CHART = '[role="img"][aria-label^="Metric chart for"] canvas';
 
 type Created = { data: { id: string } };
 
-/**
- * Inside a box that scrolls sideways, such as the row of sort chips, where reaching past the edge is
- * meant. A box that only clips does not count: what it hides cannot be reached.
- */
-const isInScroller = (element: Element, main: Element): boolean => {
-  for (let box = element.parentElement; box && box !== main; box = box.parentElement) {
-    if (["auto", "scroll"].includes(getComputedStyle(box).overflowX)) return true;
-  }
-  return false;
-};
-
-/** What comes closer to a side of the screen than the margin, for a failure message that says so. */
-const tooClose = (main: HTMLElement): string[] => {
-  const screen = main.ownerDocument.documentElement.clientWidth;
-  return [...main.querySelectorAll("*")].flatMap((element) => {
-    const { left, right, width, height } = element.getBoundingClientRect();
-    // Screen-reader text is a 1 px box, and an icon's shapes are its own business.
-    if (width <= 1 || height <= 1 || element.parentElement?.closest("svg")) return [];
-    if (left >= MARGIN - 0.5 && right <= screen - MARGIN + 0.5) return [];
-    if (isInScroller(element, main)) return [];
-    const name = element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 30);
-    return [`${element.tagName.toLowerCase()} "${name}" from ${left} to ${right} of ${screen}`];
-  });
-};
-
 /** The bottom bar's labels that are cut off or run into the one before them. */
 const badTabs = (nav: HTMLElement): string[] => {
   const screen = nav.ownerDocument.documentElement.clientWidth;
@@ -65,12 +40,6 @@ const badTabs = (nav: HTMLElement): string[] => {
     return isBad ? [`"${label.textContent}" from ${left} to ${right} of ${screen}`] : [];
   });
 };
-
-const shouldKeepTheMargin = () =>
-  cy.get("main").should(($main) => {
-    // Joined, because the message for an array gives only its length.
-    expect(tooClose($main[0]).join("; "), "elements closer than 16 px to a side").to.equal("");
-  });
 
 describe("Signed-in pages on a phone", () => {
   const user = newUser("phone");
@@ -131,7 +100,11 @@ describe("Signed-in pages on a phone", () => {
       shows: `:contains("${OLDEST_VALUE}")`,
     },
     { label: "a metric's settings", path: () => `${metric}/settings`, shows: ':contains("Goal")' },
-    { label: "the organization page", path: () => "/organization", shows: "h1" },
+    {
+      label: "the organization page",
+      path: () => "/organization",
+      shows: 'h2:contains("Invites that wait")',
+    },
     { label: "the account page", path: () => "/account", shows: `:contains("${user.email}")` },
   ];
 

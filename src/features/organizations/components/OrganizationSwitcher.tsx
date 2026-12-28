@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { useMyOrganizations } from "@/features/organizations/hooks/my-organizations.query";
 import { useSwitchOrganizationMutation } from "@/features/organizations/hooks/switch-organization.mutation";
+import { ROLE_LABEL } from "@/features/organizations/roles";
 import type { UserOrganization } from "@/features/organizations/types";
 import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { closeError } from "@/lib/show-error";
@@ -14,12 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/
 import { ErrorMessage } from "@/ui/ErrorMessage";
 import { LoadError } from "@/ui/LoadError";
 import { SkeletonLoader } from "@/ui/SkeletonLoader";
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
 
 /** As tall as the row of one organization, so the cards below stay where they are (#394). */
 const ROW_HEIGHT = "h-[4.25rem]";

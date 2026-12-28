@@ -13,6 +13,8 @@ import type {
   MembersResponse,
   UserOrganizationsPage,
   UserOrganizationsResponse,
+  WaitingInvite,
+  WaitingInvitesPage,
 } from "./types";
 
 /**
@@ -92,6 +94,31 @@ export const inviteMember = (
         >(`/organizations/${organizationId}/invites`, input, opts)
         .then(unwrap),
     "inviteMember",
+  );
+
+/** The invites that can still be accepted, oldest first. The backend answers a member 403. */
+export const listWaitingInvites = (organizationId: string, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    (): Promise<WaitingInvite[]> =>
+      collectPages(
+        (after) =>
+          api
+            .get<ApiResponse<WaitingInvitesPage>>(
+              `/organizations/${organizationId}/invites${buildQueryString({ after })}`,
+              opts,
+            )
+            .then(unwrap)
+            .then((page) => ({ rows: page.invites, nextCursor: page.nextCursor })),
+        "listWaitingInvites",
+      ),
+    "listWaitingInvites",
+  );
+
+/** Cancel an invite, whoever sent it. A 404 means that it no longer waits. */
+export const cancelInvite = (inviteId: string, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () => api.delete<ApiResponse<unknown>>(`/invites/${inviteId}`, opts).then(unwrap),
+    "cancelInvite",
   );
 
 /**

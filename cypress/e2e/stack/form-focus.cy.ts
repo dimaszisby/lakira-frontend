@@ -137,6 +137,24 @@ describe("The focus when a signed-in form is saved", () => {
     pressKeepsFocus({ on: 'button:contains("Switch to Beta")' });
   });
 
+  it("stays on the button when cancelling an invite is refused", () => {
+    const invite = {
+      inviteId: "id-of-invite",
+      email: "someone@example.com",
+      role: "member",
+      invitedBy: { userId: "id-of-user", username: user.username },
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date().toISOString(),
+    };
+    cy.intercept("GET", "/api/proxy/organizations/*/invites*", {
+      body: { status: "success", message: "OK", data: { invites: [invite], nextCursor: null } },
+    });
+    cy.visitInTheme(ORGANIZATION, THEME);
+    cy.contains("button", "Cancel invite").click();
+
+    pressKeepsFocus({ on: DESTRUCTIVE });
+  });
+
   // These two ask for the current password, and a refusal goes to that field (#355).
   it("goes to the current password when a password change is refused", () => {
     const form = 'form[aria-label="Change password"]';
