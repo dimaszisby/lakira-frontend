@@ -2,7 +2,7 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
@@ -29,8 +29,10 @@ import { useListSearch } from "@/hooks/useListSearch";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricRoutes } from "@/lib/routes";
+import { closeError, showError } from "@/lib/show-error";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { useMetricListSearchState } from "@/src/features/metrics/hooks/list.search-state";
 import { Button } from "@/ui/Button";
 import { Card, CardHeader } from "@/ui/Card";
@@ -93,13 +95,13 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
     enabled: isPagesMode,
   });
 
-  const { createMetricDummy, isPending: isCreatingDummy } = useCreateMetricDummy();
+  const {
+    createMetricDummy,
+    isPending: isCreatingDummy,
+    error: createDummyError,
+  } = useCreateMetricDummy();
 
   const { deleteMetric } = useDeleteMetric();
-
-  // The error of the latest action. Each mutation keeps its own `error` until it runs again, so
-  // picking among them would leave a dummy-create refusal on screen through later deletes.
-  const [actionError, setActionError] = useState<Error | null>(null);
 
   const handleModeChange = useCallback(
     (mode: "pages" | "scroll") => {
@@ -149,11 +151,12 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
 
   const deleteMetricAsync = useCallback(
     async (metric: MetricPreviewVM) => {
-      setActionError(null);
+      closeError(metric.id);
       try {
         await deleteMetric(metric.id);
       } catch (error) {
-        setActionError(error as Error);
+        const what = `The metric "${metric.name}"`;
+        showError(refusalMessage(error, { what, done: "deleted" }), metric.id);
       }
     },
     [deleteMetric],
@@ -168,11 +171,10 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
 
   const dummyMetricAsync = useCallback(async () => {
     if (!isDummyActionsEnabled) return;
-    setActionError(null);
     try {
       await createMetricDummy({ count: 50 });
-    } catch (error) {
-      setActionError(error as Error);
+    } catch {
+      // Shown through `createDummyError`.
     }
   }, [createMetricDummy]);
 
@@ -192,8 +194,8 @@ const MetricsPageClient = ({ initialParams }: MetricsPageClientProps) => {
   }, [currentItems, router]);
 
   const errorMsg = useMemo(
-    () => (actionError ? handleApiError(actionError).join(", ") : ""),
-    [actionError],
+    () => (createDummyError ? handleApiError(createDummyError).join(", ") : ""),
+    [createDummyError],
   );
 
   const list = isPagesMode ? pages : infinite;

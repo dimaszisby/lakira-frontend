@@ -27,8 +27,10 @@ import { useListSearch } from "@/hooks/useListSearch";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricCategoryRoutes } from "@/lib/routes";
+import { closeError, showError } from "@/lib/show-error";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { useMetricCategorySearchState } from "@/src/features/metric-categories/hooks/useMetricCategorySearchState";
 import { Button } from "@/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/ui/Card";
@@ -124,10 +126,12 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
   const { deleteMetricCategory } = useDeleteMetricCategory();
   const deleteCategoryAsync = useCallback(
     async (category: MetricCategoryVM) => {
+      closeError(category.id);
       try {
         await deleteMetricCategory(category.id);
       } catch (error) {
-        console.error("Error deleting metric category:", error);
+        const what = `The category "${category.name}"`;
+        showError(refusalMessage(error, { what, done: "deleted" }), category.id);
       }
     },
     [deleteMetricCategory],

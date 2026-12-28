@@ -33,6 +33,15 @@ describe("refusalMessage", () => {
     );
   });
 
+  it("takes the reason in the words of the form", () => {
+    const change = { what: "The password", done: "changed", reason: "It is incorrect" } as const;
+
+    expect(refusalMessage(errorWith(400, "Validation failed"), change)).toBe(
+      "The password was not changed. It is incorrect",
+    );
+    expect(refusalMessage(new CanceledError(), { ...change, reason: "" })).toBe("");
+  });
+
   // The backend can have made the change when its answer is lost.
   it.each([
     ["no answer", undefined, "We couldn't reach the server."],

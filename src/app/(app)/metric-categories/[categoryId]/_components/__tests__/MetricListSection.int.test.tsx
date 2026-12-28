@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -8,6 +8,7 @@ import type { MetricListSearchParams } from "@/features/metrics/listSearchParams
 import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import { Toaster } from "@/ui/Toaster";
 
 const FIXED_TIMESTAMP = "2026-02-18T08:00:00.000Z";
 const EMPTY_TITLE = "No metrics in this category yet";
@@ -189,6 +190,7 @@ describe("MetricListSection integration", () => {
       ),
     );
 
+    render(<Toaster />);
     const { container } = renderWithProviders(<MetricListSection initialParams={initialParams} />);
     await user.click(await screen.findByRole("button", { name: MORE_ACTIONS }));
     await user.click(screen.getByRole("button", { name: "Delete" }));

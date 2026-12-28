@@ -5,7 +5,7 @@ import { toast } from "react-hot-toast";
 
 import { Modal } from "@/components/ui/Modal";
 import { Toaster } from "@/components/ui/Toaster";
-import { showError } from "@/lib/show-error";
+import { closeError, showError } from "@/lib/show-error";
 
 const REFUSAL = 'The category "Sport" was not saved. Not now';
 const CLOSE = { name: "Close message" };
@@ -68,6 +68,33 @@ describe("Toaster", () => {
 
     await waitFor(() => expect(screen.queryByText(SECOND)).not.toBeInTheDocument());
     expect(screen.getByText(FIRST)).toBeInTheDocument();
+  });
+
+  it("shows nothing for an empty text", () => {
+    render(<Toaster />);
+    act(() => {
+      expect(showError("")).toBe("");
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  // Something that is refused again at once: its old message is still on its way out by then.
+  it("keeps a message that comes back while it is being closed", async () => {
+    const id = "the-same";
+    render(<Toaster />);
+    act(() => {
+      showError(FIRST, id);
+    });
+    act(() => closeError(id));
+    act(() => {
+      showError(SECOND, id);
+    });
+    // Longer than a closed message takes to go.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(SECOND);
   });
 
   describe("gives the focus back when a message is closed", () => {

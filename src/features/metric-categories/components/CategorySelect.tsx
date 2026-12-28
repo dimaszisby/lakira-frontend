@@ -15,9 +15,12 @@ import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
 import { useCreateMetricCategory } from "@/features/metric-categories/hooks";
 import { useCategoryTypeahead } from "@/features/metric-categories/useCategoryTypehead";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { cn } from "@/lib/cn";
 import { composeRefs } from "@/lib/compose-refs";
+import { closeError, showError } from "@/lib/show-error";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { listStatus } from "@/utils/list-status";
 
 type FieldProps = Pick<
@@ -140,6 +143,7 @@ const CategorySelect = ({
     isError,
   });
   const { createMetricCategory, isPending: isCreating } = useCreateMetricCategory();
+  const tellRefusal = useTellRefusal();
   const store = useComboboxStore({ value: query, setValue: setQuery, open, setOpen });
 
   const selected = resolveSelected(catId, found, selectedOptionHint);
@@ -156,7 +160,7 @@ const CategorySelect = ({
     trimmedQuery
       ? rows.find((row) => row.value?.toLowerCase() === trimmedQuery.toLowerCase())?.id
       : null;
-  const refusalMessage = refusal?.name === trimmedQuery ? refusal.message : null;
+  const refusalText = refusal?.name === trimmedQuery ? refusal.message : null;
   const showSelectedPreview = selected !== null && !query && !open;
 
   // Load the next page when the list is scrolled near its end.
@@ -185,7 +189,9 @@ const CategorySelect = ({
 
   const createCategory = async () => {
     if (!trimmedQuery) return;
+    const refusalId = `create-category-${trimmedQuery}`;
     setRefusal(null);
+    closeError(refusalId);
     try {
       const created = await createMetricCategory({
         name: trimmedQuery,
@@ -196,6 +202,13 @@ const CategorySelect = ({
       choose(created.id);
     } catch (error) {
       setRefusal({ name: trimmedQuery, message: handleApiError(error).join(", ") });
+      const what = `The category "${trimmedQuery}"`;
+      const message = refusalMessage(error, { what, done: "saved" });
+      // The list shows it too, but it may be closed, or about another text, when the user has gone on.
+      const { open: isListOpen, value } = store.getState();
+      const isShownInList = isListOpen && value.trim() === trimmedQuery;
+      if (isShownInList) tellRefusal(message, refusalId);
+      else showError(message, refusalId);
     }
   };
 
@@ -299,9 +312,9 @@ const CategorySelect = ({
             Categories couldn&apos;t be loaded.
           </div>
         ) : null}
-        {refusalMessage ? (
+        {refusalText ? (
           <div role="alert" className="listbox-empty">
-            {refusalMessage}
+            {refusalText}
           </div>
         ) : null}
 

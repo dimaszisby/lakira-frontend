@@ -4,9 +4,11 @@ import { normalizeApiError } from "./normalizeApiError";
 type Change = {
   /** What was to be changed, as the start of a sentence: `The category "Sport"`. */
   what: string;
-  done: "saved" | "deleted";
+  done: "saved" | "deleted" | "changed" | "ended" | "sent" | "made";
   /** `what` is a plural, such as "The settings". */
   isPlural?: boolean;
+  /** Why, when the form words it in its own way. */
+  reason?: string;
 };
 
 const SERVER_ERROR = 500;
@@ -20,9 +22,8 @@ const SERVER_ERROR = 500;
  */
 export const refusalMessage = (
   error: unknown,
-  { what, done, isPlural = false }: Change,
+  { what, done, isPlural = false, reason = handleApiError(error).join(", ") }: Change,
 ): string => {
-  const reason = handleApiError(error).join(", ");
   if (!reason) return "";
 
   const { status } = normalizeApiError(error);

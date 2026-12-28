@@ -2,7 +2,7 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { KeepHeight } from "@/components/ui/KeepHeight";
 import { OutdatedRows } from "@/components/ui/OutdatedRows";
@@ -26,8 +26,10 @@ import type { MetricPreviewVM } from "@/features/metrics/view-models";
 import { useListSearch } from "@/hooks/useListSearch";
 import { useRouteParams } from "@/hooks/useRouteParams";
 import { metricCategoryRoutes, metricRoutes } from "@/lib/routes";
+import { closeError, showError } from "@/lib/show-error";
 import { makeOnColumnSort } from "@/lib/sort/makeOnColumnSort";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { useCategoryMetricSearchState } from "@/src/features/metrics/hooks/category-metric.search-state";
 import { Button } from "@/ui/Button";
 import { EmptyDataIndicator } from "@/ui/EmptyDataIndicator";
@@ -138,15 +140,15 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   }, [handleAddMetric]);
 
   const { deleteMetric } = useDeleteMetric();
-  const [deleteError, setDeleteError] = useState<Error | null>(null);
 
   const deleteMetricAsync = useCallback(
     async (metric: MetricPreviewVM) => {
-      setDeleteError(null);
+      closeError(metric.id);
       try {
         await deleteMetric(metric.id);
       } catch (error) {
-        setDeleteError(error as Error);
+        const what = `The metric "${metric.name}"`;
+        showError(refusalMessage(error, { what, done: "deleted" }), metric.id);
       }
     },
     [deleteMetric],
@@ -187,12 +189,6 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
       </div>
     </div>
   );
-
-  const deleteAlert = deleteError ? (
-    <p role="alert" className="text-sm text-status-error">
-      {handleApiError(deleteError).join(", ")}
-    </p>
-  ) : null;
 
   const paginatedSection = (
     <OutdatedRows isOutdated={pages.isPlaceholderData}>
@@ -235,7 +231,6 @@ const MetricListSection = ({ initialParams }: MetricListSectionProps) => {
   return (
     <div className="flex flex-col gap-4">
       {header}
-      {deleteAlert}
       <SortChipGroup
         sortBy={sortField as keyof MetricPreviewVM}
         sortOrder={sortDir}

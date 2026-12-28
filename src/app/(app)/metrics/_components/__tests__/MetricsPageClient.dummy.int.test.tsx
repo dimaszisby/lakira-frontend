@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -8,6 +8,7 @@ import type { MetricListSearchParams } from "@/features/metrics/listSearchParams
 import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
+import { Toaster } from "@/ui/Toaster";
 
 /**
  * The "Add Dummy" button shows only when NEXT_PUBLIC_ENABLE_DUMMY_ACTIONS is
@@ -50,7 +51,7 @@ describe("MetricsPageClient with dummy actions on", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("shows the delete error when a refused delete follows a refused dummy create", async () => {
+  it("tells a refused delete apart from a refused dummy create", async () => {
     const user = userEvent.setup();
     const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 
@@ -98,6 +99,7 @@ describe("MetricsPageClient with dummy actions on", () => {
         ),
       );
 
+      const messages = within(render(<Toaster />).container);
       renderWithProviders(<MetricsPageClient initialParams={initialParams} />);
       // Both variants render in paginated mode and CSS shows one; jsdom applies no CSS, so the
       // card list, which carries the swipe actions, is chosen explicitly (ADR-0035).
@@ -109,10 +111,10 @@ describe("MetricsPageClient with dummy actions on", () => {
 
       await user.click(cards.getByRole("button", { name: /more actions/i }));
       await user.click(screen.getByRole("button", { name: /^delete$/i }));
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toHaveTextContent("This metric still has logs");
-      });
-      expect(screen.getByRole("alert")).not.toHaveTextContent(/dummy data is disabled/i);
+      expect(await messages.findByRole("alert")).toHaveTextContent(
+        'The metric "Sleep" was not deleted. This metric still has logs',
+      );
+      expect(screen.getByText("Dummy data is disabled on this server")).toBeInTheDocument();
     } finally {
       consoleErrorSpy.mockRestore();
     }

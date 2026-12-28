@@ -7,7 +7,10 @@ import { z } from "zod";
 
 import { zEmail } from "@/constants/zod-rules";
 import { useInviteMemberMutation } from "@/features/organizations/hooks/invite.mutation";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
+import { closeError } from "@/lib/show-error";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
 import { ErrorMessage } from "@/ui/ErrorMessage";
@@ -33,14 +36,26 @@ const InviteMemberForm = () => {
     defaultValues: { role: "member" },
   });
 
-  const { mutate, isPending, isSuccess, error } = useInviteMemberMutation(() => reset());
+  const { mutateAsync, isPending, isSuccess, error } = useInviteMemberMutation(() => reset());
+  const tellRefusal = useTellRefusal();
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
   const isSaving = isPending || isSubmitting;
+
+  const invite = async (values: InviteInput) => {
+    const refusalId = `invite-${values.email}`;
+    closeError(refusalId);
+    try {
+      await mutateAsync(values);
+    } catch (failure) {
+      const what = `The invitation to ${values.email}`;
+      tellRefusal(refusalMessage(failure, { what, done: "sent" }), refusalId);
+    }
+  };
 
   // onSubmit must receive a sync handler; handleSubmit returns a promise.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void handleSubmit((values) => mutate(values))(event);
+    void handleSubmit((values) => void invite(values))(event);
   };
 
   return (

@@ -4,7 +4,11 @@ import { useMemo } from "react";
 
 import { useMyOrganizations } from "@/features/organizations/hooks/my-organizations.query";
 import { useSwitchOrganizationMutation } from "@/features/organizations/hooks/switch-organization.mutation";
+import type { UserOrganization } from "@/features/organizations/types";
+import { useTellRefusal } from "@/hooks/useTellRefusal";
+import { closeError } from "@/lib/show-error";
 import { handleApiError } from "@/services/api/handleApiError";
+import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
 import { ErrorMessage } from "@/ui/ErrorMessage";
@@ -29,6 +33,7 @@ const toMessage = (error: Error | null) => (error ? handleApiError(error).join("
 const OrganizationSwitcher = () => {
   const { data, isPending, isFetching, isFetchedAfterMount, error, refetch } = useMyOrganizations();
   const switchOrganization = useSwitchOrganizationMutation();
+  const tellRefusal = useTellRefusal();
 
   const listError = useMemo(() => toMessage(error), [error]);
   // The error is cleared as soon as the list is tried again, and the button that was pressed must
@@ -38,6 +43,19 @@ const OrganizationSwitcher = () => {
     () => toMessage(switchOrganization.error),
     [switchOrganization.error],
   );
+
+  const switchTo = async ({ organizationId, name }: UserOrganization) => {
+    const refusalId = `switch-to-${organizationId}`;
+    closeError(refusalId);
+    try {
+      await switchOrganization.mutateAsync(organizationId);
+    } catch (failure) {
+      tellRefusal(
+        refusalMessage(failure, { what: `The switch to "${name}"`, done: "made" }),
+        refusalId,
+      );
+    }
+  };
 
   const organizations = data?.organizations ?? [];
   // Success counts too: the mutation settles before the page unloads, and the
@@ -90,7 +108,7 @@ const OrganizationSwitcher = () => {
                     loading={switchingTo === organization.organizationId}
                     // Not the one that was pressed: it has the focus.
                     disabled={isSwitching ? switchingTo !== organization.organizationId : false}
-                    onClick={() => switchOrganization.mutate(organization.organizationId)}
+                    onClick={() => void switchTo(organization)}
                   >
                     Switch<span className="sr-only"> to {organization.name}</span>
                   </Button>
