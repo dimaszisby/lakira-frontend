@@ -19,8 +19,8 @@ const isLoadedAt = (pathname: string): boolean => {
 
 /**
  * Whether the dialog at `pathname` was opened from a signed-in page of the app, so that going back
- * shows that page. If not, it was opened by its address or by signing in, and going back leaves
- * the app or shows the sign-in page (ADR-0082).
+ * shows that page. If not, it was opened by its address or by signing in, and going back shows
+ * whatever came before, which can be outside the app (ADR-0082).
  */
 export const isOpenedFromApp = (pathname: string): boolean => {
   const { navigation } = window as Window & { navigation?: NavigationApi };

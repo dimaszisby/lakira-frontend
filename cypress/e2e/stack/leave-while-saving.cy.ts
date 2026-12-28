@@ -333,23 +333,4 @@ describe("A dialog that is left before its answer comes", () => {
     cy.location(PATH).should("eq", `${CATEGORIES}/new`);
     cy.get(NAME).should("have.value", "Second");
   });
-
-  // Back leads to the sign-in page (#410), which sends a signed-in user on when it is asked for again.
-  it("does not open again after signing in on the way to it", () => {
-    cy.clearCookies();
-    cy.visit(NEW_METRIC);
-    cy.location(PATH).should("eq", "/login");
-    cy.get('input[name="email"]').type(user.email);
-    cy.get('input[name="password"]').type(user.password, { log: false });
-    cy.get('form button[type="submit"]').click();
-    cy.location(PATH).should("eq", NEW_METRIC);
-    cy.get(NAME).type("On the way");
-    cy.get(UNIT).type("h");
-    save();
-    cy.go("back");
-    cy.location(PATH).should("eq", "/login");
-
-    answer();
-    expectStill("/login");
-  });
 });

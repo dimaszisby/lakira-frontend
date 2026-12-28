@@ -97,6 +97,7 @@ Backend rate limits you will hit: 100/15min per IP globally, 50/15min per user, 
 - Anything that scopes to a tenant, user, or filter set must have that in the key. A missing scope in a cache key is a cross-account data leak, not a staleness bug.
 - Changing the active organization reloads the document (`hardNavigate`), never `router.push` or `router.refresh`: a full load is the only thing that empties every client cache of the previous tenant. See ADR-0020.
 - Signing out does the same, for the same reason: the logout mutation clears the whole query cache, and `useSignOut` loads `/login?signedOut=1` with `hardNavigate`, where the login form shows the toast the load would otherwise drop (S-19, #264). Back cannot bring the signed-in page back from the browser's back-forward cache either: `AppShell` hides it as it is stored and reloads it when restored (#286, ADR-0065).
+- Signing in and registering load the next page as a new document too, with `hardReplace`, never `router.push` or `router.replace`: the router can have that address stored as one that leads to the sign-in page. The page takes the form's place, so that Back does not lead to it (#427, #410, [ADR-0089](../../docs/explanation/decisions/adr-0089-signing-in-loads-the-next-page-anew.md)).
 
 ## The contract
 

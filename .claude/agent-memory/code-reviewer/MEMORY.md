@@ -40,3 +40,4 @@
 - [Dialog left once review](project_dialog-left-once_review.md) — approve w/ warnings; late refresh resets forms fed by server props, late replace drops a loading navigation
 - [Tell a refusal after leaving review](project_tell-a-refusal-after-leaving_review.md) — approve w/ warnings; focus-return with two instances, browser-only handlers untested, root state survives an expired session
 - [Tell a refusal on a page review](project_tell-a-refusal-on-a-page_review.md) — approve w/ warnings; mounted is not visible, clean-up at sign-in leaves data readable before it
+- [Signing in leads on review](project_signing-in-leads-on_review.md) — approve w/ warnings; a full page load makes "nothing moves" and "it is gone" tests pass by themselves

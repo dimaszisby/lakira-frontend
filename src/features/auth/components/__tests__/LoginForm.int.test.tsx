@@ -5,18 +5,18 @@ import { http, HttpResponse } from "msw";
 import { toast } from "react-hot-toast";
 
 import LoginForm from "@/features/auth/components/LoginForm";
+import { hardReplace } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
-const mockPush = jest.fn();
 let mockSearchParams = new URLSearchParams();
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-  useSearchParams: () => mockSearchParams,
-}));
+jest.mock("next/navigation", () => ({ useSearchParams: () => mockSearchParams }));
+
+// Where signing in leads is a full page load. What that is for, the router's stored answers and the
+// tab's history, only a browser has: `cypress/e2e/stack/sign-in-leads-on.cy.ts` (#427, #410).
+jest.mock("@/lib/hard-navigate", () => ({ hardReplace: jest.fn() }));
+const mockHardReplace = jest.mocked(hardReplace);
 
 const LOGIN_ENDPOINT = "/api/proxy/auth/login";
 const TEST_EMAIL = "john@example.com";
@@ -37,7 +37,7 @@ describe("LoginForm integration", () => {
   });
 
   beforeEach(() => {
-    mockPush.mockReset();
+    mockHardReplace.mockReset();
     mockSearchParams = new URLSearchParams();
     window.history.replaceState(null, "", "/login");
   });
@@ -107,13 +107,58 @@ describe("LoginForm integration", () => {
     await user.click(screen.getByRole("button", { name: /login/i }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/dashboard");
+      expect(mockHardReplace).toHaveBeenCalledWith("/dashboard");
     });
 
     expect(loginPayloadSpy).toHaveBeenCalledWith({
       email,
       password: "password123",
     });
+  });
+
+  it.each([
+    ["the page that asked for the sign-in", "/metrics?sort=name", "/metrics?sort=name"],
+    ["the dashboard when the address is another site's", "//evil.test", "/dashboard"],
+  ])("leads to %s", async (_label, returnUrl, target) => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams({ returnUrl });
+    server.use(http.post(LOGIN_ENDPOINT, () => HttpResponse.json({ status: "success", data: {} })));
+    renderWithProviders(<LoginForm />);
+
+    await user.type(screen.getByLabelText(/email/i), TEST_EMAIL);
+    await user.type(screen.getByPlaceholderText(/enter your password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /login/i }));
+
+    await waitFor(() => expect(mockHardReplace).toHaveBeenCalledTimes(1));
+    expect(mockHardReplace).toHaveBeenCalledWith(target);
+  });
+
+  // The form is still on the screen until the next page has loaded.
+  it("sends nothing more when its button is pressed again after a sign-in that worked", async () => {
+    const user = userEvent.setup();
+    const sent = jest.fn();
+    server.use(
+      http.post(LOGIN_ENDPOINT, () => {
+        sent();
+        return HttpResponse.json({ status: "success", data: {} });
+      }),
+    );
+    const { container } = renderWithProviders(<LoginForm />);
+
+    await user.type(screen.getByLabelText(/email/i), TEST_EMAIL);
+    await user.type(screen.getByPlaceholderText(/enter your password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /login/i }));
+    await waitFor(() => expect(mockHardReplace).toHaveBeenCalledTimes(1));
+
+    const button = screen.getByRole("button", { name: /login/i });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveTextContent("Logging In...");
+    await user.click(button);
+    await user.type(screen.getByLabelText(/email/i), "{enter}");
+
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(mockHardReplace).toHaveBeenCalledTimes(1);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   // The proxy answers 502 when the backend reports success without a token it
@@ -136,7 +181,7 @@ describe("LoginForm integration", () => {
       await user.click(screen.getByRole("button", { name: /login/i }));
 
       expect(await screen.findByRole("alert")).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockHardReplace).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }
@@ -168,7 +213,7 @@ describe("LoginForm integration", () => {
       await user.click(screen.getByRole("button", { name: /login/i }));
 
       expect(await screen.findByRole("alert")).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockHardReplace).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }
