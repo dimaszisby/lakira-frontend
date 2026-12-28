@@ -21,6 +21,9 @@ const ROLE_LABEL: Record<string, string> = {
   member: "Member",
 };
 
+/** As tall as the row of one organization, so the cards below stay where they are (#394). */
+const ROW_HEIGHT = "h-[4.25rem]";
+
 const toMessage = (error: Error | null) => (error ? handleApiError(error).join(", ") : "");
 
 /**
@@ -62,23 +65,25 @@ const OrganizationSwitcher = () => {
   // buttons must not come back to life in that gap (AC-8).
   const isSwitching = switchOrganization.isPending || switchOrganization.isSuccess;
   const switchingTo = isSwitching ? switchOrganization.variables : undefined;
-  const hasOnlyOne = organizations.length === 1;
+  const description = !data
+    ? "The organizations you belong to."
+    : organizations.length === 1
+      ? "You belong to one organization."
+      : "Switch to another organization you belong to.";
 
   return (
     <Card variant="primary" size="md">
       <CardHeader>
         <CardTitle>Your organizations</CardTitle>
-        <CardDescription>
-          {hasOnlyOne
-            ? "You belong to one organization."
-            : "Switch to another organization you belong to."}
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
 
       <CardContent>
         {switchError ? <ErrorMessage message={switchError} className="mb-2" /> : null}
 
-        {isPending && !isTryingAgain ? <SkeletonLoader /> : null}
+        {isPending && !isTryingAgain ? (
+          <SkeletonLoader count={1} label="Loading your organizations" itemClassName={ROW_HEIGHT} />
+        ) : null}
 
         {listError || isTryingAgain ? (
           <LoadError message={listError} onRetry={() => void refetch()} isRetrying={isFetching} />
