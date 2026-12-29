@@ -38,6 +38,17 @@ describe("handleApiError", () => {
   });
 
   // AC-2 — the proxy tags the session it just gave up on, so this stays generic.
+  it("says that the membership ended when the proxy tags a 401 as MEMBERSHIP_ENDED", () => {
+    const result = handleApiError({
+      isAxiosError: true,
+      response: { status: 401, data: { error: "Membership ended", code: "MEMBERSHIP_ENDED" } },
+    });
+
+    expect(result).toEqual([
+      "You are no longer a member of the organization you had open. Sign in again to go on.",
+    ]);
+  });
+
   it("shows the session copy when the proxy tags a 401 as SESSION_EXPIRED", () => {
     const result = handleApiError(
       axiosError({

@@ -30,6 +30,9 @@ export const ZodMessages = {
     passwordMismatch: "Passwords do not match",
     currentPasswordRequired: "Enter your current password",
   },
+  membership: {
+    roleUnchanged: "Choose another role",
+  },
   metric: {
     nameRequired: "Metric name is required",
     nameMax: "Metric name must be at most 128 characters",

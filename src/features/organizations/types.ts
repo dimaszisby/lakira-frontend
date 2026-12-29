@@ -9,7 +9,7 @@ import type { components } from "@/types/api/generated/lakira-backend";
 /** Roles a membership can hold. `owner` is assigned by the backend, never invited. */
 export type MemberRole = "owner" | "admin" | "member";
 
-/** Invitations can only be sent for these; `owner` is not invitable. */
+/** What someone can be invited as, or changed to without a password. `makeOwner` adds an owner. */
 export type InvitableRole = Extract<MemberRole, "admin" | "member">;
 
 export type MemberStatus = "active" | "invited" | "removed";

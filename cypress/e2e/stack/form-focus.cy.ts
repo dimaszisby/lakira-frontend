@@ -33,6 +33,7 @@ const SUBMIT = 'button[type="submit"]';
 const DIALOG_SUBMIT = `${DIALOG} ${SUBMIT}`;
 const DESTRUCTIVE = `${DIALOG} button[data-variant="destructive"]`;
 const NAME = 'input[name="name"]';
+const SOMEONE = "someone@example.com";
 const EMAIL = 'input[name="email"]';
 const CURRENT_PASSWORD = 'input[name="currentPassword"]';
 
@@ -112,7 +113,7 @@ describe("The focus when a signed-in form is saved", () => {
 
   it("stays where Enter was pressed when an invitation is refused", () => {
     cy.visitInTheme(ORGANIZATION, THEME);
-    cy.get(EMAIL).type("someone@example.com");
+    cy.get(EMAIL).type(SOMEONE);
 
     pressKeepsFocus({ on: `form ${SUBMIT}` });
     pressKeepsFocus({ on: EMAIL, button: `form ${SUBMIT}` });
@@ -140,7 +141,7 @@ describe("The focus when a signed-in form is saved", () => {
   it("stays on the button when cancelling an invite is refused", () => {
     const invite = {
       inviteId: "id-of-invite",
-      email: "someone@example.com",
+      email: SOMEONE,
       role: "member",
       invitedBy: { userId: "id-of-user", username: user.username },
       createdAt: new Date().toISOString(),
@@ -153,6 +154,61 @@ describe("The focus when a signed-in form is saved", () => {
     cy.contains("button", "Cancel invite").click();
 
     pressKeepsFocus({ on: DESTRUCTIVE });
+  });
+
+  describe("on a member of the organization", () => {
+    const answerMembers = (members: object[]) =>
+      cy.intercept("GET", "/api/proxy/organizations/*/members*", {
+        body: { status: "success", message: "OK", data: { members, nextCursor: null } },
+      });
+    const openPage = () => {
+      const member = {
+        membershipId: "id-of-membership",
+        userId: "id-of-member",
+        username: "someone",
+        email: SOMEONE,
+        role: "member",
+        status: "active",
+        joinedAt: new Date().toISOString(),
+      };
+      answerMembers([member]);
+      cy.visitInTheme(ORGANIZATION, THEME);
+    };
+
+    const pressButton = (name: string) => cy.contains("main button", name).click();
+
+    it("stays on the button when removing them is refused", () => {
+      openPage();
+      pressButton("Remove");
+
+      pressKeepsFocus({ on: DESTRUCTIVE });
+    });
+
+    it("goes to a sentence when the dialog is closed and their row has gone meanwhile", () => {
+      openPage();
+      pressButton("Remove");
+      // Removed all the same, though the answer says that something went wrong.
+      answerMembers([]);
+      cy.intercept("DELETE", "/api/proxy/memberships/*", { statusCode: 502, body: {} });
+      cy.get(DESTRUCTIVE).click();
+      cy.contains("main li", SOMEONE).should("not.exist");
+
+      cy.get(DIALOG).contains("button", "Cancel").click();
+      cy.focused().should("have.text", "The list has changed meanwhile.");
+    });
+
+    it("stays on the button when another role is refused, and goes to a password it asked for", () => {
+      openPage();
+      pressButton("Change role");
+      cy.get(DIALOG).contains("label", "Admin").click();
+      pressKeepsFocus({ on: DIALOG_SUBMIT });
+
+      cy.get(DIALOG).contains("label", "Owner").click();
+      const current = `${DIALOG} ${CURRENT_PASSWORD}`;
+      cy.get(current).type(user.password);
+      pressKeepsFocus({ on: DIALOG_SUBMIT, then: current });
+      pressKeepsFocus({ on: current, button: DIALOG_SUBMIT });
+    });
   });
 
   // These two ask for the current password, and a refusal goes to that field (#355).

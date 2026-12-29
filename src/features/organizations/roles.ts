@@ -14,3 +14,6 @@ export const ROLE_LABEL: Record<string, string> = {
  */
 export const canManageInvites = (role: MemberRole | undefined): boolean =>
   role === "owner" || role === "admin";
+
+/** The same for changing roles and removing people, which only an owner may do. */
+export const canManageMembers = (role: MemberRole | undefined): boolean => role === "owner";

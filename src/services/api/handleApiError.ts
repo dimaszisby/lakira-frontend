@@ -5,16 +5,22 @@ import { normalizeApiError } from "./normalizeApiError";
 
 const SESSION_EXPIRED_MESSAGE = "Your session expired. Please log in again.";
 
+/** Also on the sign-in form, for someone who comes back later (ADR-0091). */
+export const MEMBERSHIP_ENDED_MESSAGE =
+  "You are no longer a member of the organization you had open. Sign in again to go on.";
+
 /**
  * Keyed on a `code` the server chose, so it beats anything inferred from status.
  *
  * `SESSION_EXPIRED` is issued by `src/app/api/proxy/[...path]/route.ts` for the
  * two cases only it can tell apart: no session cookie at all, and a cookie whose
  * token refresh could not rescue. A bare 401 status cannot distinguish either
- * from "that password was wrong".
+ * from "that password was wrong". `MEMBERSHIP_ENDED` is the second case, when the refusal said that
+ * the user is no longer in the organization (ADR-0091).
  */
 const FRIENDLY_CODE_MESSAGES: Record<string, string> = {
   SESSION_EXPIRED: SESSION_EXPIRED_MESSAGE,
+  MEMBERSHIP_ENDED: MEMBERSHIP_ENDED_MESSAGE,
 };
 
 /**

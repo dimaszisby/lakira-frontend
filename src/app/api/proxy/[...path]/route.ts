@@ -88,6 +88,9 @@ const FORWARDED_PREFIX = "x-forwarded-";
  */
 const SESSION_EXPIRED_BODY = { error: "Session expired", code: "SESSION_EXPIRED" } as const;
 
+/** The same, when the session ended because the user is no longer in its organization (ADR-0091). */
+const MEMBERSHIP_ENDED_BODY = { error: "Membership ended", code: "MEMBERSHIP_ENDED" } as const;
+
 /** Returned when the request to the backend fails outright, before any response. */
 const UPSTREAM_UNREACHABLE_BODY = { error: "The server could not be reached." } as const;
 
@@ -246,6 +249,8 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
   // The refresh could not reach the backend, or it answered 5xx or 429: nothing
   // says the session is over, so a 401 it could not rescue must not end it (#220).
   let isRefreshUnavailable = false;
+  let sessionEndedBody: typeof SESSION_EXPIRED_BODY | typeof MEMBERSHIP_ENDED_BODY =
+    SESSION_EXPIRED_BODY;
 
   try {
     response = await send(token, refreshCookie);
@@ -259,6 +264,9 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
         userAgent: request.headers.get("user-agent"),
       });
       if (outcome.status === "unavailable") isRefreshUnavailable = true;
+      if (outcome.status === "rejected" && outcome.reason === "membership_ended") {
+        sessionEndedBody = MEMBERSHIP_ENDED_BODY;
+      }
       if (outcome.status === "refreshed") {
         refreshed = outcome;
         logger.info("proxy.refreshed", { path: loggedPath });
@@ -454,7 +462,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     // (ADR-0056). The app's own next request can still refresh.
     if (isFromAnotherSite(request.headers)) {
       logger.info("proxy.session.kept", { path: loggedPath });
-      return jsonResponse(SESSION_EXPIRED_BODY, 401);
+      return jsonResponse(sessionEndedBody, 401);
     }
 
     logger.info("proxy.session.cleared", { path: loggedPath });
@@ -464,7 +472,7 @@ async function proxyHandler(request: NextRequest, context: RouteContext) {
     // the backend's own wording — "Unauthorized: Invalid token" — is not a
     // sentence to put in front of a user. The `code` is what keeps the UI from
     // rendering this the same way it renders a wrong password.
-    const expired = jsonResponse(SESSION_EXPIRED_BODY, 401);
+    const expired = jsonResponse(sessionEndedBody, 401);
     clearSessionCookies(expired.cookies);
     return expired;
   }

@@ -13,6 +13,7 @@ import MetricCategoryForm from "@/features/metric-categories/components/MetricCa
 import MetricLogForm from "@/features/metric-logs/components/LogForm";
 import MetricSettingsForm from "@/features/metric-settings/components/MetricSettingsForm";
 import MetricForm from "@/features/metrics/components/MetricForm";
+import ChangeRoleDialog from "@/features/organizations/components/ChangeRoleDialog";
 import InviteMemberForm from "@/features/organizations/components/InviteMemberForm";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
@@ -41,6 +42,8 @@ type FormCase = {
   element: ReactElement;
   /** By the field's `name`. The last one is typed into again while the form saves. */
   fields: Record<string, string>;
+  /** Pressed first, for a field that only one choice shows. */
+  choice?: string;
 };
 
 const FORMS: FormCase[] = [
@@ -62,6 +65,29 @@ const FORMS: FormCase[] = [
     element: (
       <EndSessionDialog target={{ kind: "others" }} onClose={jest.fn()} onEnded={jest.fn()} />
     ),
+    fields: { currentPassword: PASSWORD },
+  },
+  {
+    form: "change role",
+    element: (
+      <ChangeRoleDialog
+        target={{
+          isOwn: false,
+          member: {
+            membershipId: "membership-1",
+            userId: "user-1",
+            username: "someone",
+            email: EMAIL,
+            role: "member",
+            status: "active",
+            joinedAt: TIMESTAMP,
+          },
+        }}
+        onClose={jest.fn()}
+        onDone={jest.fn()}
+      />
+    ),
+    choice: "Owner",
     fields: { currentPassword: PASSWORD },
   },
   { form: "invite", element: <InviteMemberForm />, fields: { email: EMAIL } },
@@ -179,10 +205,11 @@ const expectBusy = (button: HTMLElement) => {
 describe("A form while it saves", () => {
   it.each(FORMS)(
     "sends one request, and keeps what is typed meanwhile: $form",
-    async ({ element, fields }) => {
+    async ({ element, fields, choice }) => {
       const user = userEvent.setup();
       const { sent, answer } = refuseWhenAsked();
       renderWithProviders(element);
+      if (choice) await user.click(await screen.findByRole("radio", { name: choice }));
       for (const [name, value] of Object.entries(fields)) await user.type(inputNamed(name), value);
       await waitFor(() => expect(submitButton()).toBeEnabled());
 

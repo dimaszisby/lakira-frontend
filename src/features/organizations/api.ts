@@ -7,8 +7,6 @@ import type { RequestOpts } from "@/types/generics/RequestOpts";
 
 import type {
   InvitableRole,
-  Member,
-  MemberRole,
   MembersPage,
   MembersResponse,
   UserOrganizationsPage,
@@ -122,16 +120,28 @@ export const cancelInvite = (inviteId: string, opts?: RequestOpts) =>
   );
 
 /**
- * Change a member's role.
+ * Change a member's role, the caller's own included. `makeOwner` is the way to `owner`.
  *
  * Addressed by membership id, not organization id — the backend resolves the
  * organization from the membership itself.
  */
-export const updateMemberRole = (membershipId: string, role: MemberRole, opts?: RequestOpts) =>
+export const updateMemberRole = (membershipId: string, role: InvitableRole, opts?: RequestOpts) =>
   withApiErrorHandling(
     () =>
-      api.patch<ApiResponse<Member>>(`/memberships/${membershipId}`, { role }, opts).then(unwrap),
+      api.patch<ApiResponse<unknown>>(`/memberships/${membershipId}`, { role }, opts).then(unwrap),
     "updateMemberRole",
+  );
+
+/** Make a member an owner beside the others. The backend asks for the caller's own password. */
+export const makeOwner = (membershipId: string, currentPassword: string, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<
+          ApiResponse<unknown>
+        >(`/memberships/${membershipId}/make-owner`, { currentPassword }, opts)
+        .then(unwrap),
+    "makeOwner",
   );
 
 export const removeMember = (membershipId: string, opts?: RequestOpts) =>

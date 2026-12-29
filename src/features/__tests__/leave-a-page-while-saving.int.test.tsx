@@ -18,6 +18,7 @@ import { DEFAULT_METRIC_LOG_LIST_PARAMS } from "@/features/metric-logs/listSearc
 import MetricFormDialog from "@/features/metrics/components/MetricFormDialog";
 import { DEFAULT_METRIC_LIST_PARAMS } from "@/features/metrics/listSearchParams";
 import InviteMemberForm from "@/features/organizations/components/InviteMemberForm";
+import MemberList from "@/features/organizations/components/MemberList";
 import OrganizationSwitcher from "@/features/organizations/components/OrganizationSwitcher";
 import WaitingInvitesCard from "@/features/organizations/components/WaitingInvitesCard";
 import { server } from "@/src/test-utils/msw/server";
@@ -101,13 +102,24 @@ const organization = (organizationId: string, name: string, isCurrent: boolean) 
   isCurrent,
 });
 
+const SAM = "sam@example.com";
 const INVITE = {
   inviteId: "invite-1",
-  email: "sam@example.com",
+  email: SAM,
   role: "member",
   invitedBy: { userId: "user-1", username: "ada" },
   createdAt: TIMESTAMP,
   expiresAt: TIMESTAMP,
+};
+
+const MEMBER = {
+  membershipId: "membership-2",
+  userId: "user-2",
+  username: "sam",
+  email: SAM,
+  role: "member",
+  status: "active",
+  joinedAt: TIMESTAMP,
 };
 
 const answer = (data: unknown) => HttpResponse.json({ status: "success", message: "ok", data });
@@ -217,7 +229,7 @@ const IN_A_FORM: Change[] = [
     address: ORGANIZATION,
     element: <InviteMemberForm />,
     start: async (user) => {
-      await user.type(screen.getByLabelText("Email"), "sam@example.com");
+      await user.type(screen.getByLabelText("Email"), SAM);
       await press(user, "Send invitation");
     },
     told: "The invitation to sam@example.com was not sent.",
@@ -232,6 +244,29 @@ const IN_A_FORM: Change[] = [
       await user.click(dialog.getByRole("button", { name: "Cancel invite" }));
     },
     told: "The invite to sam@example.com was not cancelled.",
+  },
+  {
+    change: "changes a member's role",
+    address: ORGANIZATION,
+    element: <MemberList ownUserId="user-1" canManage />,
+    start: async (user) => {
+      await press(user, "Change role: sam");
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("radio", { name: "Admin" }));
+      await user.click(dialog.getByRole("button", { name: "Change role" }));
+    },
+    told: "The role of sam was not changed.",
+  },
+  {
+    change: "removes a member",
+    address: ORGANIZATION,
+    element: <MemberList ownUserId="user-1" canManage />,
+    start: async (user) => {
+      await press(user, "Remove: sam");
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("button", { name: "Remove" }));
+    },
+    told: "sam was not removed.",
   },
   {
     change: "switches organization",
@@ -267,6 +302,7 @@ const answerWhenAsked = () => {
 
   server.use(
     http.post("*/api/*", change),
+    http.patch("*/api/*", change),
     http.delete("*/api/*", change),
     http.get("/api/proxy/metrics", listOf(METRIC)),
     http.get("/api/proxy/metric-categories", listOf(CATEGORY)),
@@ -274,6 +310,9 @@ const answerWhenAsked = () => {
     http.get("/api/proxy/auth/profile", () => answer(PROFILE)),
     http.get("/api/proxy/auth/sessions", () =>
       answer({ sessions: [session("own", true), session("other", false)] }),
+    ),
+    http.get("/api/proxy/organizations/:id/members", () =>
+      answer({ members: [MEMBER], nextCursor: null }),
     ),
     http.get("/api/proxy/organizations/:id/invites", () =>
       answer({ invites: [INVITE], nextCursor: null }),

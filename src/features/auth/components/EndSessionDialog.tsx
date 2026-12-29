@@ -6,10 +6,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { isAlreadyEnded, useEndSessionMutation } from "@/features/auth/hooks/end-session.mutation";
-import { passwordPromptError } from "@/features/auth/password-prompt-error";
 import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { composeRefs } from "@/lib/compose-refs";
 import { closeError } from "@/lib/show-error";
+import { passwordPromptError } from "@/services/api/passwordPromptError";
 import { refusalMessage } from "@/services/api/refusalMessage";
 import type { EndSessionFormInput } from "@/types/api/zod-user.schema";
 import { endSessionSchema } from "@/types/api/zod-user.schema";

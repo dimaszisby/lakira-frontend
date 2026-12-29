@@ -30,6 +30,8 @@ export type SegmentedControlProps<T extends SegmentValue = string> = {
   className?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  /** Set by `FormField.Control` for its description and its error. */
+  "aria-describedby"?: string;
 };
 
 /**
@@ -48,6 +50,7 @@ export const SegmentedControl = <T extends SegmentValue = string>({
   className,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
 }: SegmentedControlProps<T>) => {
   // Repeated clicks can land before the parent re-renders with the new value;
   // remember the last emitted value so the same choice is not emitted twice.
@@ -71,6 +74,7 @@ export const SegmentedControl = <T extends SegmentValue = string>({
         id={id}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
         aria-disabled={disabled || undefined}
         data-size={size}
         data-variant={variant}
