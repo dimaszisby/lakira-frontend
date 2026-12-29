@@ -119,23 +119,32 @@ describe("The focus when a signed-in form is saved", () => {
     pressKeepsFocus({ on: EMAIL, button: `form ${SUBMIT}` });
   });
 
-  it("stays on Switch when switching to another organization is refused", () => {
-    const organization = (name: string, isCurrent: boolean) => ({
-      organizationId: `id-of-${name}`,
-      name,
-      role: "member",
-      isCurrent,
+  describe("on the user's organizations", () => {
+    beforeEach(() => {
+      // The page offers "Leave" only for the organization it was loaded for.
+      cy.request<{ data: { organizations: object[] } }>("/api/proxy/organizations").then(
+        ({ body }) => {
+          const beta = { organizationId: "id-of-Beta", name: "Beta", isCurrent: false };
+          const organizations = [...body.data.organizations, beta].map((organization) => ({
+            ...organization,
+            role: "member",
+          }));
+          cy.intercept("GET", /\/api\/proxy\/organizations(\?|$)/, {
+            body: { status: "success", message: "OK", data: { organizations } },
+          });
+        },
+      );
+      cy.visitInTheme(ORGANIZATION, THEME);
     });
-    cy.intercept("GET", /\/api\/proxy\/organizations(\?|$)/, {
-      body: {
-        status: "success",
-        message: "OK",
-        data: { organizations: [organization("Acme", true), organization("Beta", false)] },
-      },
-    });
-    cy.visitInTheme(ORGANIZATION, THEME);
 
-    pressKeepsFocus({ on: 'button:contains("Switch to Beta")' });
+    it("stays on Switch when switching to another organization is refused", () => {
+      pressKeepsFocus({ on: 'button:contains("Switch to Beta")' });
+    });
+
+    it("stays on Leave when leaving the open one is refused", () => {
+      cy.contains("main button", "Leave").click();
+      pressKeepsFocus({ on: DESTRUCTIVE, status: 429 });
+    });
   });
 
   it("stays on the button when cancelling an invite is refused", () => {

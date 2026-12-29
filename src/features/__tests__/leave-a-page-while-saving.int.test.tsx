@@ -21,6 +21,7 @@ import InviteMemberForm from "@/features/organizations/components/InviteMemberFo
 import MemberList from "@/features/organizations/components/MemberList";
 import OrganizationSwitcher from "@/features/organizations/components/OrganizationSwitcher";
 import WaitingInvitesCard from "@/features/organizations/components/WaitingInvitesCard";
+import { hardNavigate } from "@/lib/hard-navigate";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 import { Toaster } from "@/ui/Toaster";
@@ -45,6 +46,8 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ categoryId: "category-1" }),
 }));
+
+jest.mock("@/lib/hard-navigate", () => ({ hardNavigate: jest.fn() }));
 
 const METRIC_ID = "11111111-1111-4111-8111-111111111111";
 const TIMESTAMP = "2026-02-18T08:00:00.000Z";
@@ -135,6 +138,8 @@ type Change = {
   start: (user: User) => Promise<void>;
   /** The message, up to the reason. */
   told: string;
+  /** The status of a refusal, when a 400 means something of its own. */
+  refused?: number;
 };
 
 const press = async (user: User, name: string | RegExp) =>
@@ -276,6 +281,19 @@ const IN_A_FORM: Change[] = [
     told: 'The switch to "Acme" was not made.',
   },
   {
+    change: "leaves an organization",
+    address: ORGANIZATION,
+    element: <OrganizationSwitcher canLeave />,
+    start: async (user) => {
+      await press(user, "Leave Home");
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("button", { name: "Leave" }));
+    },
+    told: '"Home" was not left.',
+    // A 400 is for the only owner, who gets other words.
+    refused: 429,
+  },
+  {
     change: "creates a category in the metric form",
     address: "/metrics/new",
     element: <MetricFormDialog initialMetric={null} />,
@@ -291,7 +309,7 @@ type Answer = { status: number; body: object };
 const REFUSED: Answer = { status: 400, body: { status: "error", message: REFUSAL } };
 
 /** Takes every change, but answers only when `respond` is called. */
-const answerWhenAsked = () => {
+const answerWhenAsked = (refused = REFUSED.status) => {
   const sent = jest.fn();
   const waiting: ((answer: Answer) => void)[] = [];
   const change = async () => {
@@ -323,14 +341,15 @@ const answerWhenAsked = () => {
       }),
     ),
   );
-  const respond = (reply = REFUSED) => act(async () => waiting.shift()?.(reply));
+  const respond = (reply: Answer = { ...REFUSED, status: refused }) =>
+    act(async () => waiting.shift()?.(reply));
   return { sent, respond };
 };
 
-const open = async ({ address, element, start }: Change) => {
+const open = async ({ address, element, start, refused }: Change) => {
   window.history.replaceState({}, "", address);
   const user = userEvent.setup();
-  const { sent, respond } = answerWhenAsked();
+  const { sent, respond } = answerWhenAsked(refused);
   // The app has it outside the page, so it is there when the page is not.
   const { container } = render(<Toaster />);
   const messages = within(container);
@@ -429,6 +448,47 @@ describe("Someone who creates a category and goes on in the form", () => {
 
     expect(await messages.findByRole("alert")).toHaveTextContent(`${change.told} ${REFUSAL}`);
     expect(await axe(document.body)).toHaveNoViolations();
+  });
+});
+
+// #428
+describe("Someone who left the page while they were leaving an organization", () => {
+  const change = IN_A_FORM.find(({ change: name }) => name === "leaves an organization") as Change;
+
+  it("is not told that they did not leave when an earlier try may have done it", async () => {
+    const { user, sent, respond, leave, messages } = await open(change);
+    await respond({ status: 502, body: {} });
+    const dialog = within(screen.getByRole("dialog"));
+    await user.click(await dialog.findByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    leave();
+    await respond();
+
+    expect(await messages.findByRole("alert")).toHaveTextContent(new RegExp(`^${REFUSAL}`));
+  });
+
+  it("is told in the app's words that they are the only owner, also at a second try", async () => {
+    const { user, sent, respond, leave, messages } = await open(change);
+    await respond({ status: 502, body: {} });
+    const dialog = within(screen.getByRole("dialog"));
+    await user.click(await dialog.findByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    leave();
+    await respond({ status: 400, body: { message: "The last owner cannot leave" } });
+
+    expect(await messages.findByRole("alert")).toHaveTextContent(
+      `${change.told} You are the only owner.`,
+    );
+  });
+
+  it("gets the Organization page when another organization was open, and no message", async () => {
+    const { leave, respond, messages } = await open(change);
+    leave();
+    await respond({ status: 403, body: { message: "Forbidden" } });
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/organization?notLeft=1"));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(messages.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 

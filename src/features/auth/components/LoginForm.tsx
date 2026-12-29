@@ -9,6 +9,7 @@ import { toast } from "react-hot-toast";
 
 import { APP_NAME } from "@/constants/app";
 import { useLoginUserMutation } from "@/features/auth/hooks/login.mutation";
+import { dropFromAddress } from "@/lib/drop-from-address";
 import { hardReplace } from "@/lib/hard-navigate";
 import { authRoutes, MEMBERSHIP_ENDED_PARAM, SIGNED_OUT_PARAM } from "@/lib/routes";
 import { handleApiError, MEMBERSHIP_ENDED_MESSAGE } from "@/services/api/handleApiError";
@@ -19,13 +20,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/
 import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
 import { TextField } from "@/ui/TextField";
-
-/** So that a reload does not say it again. */
-const dropFromAddress = (param: string) => {
-  const url = new URL(window.location.href);
-  url.searchParams.delete(param);
-  window.history.replaceState(window.history.state, "", url);
-};
 
 const LoginForm = () => {
   const searchParams = useSearchParams();

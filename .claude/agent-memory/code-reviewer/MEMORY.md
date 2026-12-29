@@ -43,3 +43,4 @@
 - [Signing in leads on review](project_signing-in-leads-on_review.md) — approve w/ warnings; a full page load makes "nothing moves" and "it is gone" tests pass by themselves
 - [Waiting invites review](project_waiting-invites_review.md) — request changes; a refusal has several causes, ready-markers the server still draws, long text without a hyphen
 - [Members and owners review](project_members-and-owners_review.md) — request changes; a mounted dialog keeps the old mutation error, Cancel after the row went away, fast fakes hide cache writes
+- [Leave organization review](project_leave-organization_review.md) — request changes; a sentence in state outlives its cause, one status with two causes across tabs, a dropped address flag comes back with Back

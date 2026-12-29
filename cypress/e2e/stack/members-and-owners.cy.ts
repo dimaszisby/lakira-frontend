@@ -9,11 +9,14 @@ import {
   membersOf,
   openOrganization,
   openTheOther,
+  organizationOf,
   removeFromOrganization,
   sendInvite,
+  SHARED,
+  signInAs,
 } from "../../support/organization";
 import type { StackUser } from "../../support/stack";
-import { newUser, preflightStack, registerUser, signIn, verifyEmail } from "../../support/stack";
+import { newUser, preflightStack, registerUser, verifyEmail } from "../../support/stack";
 
 // #426: an owner hands the organization over, and someone who was removed is told so.
 // `MemberList.int.test.tsx` has every answer the backend can give; here are the ones that need the
@@ -28,10 +31,9 @@ const HAVE_TEXT = "have.text";
 const CHANGE_ROLE = "Change role";
 const ENDED =
   "You are no longer a member of the organization you had open. Sign in again to go on.";
-const ONLY_OWNER = "You are the only owner. To step down, make someone else an owner first.";
+const ONLY_OWNER =
+  "You are the only owner. To step down or leave, make someone else an owner first.";
 const PASSWORD = `${DIALOG} input[name="currentPassword"]`;
-/** The id of the organization that both are in. */
-const SHARED = "@organizationId";
 const PHONE_WIDTH = 320;
 
 const row = (email: string) =>
@@ -39,28 +41,8 @@ const row = (email: string) =>
 const dialogButton = (name: string) => cy.get(DIALOG).contains("button", name);
 const choose = (role: string) => cy.get(DIALOG).contains("label", role).click();
 const openPage = () => cy.visitInTheme(PAGE, THEME);
-const signInAs = (user: StackUser) => {
-  cy.clearCookies();
-  signIn(user);
-};
 
 describe("The members of an organization", () => {
-  /** An owner, and someone who has joined their organization and has it open. */
-  const organizationOf = (role: string, as: "admin" | "member" = "member") => {
-    const owner = newUser(`${role}-owner`);
-    const joiner = newUser(`${role}-joiner`);
-    registerUser(owner);
-    verifyEmail(owner);
-    registerUser(joiner);
-    signInAs(owner);
-    sendInvite(joiner.email, as);
-    openOrganization().its("organizationId").as(SHARED.slice(1));
-    acceptInvite(joiner);
-    signInAs(joiner);
-    cy.get<string>(SHARED).then(openTheOther);
-    return { owner, joiner };
-  };
-
   /** What someone does who reads that they were removed. */
   const signInThroughTheForm = ({ email, password }: StackUser) => {
     pressWhenReady(() => cy.get('input[name="email"]'));

@@ -84,6 +84,12 @@ export const SIGNED_OUT_PARAM = "signedOut";
 /** The flag `/login` reads to say that the user is no longer in the organization (ADR-0091). */
 export const MEMBERSHIP_ENDED_PARAM = "membershipEnded";
 
+/**
+ * The flag `/organization` reads to say that "Leave" did nothing: another organization was open by
+ * then, so the page was loaded again (#428).
+ */
+export const NOT_LEFT_PARAM = "notLeft";
+
 export const authRoutes = {
   /** Where sign-out lands, as a full document load (ADR-0020, S-19). */
   signedOut: () => buildPath("/login", { [SIGNED_OUT_PARAM]: "1" }),
@@ -99,6 +105,8 @@ export const authRoutes = {
   },
   account: () => "/account",
   organization: () => "/organization",
+  /** The same page, for the organization that is open now, after a leave that was refused for it. */
+  notLeft: () => buildPath("/organization", { [NOT_LEFT_PARAM]: "1" }),
   afterAuth: (returnUrl?: string | null) => resolveReturnUrl(returnUrl) ?? "/dashboard",
   /**
    * Redeem the refresh cookie into a new session, then continue to `returnUrl`.

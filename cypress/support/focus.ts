@@ -17,7 +17,7 @@ export const pressEnter = (): void => {
   });
 };
 
-let refuse: (() => void) | undefined;
+let refuse: ((status?: number) => void) | undefined;
 
 /** Less than the 4 seconds after which Cypress reports the held request, not the check that failed. */
 const HOLD_LIMIT_MS = 3000;
@@ -26,20 +26,21 @@ const HOLD_LIMIT_MS = 3000;
 export const hold = (req: CyHttpMessages.IncomingHttpRequest): Promise<void> =>
   new Promise((resolve) => {
     let isHeld = true;
-    refuse = () => {
-      if (isHeld) req.reply(REFUSED);
+    refuse = (statusCode = REFUSED.statusCode) => {
+      if (isHeld) req.reply({ ...REFUSED, statusCode });
       isHeld = false;
       resolve();
     };
-    setTimeout(refuse, HOLD_LIMIT_MS);
+    const giveUp = refuse;
+    setTimeout(() => giveUp(), HOLD_LIMIT_MS);
   });
 
 /** Refuses the request that `hold` holds, once it is there. */
-export const refuseHeld = (): void => {
+export const refuseHeld = (status?: number): void => {
   cy.wrap(null)
     .should(() => expect(refuse, "a held request").to.be.a("function"))
     .then(() => {
-      refuse?.();
+      refuse?.(status);
       refuse = undefined;
     });
 };
@@ -63,13 +64,21 @@ type Press = {
   /** What has the focus once the request is refused, when that is not `on`. */
   then?: string;
   says?: string;
+  /** The status of the refusal, where a 400 means something of its own. */
+  status?: number;
 };
 
 /**
  * Presses Enter on a control, and again while the request runs. One request is sent, and the focus
  * is on the control all the while. Needs `holdChanges` first, in the same test.
  */
-export const pressKeepsFocus = ({ on, button = on, then = on, says = REFUSAL }: Press): void => {
+export const pressKeepsFocus = ({
+  on,
+  button = on,
+  then = on,
+  says = REFUSAL,
+  status,
+}: Press): void => {
   presses += 1;
   cy.get(on).focus();
   pressEnter();
@@ -77,7 +86,7 @@ export const pressKeepsFocus = ({ on, button = on, then = on, says = REFUSAL }: 
   cy.focused().should("match", on);
   pressEnter();
 
-  refuseHeld();
+  refuseHeld(status);
   cy.get(button).should("not.match", BUSY);
   // Not `be.visible`: Cypress takes a toast over an open dialog for covered.
   cy.contains(says);

@@ -154,7 +154,8 @@ describe("MemberList", () => {
 });
 
 const WRONG_PASSWORD = "Current password is incorrect";
-const LAST_OWNER = "You are the only owner. To step down, make someone else an owner first.";
+const LAST_OWNER =
+  "You are the only owner. To step down or leave, make someone else an owner first.";
 const NOT_AN_OWNER =
   "Only an owner can do this, and you are not an owner of the organization that is open now.";
 const NOT_A_MEMBER =

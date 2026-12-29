@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useOrganizationMembers } from "@/features/organizations/hooks/members.query";
-import { ONLY_OWNER } from "@/features/organizations/membership-refusal";
-import { ROLE_LABEL } from "@/features/organizations/roles";
+import { LIST_CHANGED, ONLY_OWNER } from "@/features/organizations/membership-refusal";
+import { hasOneOwner, isActiveOwner, ROLE_LABEL } from "@/features/organizations/roles";
 import type { Member } from "@/features/organizations/types";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
@@ -21,10 +21,6 @@ const STATUS_LABEL: Record<string, string> = {
   invited: "Invited",
   removed: "Removed",
 };
-
-const LIST_CHANGED = "The list has changed meanwhile.";
-
-const isActiveOwner = ({ role, status }: Member) => role === "owner" && status === "active";
 
 type MemberListProps = {
   /** The signed-in user's id, once it is known. */
@@ -50,11 +46,11 @@ const MemberList = ({ ownUserId, canManage = false, isRoleLoading = false }: Mem
   // not go away with it.
   const isTryingAgain = isPending && isFetchedAfterMount;
   const members = isRoleLoading ? undefined : data?.members;
-  const hasOneOwner = members?.filter(isActiveOwner).length === 1;
+  const isOneOwnerLeft = members ? hasOneOwner(members) : false;
 
   const rightsOn = (member: Member) => {
     const isOwn = member.userId === ownUserId;
-    const isOnlyOwner = Boolean(isOwn && hasOneOwner && isActiveOwner(member));
+    const isOnlyOwner = isOwn && isOneOwnerLeft && isActiveOwner(member);
     const isManaged = Boolean(canManage && member.status === "active");
     return { isOwn, isOnlyOwner, isManaged };
   };
