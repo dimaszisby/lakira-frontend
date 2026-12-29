@@ -33,3 +33,11 @@ export const shouldKeepTheMargin = () =>
     // Joined, because the message for an array gives only its length.
     expect(tooClose($main[0]).join("; "), "elements closer than 16 px to a side").to.equal("");
   });
+
+/** Text can run out of its box without moving the box's sides, so this asks for the text's width. */
+export const shouldHoldItsText = (selector: string) =>
+  cy.get(selector).should(($elements) => {
+    $elements.each((_index, { scrollWidth, clientWidth, textContent }) => {
+      expect(scrollWidth, `width of "${textContent}"`).to.be.at.most(clientWidth);
+    });
+  });

@@ -1,7 +1,7 @@
 import type { AxiosResponse } from "axios";
 import { AxiosError, AxiosHeaders } from "axios";
 
-import { changePasswordError, passwordPromptError } from "../password-prompt-error";
+import { changePasswordError, passwordPromptError } from "../passwordPromptError";
 
 /** Header names in lower case, as Axios gives them in a browser. */
 const refusal = (status: number, data: unknown, headers: Record<string, string> = {}) => {

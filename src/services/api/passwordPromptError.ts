@@ -1,7 +1,8 @@
 import axios from "axios";
 
-import { handleApiError } from "@/services/api/handleApiError";
 import { isRecord } from "@/utils/type-guards";
+
+import { handleApiError } from "./handleApiError";
 
 export type PasswordPromptError = {
   /** For the current-password field. */

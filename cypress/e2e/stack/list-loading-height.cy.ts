@@ -97,4 +97,26 @@ describe("A list while it loads", () => {
       });
     });
   }
+
+  // The cards under the members wait for them, so they are not pushed down (#426).
+  for (const width of [320, ...WIDTHS]) {
+    it(`shows the invites only once the members are there, ${width} px`, () => {
+      cy.viewport(width, WINDOW_HEIGHT);
+      cy.intercept("GET", "/api/proxy/organizations/*/members*", (req) => {
+        req.on("response", (res) => {
+          res.setDelay(HOLD_MS);
+        });
+      });
+      cy.visitInTheme("/organization", THEME);
+
+      cy.contains("main li", "Current").should(VISIBLE);
+      cy.contains("main .card", "Members").find(".skeleton").should(VISIBLE);
+      cy.contains("main h2", "Invite a member").should("not.exist");
+      pageHeight().then((loading) => {
+        cy.contains("main li", user.email).should("exist");
+        cy.contains("main h2", "Invite a member").should("exist");
+        pageHeight().should("be.at.least", loading);
+      });
+    });
+  }
 });

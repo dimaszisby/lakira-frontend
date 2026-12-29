@@ -5,9 +5,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useChangePasswordMutation } from "@/features/auth/hooks/change-password.mutation";
-import { changePasswordError } from "@/features/auth/password-prompt-error";
 import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { closeError } from "@/lib/show-error";
+import { changePasswordError } from "@/services/api/passwordPromptError";
 import { refusalMessage } from "@/services/api/refusalMessage";
 import type { ChangePasswordInput } from "@/types/api/zod-user.schema";
 import { changePasswordSchema } from "@/types/api/zod-user.schema";

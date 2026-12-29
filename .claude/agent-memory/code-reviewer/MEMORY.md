@@ -42,3 +42,4 @@
 - [Tell a refusal on a page review](project_tell-a-refusal-on-a-page_review.md) — approve w/ warnings; mounted is not visible, clean-up at sign-in leaves data readable before it
 - [Signing in leads on review](project_signing-in-leads-on_review.md) — approve w/ warnings; a full page load makes "nothing moves" and "it is gone" tests pass by themselves
 - [Waiting invites review](project_waiting-invites_review.md) — request changes; a refusal has several causes, ready-markers the server still draws, long text without a hyphen
+- [Members and owners review](project_members-and-owners_review.md) — request changes; a mounted dialog keeps the old mutation error, Cancel after the row went away, fast fakes hide cache writes

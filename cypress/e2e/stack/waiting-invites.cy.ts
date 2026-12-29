@@ -1,6 +1,6 @@
 import { THEMES } from "../../support/a11y";
 import { checkDialogGaps, DIALOG } from "../../support/dialog";
-import { shouldKeepTheMargin } from "../../support/margin";
+import { shouldHoldItsText, shouldKeepTheMargin } from "../../support/margin";
 import {
   acceptInvite,
   openOrganization,
@@ -30,13 +30,6 @@ const PHONE_WIDTH = 320;
 
 const card = () => cy.contains("main h2", "Invites that wait").closest(".card");
 const row = (email: string) => card().contains("li", email);
-/** Text can run out of its box without moving the box's sides, so this asks for the text's width. */
-const shouldHoldItsText = (selector: string) =>
-  cy.get(selector).should(($elements) => {
-    $elements.each((_index, { scrollWidth, clientWidth, textContent }) => {
-      expect(scrollWidth, `width of "${textContent}"`).to.be.at.most(clientWidth);
-    });
-  });
 const dialogButton = (name: string) => cy.get(DIALOG).contains("button", name);
 
 describe("The invites that wait", () => {
@@ -142,7 +135,7 @@ describe("The invites that wait", () => {
     cy.get<string>("@organizationId").then(openTheOther);
     cy.intercept("GET", "/api/proxy/organizations/*/invites*").as("invites");
     openPage();
-    cy.contains("main tbody tr", owner.email).should(VISIBLE);
+    cy.contains("main li", owner.email).should(VISIBLE);
     cy.contains("main li", "Current").should("contain", "Member");
     cy.contains("h2", "Invite a member").should(GONE);
     cy.contains("h2", "Invites that wait").should(GONE);
