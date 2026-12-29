@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
@@ -8,11 +9,17 @@ import type { MemberRole } from "@/features/organizations/types";
 import { server } from "@/src/test-utils/msw/server";
 import { renderWithProviders, TEST_ORGANIZATION_ID } from "@/src/test-utils/renderWithProviders";
 
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 // #424, ADR-0090: the page offers what the user's role allows, and asks for nothing else.
 
 const ORGANIZATIONS_URL = "*/api/proxy/organizations";
+const MEMBERS_URL = `*/organizations/${TEST_ORGANIZATION_ID}/members`;
 const MEMBERSHIP_URL = "*/memberships/:id";
 const CHANGE_ROLE = "Change role";
+const CHANGE_GRACE_NAME = "Change role: grace";
 const REMOVE_GRACE = "Remove: grace";
 const INVITES = { name: "Invites that wait" };
 const INVITE_FORM = { name: "Invite a member" };
@@ -47,9 +54,7 @@ const backend = (organizations: ReturnType<typeof organization>[]) => {
   server.use(
     http.get("*/api/proxy/auth/profile", () => answer(ME)),
     http.get(ORGANIZATIONS_URL, () => answer({ organizations, nextCursor: null })),
-    http.get(`*/organizations/${TEST_ORGANIZATION_ID}/members`, () =>
-      answer({ members: [], nextCursor: null }),
-    ),
+    http.get(MEMBERS_URL, () => answer({ members: [], nextCursor: null })),
     http.get(`*/organizations/${TEST_ORGANIZATION_ID}/invites`, () => {
       invitesAsked();
       return answer({ invites: [], nextCursor: null });
@@ -58,6 +63,10 @@ const backend = (organizations: ReturnType<typeof organization>[]) => {
   return invitesAsked;
 };
 
+const renderPage = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return { queryClient, ...renderWithProviders(<OrganizationPageClient />, { queryClient }) };
+};
 const isDrawn = () => screen.findByText("No members yet.");
 /** Long enough for a request that should not be sent to have been sent. */
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
@@ -99,7 +108,7 @@ describe("The Organization page", () => {
       organization("Work", "owner", true),
     ]);
     server.use(
-      http.get(`*/organizations/${TEST_ORGANIZATION_ID}/members`, () =>
+      http.get(MEMBERS_URL, () =>
         answer({
           members: [row(ME.id, ME.username, "owner"), row("u-2", "grace", "owner")],
           nextCursor: null,
@@ -136,9 +145,8 @@ describe("The Organization page", () => {
 
   // #426: the owner's part of the page goes with the role, wherever the change came from.
   describe("the members", () => {
-    const CHANGE_GRACE = { name: "Change role: grace" };
+    const CHANGE_GRACE = { name: CHANGE_GRACE_NAME };
     const CHANGE_OWN = { name: "Change role: you" };
-    const MEMBERS_URL = `*/organizations/${TEST_ORGANIZATION_ID}/members`;
 
     /** The user and one more owner, each with a role that a change can take away. */
     const twoOwners = () => {
@@ -236,7 +244,7 @@ describe("The Organization page", () => {
 
     // The backend ends the invites that someone sent, with their role or their membership.
     it.each([
-      ["another member's role was changed", "Change role: grace", CHANGE_ROLE, 200],
+      ["another member's role was changed", CHANGE_GRACE_NAME, CHANGE_ROLE, 200],
       ["someone was removed", REMOVE_GRACE, "Remove", 200],
       ["a removal got no answer, since it may have been made", REMOVE_GRACE, "Remove", 502],
     ])("asks for the invites again when %s", async (_case, button, send, status) => {
@@ -277,6 +285,181 @@ describe("The Organization page", () => {
       );
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(told).toHaveFocus();
+    });
+  });
+
+  // #428
+  describe("leaving", () => {
+    const LEAVE = { name: "Leave Home" };
+    const ONLY_OWNER =
+      "You are the only owner. To step down or leave, make someone else an owner first.";
+    const ME_AS = (role: MemberRole) => row(ME.id, ME.username, role);
+    const GRACE_AS = (role: MemberRole) => row("u-2", "grace", role);
+
+    const withMembers = (members: ReturnType<typeof row>[]) =>
+      server.use(http.get(MEMBERS_URL, () => answer({ members, nextCursor: null })));
+
+    it.each<[MemberRole, MemberRole]>([
+      ["owner", "owner"],
+      ["admin", "owner"],
+      ["member", "owner"],
+    ])("is offered to someone with the role %s when there is another owner", async (own, other) => {
+      backend([organization("Home", own, true)]);
+      withMembers([ME_AS(own), GRACE_AS(other)]);
+      const { container } = renderWithProviders(<OrganizationPageClient />);
+
+      expect(await screen.findByRole("button", LEAVE)).toBeInTheDocument();
+      await screen.findByText("grace");
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("tells the only owner what to do first, and never offers them the button", async () => {
+      backend([organization("Home", "owner", true)]);
+      let goOn = () => {};
+      const held = new Promise<void>((resolve) => {
+        goOn = resolve;
+      });
+      server.use(
+        http.get(MEMBERS_URL, async () => {
+          await held;
+          return answer({ members: [ME_AS("owner"), GRACE_AS("admin")], nextCursor: null });
+        }),
+      );
+      renderWithProviders(<OrganizationPageClient />);
+
+      // Nobody knows yet whether there is another owner.
+      expect(await screen.findByText("Home")).toBeInTheDocument();
+      await settle();
+      expect(screen.queryByRole("button", LEAVE)).not.toBeInTheDocument();
+      await act(async () => goOn());
+
+      expect(await screen.findByText(ONLY_OWNER)).toBeInTheDocument();
+      expect(screen.queryByRole("button", LEAVE)).not.toBeInTheDocument();
+    });
+
+    it("is offered to an owner when the members cannot be loaded", async () => {
+      backend([organization("Home", "owner", true)]);
+      server.use(
+        http.get(MEMBERS_URL, () =>
+          HttpResponse.json({ status: "error", message: "Not now" }, { status: 400 }),
+        ),
+      );
+      renderWithProviders(<OrganizationPageClient />);
+
+      expect(await screen.findByRole("button", LEAVE)).toBeInTheDocument();
+    });
+
+    it("is not offered for an organization that another tab has opened", async () => {
+      backend([organization("Home", "member", false), organization("Work", "member", true)]);
+      renderWithProviders(<OrganizationPageClient />);
+
+      await screen.findByText("Work");
+      await isDrawn();
+      await settle();
+      expect(screen.queryByRole("button", { name: /^Leave/ })).not.toBeInTheDocument();
+    });
+
+    /** The user and Grace, who is an owner until `state` says otherwise. */
+    const withGrace = () => {
+      const state = { grace: "owner" as MemberRole };
+      backend([organization("Home", "owner", true)]);
+      server.use(
+        http.get(MEMBERS_URL, () =>
+          answer({ members: [ME_AS("owner"), GRACE_AS(state.grace)], nextCursor: null }),
+        ),
+      );
+      return state;
+    };
+    const switcher = () =>
+      within(
+        screen.getByRole("heading", { name: "Your organizations" }).closest(".card") as HTMLElement,
+      );
+
+    it("says why it was refused only until there is another owner again", async () => {
+      const state = withGrace();
+      server.use(
+        http.post("*/auth/leave-org", () => {
+          state.grace = "member";
+          return HttpResponse.json({ status: "fail", message: "Last owner" }, { status: 400 });
+        }),
+        http.post("*/memberships/:id/make-owner", () => {
+          state.grace = "owner";
+          return answer(null);
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<OrganizationPageClient />);
+      await user.click(await screen.findByRole("button", LEAVE));
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Leave" }),
+      );
+
+      expect(await switcher().findByText(ONLY_OWNER)).toHaveFocus();
+      await waitFor(() => expect(screen.queryByRole("button", LEAVE)).not.toBeInTheDocument());
+      expect(switcher().getByText(ONLY_OWNER)).toBeInTheDocument();
+
+      await user.click(await screen.findByRole("button", { name: CHANGE_GRACE_NAME }));
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("radio", { name: "Owner" }));
+      await user.type(dialog.getByLabelText(/current password/i), "the-password");
+      await user.click(dialog.getByRole("button", { name: CHANGE_ROLE }));
+
+      expect(await screen.findByRole("button", LEAVE)).toBeInTheDocument();
+      expect(screen.queryByText(ONLY_OWNER)).not.toBeInTheDocument();
+    });
+
+    it("says why the button has gone when they close the dialog", async () => {
+      const state = withGrace();
+      const user = userEvent.setup();
+      const { queryClient } = renderPage();
+      await user.click(await screen.findByRole("button", LEAVE));
+      const dialog = within(await screen.findByRole("dialog"));
+      state.grace = "member";
+      await act(async () => queryClient.invalidateQueries());
+      await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+      expect(await switcher().findByText(ONLY_OWNER)).toHaveFocus();
+    });
+
+    it("comes and goes with the other owners", async () => {
+      backend([organization("Home", "owner", true)]);
+      const state = { grace: "owner" as MemberRole };
+      server.use(
+        http.get(MEMBERS_URL, () =>
+          answer({ members: [ME_AS("owner"), GRACE_AS(state.grace)], nextCursor: null }),
+        ),
+        http.patch(MEMBERSHIP_URL, () => {
+          state.grace = "member";
+          return answer(null);
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<OrganizationPageClient />);
+      expect(await screen.findByRole("button", LEAVE)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: CHANGE_GRACE_NAME }));
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(dialog.getByRole("radio", { name: "Member" }));
+      await user.click(dialog.getByRole("button", { name: CHANGE_ROLE }));
+
+      await screen.findByText("grace is now a member.");
+      expect(screen.queryByRole("button", LEAVE)).not.toBeInTheDocument();
+    });
+
+    it("says once that it did not happen, when another organization was open", async () => {
+      window.history.replaceState({}, "", "/organization?notLeft=1&x=1");
+      backend([organization("Home", "member", true)]);
+      const { container } = renderWithProviders(<OrganizationPageClient />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(/^Nothing was changed just now\./);
+      // It is there from the start, so nothing else reads it out.
+      expect(screen.getByRole("alert").parentElement).toHaveFocus();
+      // So that a reload does not say it again.
+      expect(window.location.search).toBe("?x=1");
+      await screen.findByRole("button", LEAVE);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+      window.history.replaceState({}, "", "/");
     });
   });
 });

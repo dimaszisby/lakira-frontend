@@ -1,6 +1,10 @@
 import { httpStatusFrom } from "@/services/api/http-status";
 
-export const ONLY_OWNER = "You are the only owner. To step down, make someone else an owner first.";
+export const ONLY_OWNER =
+  "You are the only owner. To step down or leave, make someone else an owner first.";
+
+/** A dialog was closed, and what it was about has gone from the list behind it. */
+export const LIST_CHANGED = "The list has changed meanwhile.";
 
 const SERVER_ERROR = 500;
 

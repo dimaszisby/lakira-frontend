@@ -11,6 +11,7 @@ const THEME = "light";
 const VISIBLE = "be.visible";
 const METRICS = "/api/proxy/metrics";
 const CATEGORIES = "/api/proxy/metric-categories";
+const ORGANIZATION = "/organization";
 const ORGANIZATIONS = "/api/proxy/organizations";
 const HOLD_MS = 1_000;
 const WIDTHS = [390, 1280] as const;
@@ -19,6 +20,8 @@ const WINDOW_HEIGHT = 300;
 
 type Created = { data: { id: string } };
 
+/** Where the card under the organizations is. */
+const top = () => cy.contains("main h2", "Members").then(($h) => $h[0].offsetTop);
 const pageHeight = () => cy.document().its("documentElement.scrollHeight");
 
 describe("A list while it loads", () => {
@@ -87,12 +90,32 @@ describe("A list while it loads", () => {
           res.setDelay(HOLD_MS);
         });
       });
-      cy.visitInTheme("/organization", THEME);
+      cy.visitInTheme(ORGANIZATION, THEME);
 
-      const top = () => cy.contains("main h2", "Members").then(($h) => $h[0].offsetTop);
       cy.contains("main .card", "Your organizations").find(".skeleton").should(VISIBLE);
       top().then((loading) => {
         cy.contains("main li", "Current").should(VISIBLE);
+        top().should("equal", loading);
+      });
+    });
+  }
+
+  // Nor may the button that comes with it, or for an owner only after the members (#428).
+  for (const width of [320, ...WIDTHS]) {
+    it(`leaves them there when "Leave" comes, ${width} px`, () => {
+      cy.viewport(width, 844);
+      cy.intercept("GET", "/api/proxy/organizations/*/members*", (req) => {
+        req.on("response", (res) => {
+          const { data } = res.body as { data: { members: object[] } };
+          data.members.push({ ...data.members[0], membershipId: "id-of-other", userId: "other" });
+          res.setDelay(HOLD_MS);
+        });
+      });
+      cy.visitInTheme(ORGANIZATION, THEME);
+
+      cy.contains("main li", "Current").should(VISIBLE).find("button").should("not.exist");
+      top().then((loading) => {
+        cy.contains("main li", "Current").contains("button", "Leave").should(VISIBLE);
         top().should("equal", loading);
       });
     });
@@ -107,7 +130,7 @@ describe("A list while it loads", () => {
           res.setDelay(HOLD_MS);
         });
       });
-      cy.visitInTheme("/organization", THEME);
+      cy.visitInTheme(ORGANIZATION, THEME);
 
       cy.contains("main li", "Current").should(VISIBLE);
       cy.contains("main .card", "Members").find(".skeleton").should(VISIBLE);

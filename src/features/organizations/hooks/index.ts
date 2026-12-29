@@ -2,6 +2,7 @@ export { useAcceptInviteMutation } from "./accept-invite.mutation";
 export { useCancelInviteMutation } from "./cancel-invite.mutation";
 export { useInviteMemberMutation } from "./invite.mutation";
 export { useWaitingInvites } from "./invites.query";
+export { useLeaveOrganizationMutation } from "./leave-organization.mutation";
 export { useOrganizationMembers } from "./members.query";
 export { useMyOrganizations } from "./my-organizations.query";
 export { useRemoveMemberMutation } from "./remove-member.mutation";

@@ -196,6 +196,23 @@ The client then loads `/dashboard` as a full document, never a client-side navig
 empties every client cache of the previous organization
 ([ADR-0020](../explanation/decisions/adr-0020-changing-organization-reloads-the-document.md)).
 
+### Leaving one
+
+"Leave" on the same page calls `POST /api/proxy/auth/leave-org` with the `organizationId` that is
+open (#428). The backend ends the user's own membership of it, and answers as for a switch: the
+session goes on in the organization they have been in the longest, or in a new, empty one. The proxy
+and the client then do what they do after a switch.
+
+| Answer                                   | What the page does                                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400: they are the only owner             | Says that they have to make someone else an owner first. The button is not offered when the page knows it                                                                               |
+| 403: another organization is open by now | Loads `/organization?notLeft=1` as a new document, for the organization that is open. The flag only makes the page say that nothing was changed, and the page drops it from the address |
+| No answer, or a 5xx                      | Says so in the dialog, and asks for the organizations and the members again, since they may have left                                                                                   |
+
+A leave spends the refresh token and ends the membership of the old access token at the same moment.
+A request that another tab sends just then is refused, and its refresh presents the spent token, which
+the backend reads as reuse: the session ends, and the user signs in again.
+
 ## Route map
 
 Two route groups: `(app)` for the authenticated shell, `(auth)` for login and register.

@@ -77,7 +77,7 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. An older name, such as `Asia/Calcutta`, works as the zone's current one, and `meta.tz` returns the name as sent. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";
@@ -150,7 +150,7 @@ export interface paths {
                 query?: {
                     /** @description Aggregation bucket size (defaults to 1d when omitted). */
                     bucket?: "1h" | "1d" | "1w" | "1m" | "1y";
-                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
+                    /** @description An IANA time zone the server knows. When omitted, the server's `DEFAULT_TZ`: Asia/Jakarta unless the deployment sets another, so the spec names no fixed default. An older name, such as `Asia/Calcutta`, works as the zone's current one, and `meta.tz` returns the name as sent. A name that fits the pattern but is not a zone is refused with 400. Leave the parameter out rather than sending an empty string. */
                     tz?: string;
                     /** @description Missing bucket fill strategy */
                     fill?: "none" | "zero" | "nan";

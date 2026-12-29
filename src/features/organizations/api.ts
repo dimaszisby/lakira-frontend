@@ -191,3 +191,18 @@ export const switchOrganization = (organizationId: string, opts?: RequestOpts) =
         .then(() => undefined),
     "switchOrganization",
   );
+
+/**
+ * End the caller's own membership of the organization that is open. The session goes on in the one they
+ * have been in the longest, or in a new, empty one, and the proxy stores it as for a switch.
+ *
+ * The backend answers 403 when another organization is open by now, and 400 to the only owner.
+ */
+export const leaveOrganization = (organizationId: string, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<ApiResponse<Record<string, never>>>("/auth/leave-org", { organizationId }, opts)
+        .then(() => undefined),
+    "leaveOrganization",
+  );

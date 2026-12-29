@@ -1,6 +1,6 @@
 # ADR-0091: Someone who was removed is told why their session ended
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Related:** [ADR-0056](adr-0056-state-changing-requests-must-come-from-the-apps-origin.md), on when cookies are
   cleared; [ADR-0089](adr-0089-signing-in-loads-the-next-page-anew.md), on what follows a sign-in;
