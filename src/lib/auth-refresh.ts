@@ -11,6 +11,9 @@ import { getApiBaseUrl } from "@/lib/env";
 import { decodeJwtPayload, isSessionTokenUsable } from "@/lib/jwt";
 import { currentRequestId, REQUEST_ID_HEADER } from "@/lib/log-context";
 import { logger } from "@/lib/logger";
+import { MAX_ERROR_BODY_BYTES } from "@/lib/proxy-error-body";
+import { readCapped } from "@/lib/read-capped";
+import { isRecord } from "@/utils/type-guards";
 
 /**
  * Server-side access-token refresh. Shared by the proxy and `/api/auth/*`.
@@ -50,15 +53,26 @@ export type RefreshResult = {
 /**
  * What a refresh came to. The two failures ask for opposite things (#220):
  *
- * - `rejected`: the session is over. Clear both cookies.
+ * - `rejected`: the session is over. Clear both cookies. With `membership_ended`, it is over because
+ *   the user is no longer in the organization it was for, which they are told (ADR-0091).
  * - `unavailable`: the backend could not answer, so nothing is known about the
  *   session. Keep both cookies and let the user try again. Clearing them here
  *   signed out everyone whose access token expired during a backend restart.
  */
-export type RefreshOutcome = RefreshResult | { status: "rejected" } | { status: "unavailable" };
+export type RefreshOutcome =
+  | RefreshResult
+  | { status: "rejected"; reason?: "membership_ended" }
+  | { status: "unavailable" };
 
 const REJECTED: RefreshOutcome = { status: "rejected" };
+const MEMBERSHIP_ENDED: RefreshOutcome = { status: "rejected", reason: "membership_ended" };
 const UNAVAILABLE: RefreshOutcome = { status: "unavailable" };
+
+/**
+ * In the backend's message when the session's organization no longer has the user in it. Its answer
+ * has no code for that. If the words change, the refusal counts as any other (ADR-0091).
+ */
+const MEMBERSHIP_ENDED_WORDS = "Organization membership inactive";
 
 /** The browser a refresh is made for, as its request described itself. */
 export type RefreshClient = {
@@ -93,6 +107,22 @@ const readSetCookie = (headers: Headers, name: string): string | null => {
     }
   }
   return null;
+};
+
+/** Whether a refusal says that the user is no longer in the session's organization. */
+const isMembershipEnded = async (response: Response): Promise<boolean> => {
+  try {
+    const raw = await readCapped(response, MAX_ERROR_BODY_BYTES);
+    const body: unknown = raw ? JSON.parse(raw) : null;
+    return (
+      isRecord(body) &&
+      typeof body.message === "string" &&
+      body.message.includes(MEMBERSHIP_ENDED_WORDS)
+    );
+  } catch {
+    // Not JSON, or cut off: a refusal all the same, for a reason nobody knows.
+    return false;
+  }
 };
 
 /** The single un-coalesced round trip. Only {@link refreshAccessToken} calls it. */
@@ -145,8 +175,13 @@ const performRefresh = async (
   if (!response.ok) {
     // A 401 here is normal and expected: the refresh token expired, or was
     // already redeemed and the family revoked. Not an error worth alarming on.
-    logger.info("auth.refresh.rejected", { status: response.status });
-    return REJECTED;
+    const outcome =
+      response.status === 401 && (await isMembershipEnded(response)) ? MEMBERSHIP_ENDED : REJECTED;
+    logger.info("auth.refresh.rejected", {
+      status: response.status,
+      ...(outcome === MEMBERSHIP_ENDED ? { reason: "membership_ended" } : {}),
+    });
+    return outcome;
   }
 
   const body = (await response.json().catch(() => null)) as { data?: { token?: unknown } } | null;

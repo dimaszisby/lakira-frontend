@@ -67,7 +67,10 @@ Prefer `API_URL`: it is server-only, so it never ships to the browser. See
    ([ADR-0075](../explanation/decisions/adr-0075-a-refresh-carries-the-browsers-user-agent.md)).
    `/api/auth/revive` sends the same two. If the backend refuses the refresh,
    clears both session cookies so the next navigation reaches the login form rather than looping
-   on a dead token. If it cannot answer (unreachable, 5xx, 429 or a redirect), answers `502` and keeps both
+   on a dead token. The `401` says `SESSION_EXPIRED`, or `MEMBERSHIP_ENDED` when the refresh was refused
+   because the user is no longer in the session's organization
+   ([ADR-0091](../explanation/decisions/adr-0091-a-removed-person-is-told-why-their-session-ended.md)).
+   If it cannot answer (unreachable, 5xx, 429 or a redirect), answers `502` and keeps both
    cookies, so a backend restart does not end the session (#220). A request whose
    `Sec-Fetch-Site` names another site never carries the `Strict` refresh cookie, so its failed
    refresh gets the same `401` with both cookies kept
@@ -137,7 +140,9 @@ scoped to `/api` and a page navigation therefore does not carry it, which leaves
 unable to read it, let alone redeem it — so the request is redirected to `/api/auth/revive`
 instead, which sits under that path and can. That route rotates the token, writes both cookies and
 continues to `returnUrl`; when the backend refuses the refresh token it clears both cookies and
-falls through to `/login`. A request that carried no refresh cookie goes to `/login` with both
+falls through to `/login`. For someone who was removed from the session's organization that is
+`/login?membershipEnded=1`, without `returnUrl`: the form says why, and signing in leads to the
+dashboard (ADR-0091). A request that carried no refresh cookie goes to `/login` with both
 cookies left as they were, since nothing was tested (ADR-0056); `/login` reads an unusable access
 token as no session. When the backend cannot answer (unreachable, 5xx, 429, or a redirect) it keeps both
 cookies and answers 503 with a page linking back to itself (#220): a redirect would come straight

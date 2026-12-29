@@ -81,9 +81,14 @@ const resolveReturnUrl = (returnUrl?: string | null): string | undefined => {
  */
 export const SIGNED_OUT_PARAM = "signedOut";
 
+/** The flag `/login` reads to say that the user is no longer in the organization (ADR-0091). */
+export const MEMBERSHIP_ENDED_PARAM = "membershipEnded";
+
 export const authRoutes = {
   /** Where sign-out lands, as a full document load (ADR-0020, S-19). */
   signedOut: () => buildPath("/login", { [SIGNED_OUT_PARAM]: "1" }),
+  /** The sign-in form, for someone whose organization no longer has them in it. */
+  membershipEnded: () => buildPath("/login", { [MEMBERSHIP_ENDED_PARAM]: "1" }),
   login: (returnUrl?: string | null) => {
     const safeReturnUrl = resolveReturnUrl(returnUrl);
     return buildPath("/login", safeReturnUrl ? { returnUrl: safeReturnUrl } : undefined);

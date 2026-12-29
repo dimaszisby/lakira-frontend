@@ -116,6 +116,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0088](./adr-0088-a-page-tells-a-refusal-too.md)                                                     | A page tells a refusal too, and a card always in the message                                   | Accepted       | 2026-12-28 | #423 (no kit)                       |
 | [ADR-0089](./adr-0089-signing-in-loads-the-next-page-anew.md)                                            | Signing in loads the next page anew, in the form's place                                       | Accepted       | 2026-12-28 | #427, #410 (no kit)                 |
 | [ADR-0090](./adr-0090-a-page-offers-what-the-users-role-allows.md)                                       | A page offers what the user's role allows, and the backend decides                             | Accepted       | 2026-12-28 | #424 (no kit)                       |
+| [ADR-0091](./adr-0091-a-removed-person-is-told-why-their-session-ended.md)                               | Someone who was removed is told why their session ended                                        | Proposed       | 2026-12-29 | #426 (no kit)                       |
 
 ## Where the other decisions went
 

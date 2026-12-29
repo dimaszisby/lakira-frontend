@@ -201,6 +201,44 @@ describe("refreshAccessToken", () => {
     expect(await refreshAccessToken("revoked")).toEqual(REJECTED);
   });
 
+  // The user is no longer in the session's organization, and is told so (#426, ADR-0091).
+  describe("the reason of a refusal", () => {
+    const refuse = (status: number, body: string) => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(new Response(body, { status })) as unknown as typeof fetch;
+    };
+    const ENDED = JSON.stringify({
+      status: "fail",
+      message: "Unauthorized: Organization membership inactive",
+    });
+
+    it("is that the membership ended when the backend says so", async () => {
+      refuse(401, ENDED);
+      const logged = jest.spyOn(logger, "info");
+      expect(await refreshAccessToken("removed")).toEqual({
+        ...REJECTED,
+        reason: "membership_ended",
+      });
+      expect(logged).toHaveBeenCalledWith("auth.refresh.rejected", {
+        status: 401,
+        reason: "membership_ended",
+      });
+    });
+
+    it.each([
+      ["another reason", 401, JSON.stringify({ message: "Unauthorized: Invalid refresh token" })],
+      ["another status", 400, ENDED],
+      ["no JSON", 401, "<html>Organization membership inactive</html>"],
+      ["JSON that is no object", 401, '"Organization membership inactive"'],
+      ["no body", 401, ""],
+      ["more than is read", 401, `${ENDED}${" ".repeat(70_000)}`],
+    ])("is not given for %s", async (_label, status, body) => {
+      refuse(status, body);
+      expect(await refreshAccessToken("refused")).toEqual(REJECTED);
+    });
+  });
+
   it.each([429, 500, 502, 503])("is unavailable when the backend answers %i", async (status) => {
     global.fetch = jest.fn().mockResolvedValue(errorResponse(status)) as unknown as typeof fetch;
     expect(await refreshAccessToken("tok")).toEqual(UNAVAILABLE);

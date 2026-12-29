@@ -142,9 +142,17 @@ async function handleRevive(request: NextRequest) {
   // exit is a usable session, `/login`, which the middleware does not gate, or
   // the page above, which redirects nowhere.
   if (refreshed.status === "rejected" || !isSessionTokenUsable(refreshed.token)) {
-    logger.info("auth.revive.failed", { reason: "refused" });
+    const isMembershipEnded =
+      refreshed.status === "rejected" && refreshed.reason === "membership_ended";
+    logger.info("auth.revive.failed", {
+      reason: isMembershipEnded ? "membership_ended" : "refused",
+    });
 
-    const response = redirectTo(authRoutes.login(returnUrl));
+    // Not back to `returnUrl` for someone who was removed: what it shows belongs to the
+    // organization they are no longer in (ADR-0091).
+    const response = redirectTo(
+      isMembershipEnded ? authRoutes.membershipEnded() : authRoutes.login(returnUrl),
+    );
     // `authRoutes` rejects anything that is not a safe relative path, so a
     // `returnUrl` of `//evil.test` becomes a plain `/login`.
     clearSessionCookies(response.cookies);

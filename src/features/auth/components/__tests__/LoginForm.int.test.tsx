@@ -73,6 +73,25 @@ describe("LoginForm integration", () => {
     });
   });
 
+  // #426, ADR-0091: `/api/auth/revive` leads here when the user is no longer in the organization.
+  it("says that the membership ended, and drops the flag from the address", async () => {
+    mockSearchParams = new URLSearchParams("membershipEnded=1");
+    window.history.replaceState(null, "", "/login?membershipEnded=1");
+
+    const { container, rerender } = renderWithProviders(<LoginForm />, { reactStrictMode: true });
+    expect(window.location.search).toBe("");
+    // Next's hook follows the address.
+    mockSearchParams = new URLSearchParams();
+    rerender(<LoginForm />);
+
+    expect(
+      screen.getByText(
+        "You are no longer a member of the organization you had open. Sign in again to go on.",
+      ),
+    ).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("submits valid credentials, and redirects to dashboard", async () => {
     const user = userEvent.setup();
     const loginPayloadSpy = jest.fn();

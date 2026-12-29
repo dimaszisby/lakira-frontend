@@ -3,15 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 
 import { APP_NAME } from "@/constants/app";
 import { useLoginUserMutation } from "@/features/auth/hooks/login.mutation";
 import { hardReplace } from "@/lib/hard-navigate";
-import { authRoutes, SIGNED_OUT_PARAM } from "@/lib/routes";
-import { handleApiError } from "@/services/api/handleApiError";
+import { authRoutes, MEMBERSHIP_ENDED_PARAM, SIGNED_OUT_PARAM } from "@/lib/routes";
+import { handleApiError, MEMBERSHIP_ENDED_MESSAGE } from "@/services/api/handleApiError";
 import { loginUserSchema } from "@/types/api/zod-user.schema";
 import type { LoginRequestDTO } from "@/types/dtos/user.dto";
 import { Button } from "@/ui/Button";
@@ -20,11 +20,20 @@ import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
 import { TextField } from "@/ui/TextField";
 
+/** So that a reload does not say it again. */
+const dropFromAddress = (param: string) => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(param);
+  window.history.replaceState(window.history.state, "", url);
+};
+
 const LoginForm = () => {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
   const redirectTarget = useMemo(() => authRoutes.afterAuth(returnUrl), [returnUrl]);
   const isSignedOut = searchParams.get(SIGNED_OUT_PARAM) === "1";
+  // Kept, because `searchParams` follows the address once the flag is dropped from it.
+  const [isMembershipEnded] = useState(() => searchParams.get(MEMBERSHIP_ENDED_PARAM) === "1");
 
   // Sign-out lands here with a full document load (S-19), which drops the toast
   // it used to show before navigating. The fixed id shows it once under Strict
@@ -32,10 +41,12 @@ const LoginForm = () => {
   useEffect(() => {
     if (!isSignedOut) return;
     toast.success("Logged out successfully", { id: "signed-out" });
-    const url = new URL(window.location.href);
-    url.searchParams.delete(SIGNED_OUT_PARAM);
-    window.history.replaceState(window.history.state, "", url);
+    dropFromAddress(SIGNED_OUT_PARAM);
   }, [isSignedOut]);
+
+  useEffect(() => {
+    if (isMembershipEnded) dropFromAddress(MEMBERSHIP_ENDED_PARAM);
+  }, [isMembershipEnded]);
 
   const { loginUser, isPending, isSuccess, error } = useLoginUserMutation(
     // Not the router: it may have this address stored as one that leads here, from when the
@@ -94,6 +105,7 @@ const LoginForm = () => {
 
       <CardContent>
         <form method="post" noValidate onSubmit={handleFormSubmit} className="flex flex-col gap-6">
+          {isMembershipEnded ? <ErrorMessage message={MEMBERSHIP_ENDED_MESSAGE} /> : null}
           {serverErrorMsg ? <ErrorMessage message={serverErrorMsg} className="mb-2" /> : null}
 
           {/* Email Field */}

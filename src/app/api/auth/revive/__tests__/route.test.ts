@@ -107,6 +107,17 @@ describe("GET /api/auth/revive", () => {
     expect(cookies[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
   });
 
+  it("tells someone who was removed, without the address in the organization they left", async () => {
+    mockRefresh.mockResolvedValue({ ...REJECTED, reason: "membership_ended" });
+
+    const response = await GET(request("/metrics/abc"));
+
+    expect(response.headers.get("location")).toBe("/login?membershipEnded=1");
+    const cookies = setCookies(response);
+    expect(cookies[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(cookies[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
   // A backend that could not answer has not said the session is over (#220). A
   // redirect to the page would come straight back here through the middleware,
   // so the answer is a page with a link to try again.

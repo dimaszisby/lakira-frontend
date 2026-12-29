@@ -281,6 +281,25 @@ describe("a 401 refresh cannot rescue", () => {
     expect(cookies[REFRESH_COOKIE_NAME]).toContain(`${REFRESH_COOKIE_NAME}=rotated`);
   });
 
+  // #426, ADR-0091. Every other refusal still says "Session expired".
+  it("says that the membership ended, and clears the session, when the user was removed", async () => {
+    mockRefresh.mockResolvedValue({ ...REJECTED, reason: "membership_ended" });
+    global.fetch = jest.fn().mockResolvedValue(upstream(401)) as unknown as typeof fetch;
+
+    const response = await GET(
+      request("metrics", { [SESSION_COOKIE_NAME]: "expired", [REFRESH_COOKIE_NAME]: "r" }),
+      context("metrics"),
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      error: "Membership ended",
+      code: "MEMBERSHIP_ENDED",
+    });
+    expect(setCookies(response)[SESSION_COOKIE_NAME]).toContain("Max-Age=0");
+    expect(setCookies(response)[REFRESH_COOKIE_NAME]).toContain("Max-Age=0");
+  });
+
   // A refresh the backend could not answer has not ended the session (#220).
   it("keeps the session, and answers 502, when the refresh could not reach the backend", async () => {
     mockRefresh.mockResolvedValue(UNAVAILABLE);
