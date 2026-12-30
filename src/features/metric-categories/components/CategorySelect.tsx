@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
 import { useCreateMetricCategory } from "@/features/metric-categories/hooks";
+import { toVM } from "@/features/metric-categories/mappers";
 import { useCategoryTypeahead } from "@/features/metric-categories/useCategoryTypehead";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
 import { useTellRefusal } from "@/hooks/useTellRefusal";
@@ -39,7 +40,7 @@ export type CategorySelectProps = FieldProps & {
   onUnchosenText?: (hasUnchosenText: boolean) => void;
   placeholder?: string;
   disabled?: boolean;
-  /** Shown for the selected id until the typeahead results contain it. */
+  /** The category the form starts with, which the loaded rows may not contain. */
   selectedOptionHint?: Partial<MetricCategoryVM> | null;
   className?: string;
   clearable?: boolean;
@@ -63,35 +64,21 @@ const LIST_LABEL = "Categories";
 /** The category colour is user data, so it reaches the recipe as a custom property. */
 const swatchStyle = (color: string) => ({ "--swatch": color }) as CSSProperties;
 
+/** The first of the known categories that has the chosen id. */
 const resolveSelected = (
   catId: string | null,
-  options: MetricCategoryVM[],
-  hint: Partial<MetricCategoryVM> | null | undefined,
+  known: (Partial<MetricCategoryVM> | null | undefined)[],
 ): SelectedCategory | null => {
-  if (!catId) return null;
+  const hit = catId ? known.find((category) => category?.id === catId) : null;
+  if (!hit?.id || !hit.name) return null;
 
-  const hit = options.find((option) => option.id === catId);
-  if (hit) {
-    return {
-      id: hit.id,
-      name: hit.name,
-      color: hit.color,
-      icon: hit.icon,
-      metricCount: hit.metricCount ?? 0,
-    };
-  }
-
-  if (hint?.id === catId && hint.name) {
-    return {
-      id: hint.id,
-      name: hint.name,
-      color: hint.color ?? CATEGORY_DEFAULTS.color,
-      icon: hint.icon ?? CATEGORY_DEFAULTS.icon,
-      metricCount: typeof hint.metricCount === "number" ? hint.metricCount : 0,
-    };
-  }
-
-  return null;
+  return {
+    id: hit.id,
+    name: hit.name,
+    color: hit.color ?? CATEGORY_DEFAULTS.color,
+    icon: hit.icon ?? CATEGORY_DEFAULTS.icon,
+    metricCount: hit.metricCount ?? 0,
+  };
 };
 
 const CategorySelect = ({
@@ -115,6 +102,9 @@ const CategorySelect = ({
 }: CategorySelectProps) => {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Choosing empties the text, and the rows are then the most used ones again, which may not contain
+  // the category that was found by searching or just created (#403).
+  const [chosen, setChosen] = useState<MetricCategoryVM | null>(null);
   const [refusal, setRefusal] = useState<{ name: string; message: string } | null>(null);
   const fallbackId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -126,6 +116,7 @@ const CategorySelect = ({
     items: found,
     isPending,
     isFetching,
+    isFetchingNextPage,
     isError,
     hasNextPage,
     fetchNextPage,
@@ -146,7 +137,7 @@ const CategorySelect = ({
   const tellRefusal = useTellRefusal();
   const store = useComboboxStore({ value: query, setValue: setQuery, open, setOpen });
 
-  const selected = resolveSelected(catId, found, selectedOptionHint);
+  const selected = resolveSelected(catId, [...found, chosen, selectedOptionHint]);
   const canCreate =
     // Without an answer for this text, the category may exist.
     (status === "filled" || status === "empty") &&
@@ -160,6 +151,14 @@ const CategorySelect = ({
     trimmedQuery
       ? rows.find((row) => row.value?.toLowerCase() === trimmedQuery.toLowerCase())?.id
       : null;
+  const statusText =
+    status === "loading"
+      ? "Loading…"
+      : status === "empty" && !canCreate
+        ? "No categories found"
+        : isFetchingNextPage && status === "filled"
+          ? "Loading more…"
+          : null;
   const refusalText = refusal?.name === trimmedQuery ? refusal.message : null;
   const showSelectedPreview = selected !== null && !query && !open;
 
@@ -175,15 +174,16 @@ const CategorySelect = ({
     return () => list.removeEventListener("scroll", handleScroll);
   }, [hasNextPage, fetchNextPage]);
 
-  const choose = (nextId: string | undefined) => {
-    onChange(nextId);
+  const choose = (next: MetricCategoryVM | null) => {
+    setChosen(next);
+    onChange(next?.id);
     onUnchosenText?.(false);
     setQuery("");
     store.setOpen(false);
   };
 
-  const finishSelection = (nextId: string | undefined) => {
-    choose(nextId);
+  const finishSelection = (next: MetricCategoryVM | null) => {
+    choose(next);
     inputRef.current?.focus();
   };
 
@@ -199,7 +199,7 @@ const CategorySelect = ({
         icon: CATEGORY_DEFAULTS.icon,
       });
       // Without taking the focus: the user may have moved on while this was running.
-      choose(created.id);
+      choose(toVM(created));
     } catch (error) {
       setRefusal({ name: trimmedQuery, message: handleApiError(error).join(", ") });
       const what = `The category "${trimmedQuery}"`;
@@ -286,7 +286,7 @@ const CategorySelect = ({
             className="input-icon-button"
             // Keep focus in the input so its blur handling does not close the list.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => finishSelection(undefined)}
+            onClick={() => finishSelection(null)}
             title="Clear"
             aria-label="Clear selected category"
           >
@@ -306,7 +306,7 @@ const CategorySelect = ({
         aria-label={LIST_LABEL}
         className="popover p-0"
       >
-        {/* Outside the list, which may hold only options. */}
+        {/* What is said stands outside the list, before or after it: the list may hold only options. */}
         {status === "error" ? (
           <div role="alert" className="listbox-empty">
             Categories couldn&apos;t be loaded.
@@ -318,9 +318,12 @@ const CategorySelect = ({
           </div>
         ) : null}
 
-        <ComboboxList ref={listRef} aria-label={LIST_LABEL} className="listbox">
-          {status === "loading" ? <div className="listbox-empty">Loading…</div> : null}
-
+        <ComboboxList
+          ref={listRef}
+          aria-label={LIST_LABEL}
+          aria-busy={status === "loading" || undefined}
+          className="listbox"
+        >
           {/* An option rather than a button, so that the arrow keys reach it from the field. */}
           {status === "error" ? (
             <ComboboxItem
@@ -338,7 +341,7 @@ const CategorySelect = ({
               value={option.name}
               setValueOnClick={false}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => finishSelection(option.id)}
+              onClick={() => finishSelection(option)}
               data-selected={option.id === selected?.id ? "" : undefined}
               className="listbox-item"
             >
@@ -348,10 +351,6 @@ const CategorySelect = ({
               <span className="category-select-count">{option.metricCount}</span>
             </ComboboxItem>
           ))}
-
-          {status === "empty" && !canCreate ? (
-            <div className="listbox-empty">No categories found</div>
-          ) : null}
 
           {canCreate ? (
             <ComboboxItem
@@ -366,11 +365,12 @@ const CategorySelect = ({
               {isCreating ? "Creating…" : `Create "${trimmedQuery}"`}
             </ComboboxItem>
           ) : null}
-
-          {isFetching && status === "filled" ? (
-            <div className="listbox-empty">Loading more…</div>
-          ) : null}
         </ComboboxList>
+
+        {/* Always there, so that a screen reader is told when the text in it changes. */}
+        <div role="status">
+          {statusText ? <div className="listbox-empty">{statusText}</div> : null}
+        </div>
       </ComboboxPopover>
     </div>
   );

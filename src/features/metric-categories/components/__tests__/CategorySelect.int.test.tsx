@@ -1,9 +1,10 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { delay, http, HttpResponse } from "msw";
 import type { FormEvent } from "react";
+import { useState } from "react";
 
 import CategorySelect from "@/features/metric-categories/components/CategorySelect";
 import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
@@ -442,5 +443,156 @@ describe("CategorySelect when the typed category is new", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
     expect(save).toHaveFocus();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+});
+
+// The field looked the chosen category up in the rows it had loaded, and choosing one empties the
+// text, which brings back the most used ones (#403).
+describe("CategorySelect when the chosen category is not among the first rows", () => {
+  const FIRST = "Sleep";
+  const RARE = "Stretching";
+  const NEW = "Growth";
+  const PREVIEW = ".category-select-preview";
+  const CLEAR = { name: "Clear selected category" };
+
+  const row = (name: string) => ({
+    ...CATEGORY_DEFAULTS,
+    id: `id of ${name}`,
+    name,
+    metricCount: 0,
+    createdAt: AT,
+    updatedAt: AT,
+  });
+
+  /** Without a search only the first rows come back, as with more categories than fit on a page. */
+  const manyCategories = () => {
+    const state = { unsearched: 0 };
+    server.use(
+      http.get(CATEGORIES, ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        if (!q) state.unsearched += 1;
+        const items = q ? [RARE].filter((name) => name.toLowerCase().includes(q)) : [FIRST];
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { items: items.map(row), nextCursor: null, sort: SORT, limit: 15, q },
+        });
+      }),
+      http.post(CATEGORIES, () =>
+        HttpResponse.json(
+          { status: "success", message: "created", data: row(NEW) },
+          { status: 201 },
+        ),
+      ),
+    );
+    return state;
+  };
+
+  /** Keeps the choice, as the form does. */
+  const Picker = () => {
+    const [catId, setCatId] = useState<string>();
+    return (
+      <>
+        <label htmlFor="category">Category</label>
+        <CategorySelect id="category" catId={catId ?? null} onChange={setCatId} />
+      </>
+    );
+  };
+
+  /** Opens the list again, to see that the first rows are back: that is when the name went. */
+  const expectFirstRowsBack = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("combobox"));
+    await screen.findByRole("option", { name: new RegExp(FIRST) });
+    await user.keyboard("{Escape}");
+  };
+
+  it("keeps one that was found by searching, until it is cleared", async () => {
+    const user = userEvent.setup();
+    manyCategories();
+    const { container } = renderWithProviders(<Picker />);
+    await user.type(screen.getByRole("combobox"), "stretch");
+    await user.click(await screen.findByRole("option", { name: new RegExp(RARE) }));
+
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).toHaveTextContent(RARE);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.click(screen.getByRole("button", CLEAR));
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", CLEAR)).not.toBeInTheDocument();
+  });
+
+  it("keeps one that was just created", async () => {
+    const user = userEvent.setup();
+    manyCategories();
+    const { container } = renderWithProviders(<Picker />);
+    await user.type(screen.getByRole("combobox"), NEW);
+    await user.click(await screen.findByRole("option", { name: `Create "${NEW}"` }));
+
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).toHaveTextContent(NEW);
+  });
+});
+
+// The texts stood in the list box, which axe refuses when it holds no option (#429).
+describe("CategorySelect when its list has something to say", () => {
+  const LOADING = "Loading…";
+  const LOADING_MORE = "Loading more…";
+
+  /** A first page, or nothing for a search. What is `held` never answers. */
+  const answering = ({ held }: { held?: "search" | "next page" } = {}) =>
+    server.use(
+      http.get(CATEGORIES, async ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const q = params.get("q") ?? "";
+        if (held === "search" && q) await delay("infinite");
+        if (params.has("after")) await delay("infinite");
+        const first = { ...CATEGORY_DEFAULTS, id: "c-1", name: "Health", metricCount: 1 };
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: {
+            items: q ? [] : [{ ...first, createdAt: AT, updatedAt: AT }],
+            nextCursor: held === "next page" ? "next" : null,
+            sort: SORT,
+            limit: 15,
+            q,
+          },
+        });
+      }),
+    );
+
+  it.each([
+    ["that it searches", "search" as const, "health", LOADING],
+    // One letter is too short to offer "Create".
+    ["that nothing was found", undefined, "x", NONE_FOUND],
+  ])("says %s outside the list box, which holds only options", async (_what, held, typed, text) => {
+    const user = userEvent.setup();
+    answering({ held });
+    const { container } = renderPicker();
+
+    await user.type(screen.getByRole("combobox"), typed);
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(text));
+    const list = screen.getByRole("listbox");
+    expect(list).toBeEmptyDOMElement();
+    expect(list.getAttribute("aria-busy")).toBe(text === LOADING ? "true" : null);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("says that it loads more outside the list box too", async () => {
+    const user = userEvent.setup();
+    answering({ held: "next page" });
+    const { container } = renderPicker();
+    await user.click(screen.getByRole("combobox"));
+    await screen.findByRole("option", { name: /health/i });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    fireEvent.scroll(screen.getByRole("listbox"));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(LOADING_MORE));
+    expect(screen.getByRole("listbox")).not.toHaveTextContent(LOADING_MORE);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
