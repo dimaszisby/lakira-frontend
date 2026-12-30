@@ -21,6 +21,9 @@ const SCREENS = [
   [844, 390],
 ] as const;
 const WIDTHS = [1280, 390] as const;
+// Tall enough for the form with its message. On Linux, so in CI, a dialog that starts to scroll gets
+// a scrollbar, which takes 15 px of the form.
+const TALL = 1000;
 const TOO_LONG = "a".repeat(129);
 
 /** On the screen, and inside the part of the dialog that shows. */
@@ -104,7 +107,7 @@ describe("The forms in a dialog on a phone", () => {
 
   for (const width of WIDTHS) {
     it(`keeps the width of the metric form when a message appears, at ${width} px`, () => {
-      cy.viewport(width, 800);
+      cy.viewport(width, TALL);
       cy.visitInTheme("/metrics/new", THEME);
       cy.get(NAME).should("be.visible");
 
@@ -112,6 +115,9 @@ describe("The forms in a dialog on a phone", () => {
         const before = widthOf($form);
         cy.get(NAME).type(TOO_LONG, { delay: 0 });
         cy.contains(FORM, "must be at most").should("be.visible");
+        cy.get(DIALOG).should(($dialog) => {
+          expect($dialog[0].scrollHeight, "no scrolling").to.equal($dialog[0].clientHeight);
+        });
         cy.get(FORM).should(($same) => expect(widthOf($same)).to.equal(before));
       });
     });
