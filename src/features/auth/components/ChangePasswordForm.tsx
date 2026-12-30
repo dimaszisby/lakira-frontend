@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useChangePasswordMutation } from "@/features/auth/hooks/change-password.mutation";
+import { INVITES_ENDED_MESSAGE } from "@/features/auth/password-messages";
 import { useTellRefusal } from "@/hooks/useTellRefusal";
 import { closeError } from "@/lib/show-error";
 import { changePasswordError } from "@/services/api/passwordPromptError";
@@ -20,10 +21,10 @@ import { TextField } from "@/ui/TextField";
 /**
  * What the backend did on success, stated on the page (#262): this session
  * goes on under a new refresh cookie, every other one ends, and reset links
- * sent before the change stop working (`POST /auth/change-password`).
+ * sent before the change stop working (`POST /auth/change-password`), as do
+ * the invites this user sent.
  */
-export const PASSWORD_CHANGED_MESSAGE =
-  "Password changed. You are still signed in here; every other device has been signed out, and reset links sent before now no longer work.";
+export const PASSWORD_CHANGED_MESSAGE = `Password changed. You are still signed in here; every other device has been signed out, and reset links sent before now no longer work. ${INVITES_ENDED_MESSAGE}`;
 
 /** The message about a refusal, for someone who has left the page. */
 const REFUSAL_ID = "change-password";

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { useResetPasswordMutation } from "@/features/auth/hooks/reset-password.mutation";
+import { INVITES_ENDED_MESSAGE } from "@/features/auth/password-messages";
 import { authRoutes } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import type { ResetPasswordInput } from "@/types/api/zod-user.schema";
@@ -76,7 +77,7 @@ const ResetPasswordForm = ({ token }: Props) => {
           <CardTitle as="h1" ref={updatedRef} tabIndex={-1} className="focus:outline-none">
             Password updated
           </CardTitle>
-          <CardDescription>Sign in with your new password.</CardDescription>
+          <CardDescription>Sign in with your new password. {INVITES_ENDED_MESSAGE}</CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center">
           <Button variant="primary" onClick={() => router.push(authRoutes.login())}>

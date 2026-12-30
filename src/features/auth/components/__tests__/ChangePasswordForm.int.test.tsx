@@ -80,6 +80,10 @@ describe("ChangePasswordForm integration", () => {
 
     const message = await screen.findByRole("status");
     expect(message).toHaveTextContent(PASSWORD_CHANGED_MESSAGE);
+    // Written out: the constant alone would pass whatever it says (#397).
+    expect(message).toHaveTextContent(
+      "Invites you sent that nobody has accepted yet have stopped working.",
+    );
     // The fields were disabled while the request ran, which left the focus on the page's body (#380).
     expect(message).toHaveFocus();
     expect(body).toHaveBeenCalledWith({
