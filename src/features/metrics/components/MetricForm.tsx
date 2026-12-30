@@ -230,7 +230,7 @@ export const MetricForm = ({
       <form
         method="post"
         noValidate
-        className="mx-auto p-4 lg:p-6"
+        className="mx-auto w-full p-4 lg:p-6"
         onSubmit={handleFormSubmit}
         autoComplete="off"
       >
