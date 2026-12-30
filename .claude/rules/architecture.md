@@ -109,6 +109,7 @@ Use `/new-route` to scaffold these — it holds the invariant so you do not have
   behind the dialog, and `useSearchParams` and `usePathname` then give it the dialog's address: four
   lists lost their sort and page, and put their own address back in the bar (#409,
   [ADR-0084](../../docs/explanation/decisions/adr-0084-a-page-behind-a-dialog-keeps-its-own-address.md)).
+  Tabs in a layout go by `useSelectedLayoutSegment`, which gives the page behind the dialog (#415).
 - **A list with a search field takes its text from `useListSearch`** (`src/hooks/useListSearch.ts`).
   Next drops a navigation that is loading when another one starts, so a timer or an effect that writes
   the address can cancel what the user has just pressed: a search did that to a dialog (#414). Look at

@@ -1,39 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 
 import { metricRoutes } from "@/lib/routes";
 
 import { useMetricDetail } from "./MetricDetailContext";
 
+/** `segment` is the part of the address below the metric's own, for the tabs that have one. */
 const tabs = [
   {
     key: "overview",
     label: "Overview",
     href: (metricId: string) => metricRoutes.overview(metricId),
-    isMatch: (path: string, base: string) => path === base,
+    segment: null,
   },
   {
     key: "logs",
     label: "Logs",
     href: (metricId: string) => metricRoutes.logs(metricId),
-    isMatch: (path: string, base: string) => path.startsWith(`${base}/logs`),
+    segment: "logs",
   },
   {
     key: "settings",
     label: "Settings",
     href: (metricId: string) => metricRoutes.settings(metricId),
-    isMatch: (path: string, base: string) => path.startsWith(`${base}/settings`),
+    segment: "settings",
   },
 ] as const;
 
-const MetricDetailTabs = () => {
-  const pathname = usePathname();
-  const { metricId } = useMetricDetail();
+const [overview] = tabs;
 
-  const basePath = metricRoutes.detail(metricId);
-  const activeTabKey = tabs.find((tab) => tab.isMatch(pathname, basePath))?.key;
+const MetricDetailTabs = () => {
+  const { metricId } = useMetricDetail();
+  // The page that the layout shows, not the address: that is the dialog's while one is open over the
+  // page (ADR-0084). "Edit Metric" opened by its address has no tab behind it, and closes to Overview.
+  const segment = useSelectedLayoutSegment();
+  const { key: activeTabKey } = tabs.find((tab) => tab.segment === segment) ?? overview;
 
   return (
     <div className="w-full px-4">
