@@ -23,8 +23,8 @@ import type {
 } from "@/types/dtos/metric-log.dto";
 import { Button } from "@/ui/Button";
 import { DateTimePicker } from "@/ui/DateTimePicker";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
+import { FormRefusal } from "@/ui/FormRefusal";
 import { Modal } from "@/ui/Modal";
 import { TextField } from "@/ui/TextField";
 import { parseDate, toISOZExact } from "@/utils/date-io";
@@ -171,8 +171,6 @@ const MetricLogForm = ({ onClose, onRefused, metricId, unit, initialLog }: Props
         onSubmit={handleFormSubmit}
         autoComplete="off"
       >
-        <ErrorMessage message={errorMsg} className="mb-2" />
-
         <div className="flex flex-col gap-4 lg:gap-6">
           <input type="hidden" {...register("metricId")} value={metricId} />
 
@@ -212,7 +210,9 @@ const MetricLogForm = ({ onClose, onRefused, metricId, unit, initialLog }: Props
           />
         </div>
 
-        <div className="mt-8 space-y-4">
+        <FormRefusal message={errorMsg} />
+
+        <div className="mt-3 space-y-4">
           <Button
             type="submit"
             variant="primary"
