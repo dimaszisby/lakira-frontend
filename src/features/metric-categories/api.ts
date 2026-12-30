@@ -172,12 +172,12 @@ export const deleteMetricCategory = async (
 
 export const createMetricCategoryDummy = async (
   category: GenerateDummyMetricCategoriesRequestDTO,
-): Promise<{ categories: MetricCategoryResponseDTO[] }> =>
+): Promise<MetricCategoryResponseDTO[]> =>
   withApiErrorHandling(async () => {
-    const res = await api.post<ApiResponse<{ categories: MetricCategoryResponseDTO[] }>>(
+    const res = await api.post<ApiResponse<MetricCategoryResponseDTO[]>>(
       "/metric-categories/dummy",
       category,
     );
 
-    return unwrap(res) ?? { categories: [] };
+    return unwrap(res);
   }, "createMetricCategoryDummy");

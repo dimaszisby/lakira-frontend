@@ -535,7 +535,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 403: components["responses"]["ForbiddenError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -625,7 +624,6 @@ export interface paths {
                 304: components["responses"]["NotModified"];
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -1656,7 +1654,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -1876,7 +1873,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -1929,7 +1925,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -2198,7 +2193,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -2576,7 +2570,6 @@ export interface paths {
                 400: components["responses"]["BadRequestError"];
                 401: components["responses"]["UnauthorizedError"];
                 404: components["responses"]["NotFoundError"];
-                409: components["responses"]["ConflictError"];
                 413: components["responses"]["PayloadTooLargeError"];
                 415: components["responses"]["UnsupportedMediaTypeError"];
                 429: components["responses"]["TooManyRequestsError"];
@@ -4292,7 +4285,7 @@ export interface components {
         ETag: string;
         /**
          * @description Sets the `lakira_refresh` cookie to a new opaque refresh token. The cookie is `HttpOnly` and `SameSite=Strict`, scoped to `Path=/api/v1/auth`, with `Max-Age` set to the refresh token's lifetime. `Secure` is added in staging and production. A browser sends it to the auth routes, where `POST /auth/refresh` and `POST /auth/logout` read it; script cannot read it.
-         * @example lakira_refresh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Strict
+         * @example lakira_refresh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; Max-Age=1209600; Path=/api/v1/auth; HttpOnly; SameSite=Strict
          */
         RefreshCookie: string;
         /**
