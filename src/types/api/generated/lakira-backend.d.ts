@@ -3076,7 +3076,10 @@ export interface components {
             /** @default false */
             isPublic: boolean;
             name: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The metric this one was made from. It must be one of your own, in this organization: any other is answered 404. An update may send the stored one back unchanged.
+             */
             originalMetricId?: string | null;
         };
         /**
@@ -3857,7 +3860,10 @@ export interface components {
             description?: string;
             isPublic?: boolean;
             name?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The metric this one was made from. It must be one of your own, in this organization: any other is answered 404. An update may send the stored one back unchanged.
+             */
             originalMetricId?: string | null;
         };
         /**
