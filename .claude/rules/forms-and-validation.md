@@ -57,6 +57,7 @@ Never hand-write a type that parallels a schema — they will drift.
 - Submit handlers are async and must satisfy `no-misused-promises` — pass `form.handleSubmit(onSubmit)` directly rather than wrapping it in an inline async arrow.
 - The `<form>` carries `method="post"` beside `onSubmit`; lint fails one without it ([ADR-0058](../../docs/explanation/decisions/adr-0058-every-form-posts.md)).
 - While it saves, the pressed `Button` is `loading`, which also stops Enter in a field from sending twice, and the fields are not `disabled` ([ADR-0081](../../docs/explanation/decisions/adr-0081-a-form-keeps-the-focus-while-it-saves.md)). A new form gets a row in `src/features/__tests__/saving-forms.int.test.tsx`.
+- A form in a dialog that can be too long for a phone shows why it was refused with `FormRefusal` (`src/components/ui/FormRefusal.tsx`), just above its buttons, never at its top (#406).
 - Never render a string as HTML. `react/no-danger` is a lint error and no sanitiser is installed; see `.claude/rules/security.md` § Injection for what an exception takes.
 
 Zod is v4 (`4.6.x`) since 2026-10-24, imported from `"zod"`; the legacy `zod/v3` path is not used ([ADR-0043](../../docs/explanation/decisions/adr-0043-the-frontend-moves-to-zod-4.md)). Four v4 differences bite here:

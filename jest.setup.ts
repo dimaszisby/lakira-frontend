@@ -75,3 +75,12 @@ if (typeof HTMLElement !== "undefined" && !("inert" in HTMLElement.prototype)) {
     },
   });
 }
+
+// jsdom has no layout, so it does not implement scrollIntoView either.
+if (typeof Element !== "undefined" && !("scrollIntoView" in Element.prototype)) {
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value() {},
+  });
+}

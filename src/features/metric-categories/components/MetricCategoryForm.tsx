@@ -22,8 +22,8 @@ import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ColorField } from "@/ui/ColorField";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
+import { FormRefusal } from "@/ui/FormRefusal";
 import type { ModalTitleLevel } from "@/ui/Modal";
 import { Modal } from "@/ui/Modal";
 import { TextField } from "@/ui/TextField";
@@ -161,8 +161,6 @@ const MetricCategoryForm = ({ onClose, onDeleted, onRefused, initialCategory, ti
         onSubmit={handleFormSubmit}
         autoComplete="off"
       >
-        <ErrorMessage message={errorMsg} className="mb-2" />
-
         <div className="flex flex-col gap-4 lg:gap-6">
           <FormField invalid={!!errors.name} error={errors.name?.message}>
             <FormField.Label>Category Name</FormField.Label>
@@ -213,7 +211,9 @@ const MetricCategoryForm = ({ onClose, onDeleted, onRefused, initialCategory, ti
           </div>
         </div>
 
-        <div className="mt-8 space-y-4">
+        <FormRefusal message={errorMsg} />
+
+        <div className="mt-3 space-y-4">
           <Button
             type="submit"
             variant="primary"

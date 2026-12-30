@@ -20,8 +20,8 @@ import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
+import { FormRefusal } from "@/ui/FormRefusal";
 import type { ModalTitleLevel } from "@/ui/Modal";
 import { Modal } from "@/ui/Modal";
 import { TextArea } from "@/ui/TextArea";
@@ -230,12 +230,10 @@ export const MetricForm = ({
       <form
         method="post"
         noValidate
-        className="mx-auto p-4 lg:p-6"
+        className="mx-auto w-full p-4 lg:p-6"
         onSubmit={handleFormSubmit}
         autoComplete="off"
       >
-        <ErrorMessage message={errorMsg} className="mb-2" />
-
         <section className="flex flex-col gap-4 lg:gap-6">
           <FormField invalid={!!errors.name} error={errors.name?.message}>
             <FormField.Label>Metric Name</FormField.Label>
@@ -310,8 +308,10 @@ export const MetricForm = ({
           </FormField>
         </section>
 
+        <FormRefusal message={errorMsg} />
+
         {/* Buttons */}
-        <div className="mt-8 space-y-4">
+        <div className="mt-3 space-y-4">
           <Button
             type="submit"
             variant="primary"

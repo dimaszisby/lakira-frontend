@@ -44,6 +44,8 @@ type FormCase = {
   fields: Record<string, string>;
   /** Pressed first, for a field that only one choice shows. */
   choice?: string;
+  /** Whether it can be too long for a phone, and so shows its refusal above its buttons (#406). */
+  isLong?: boolean;
 };
 
 const FORMS: FormCase[] = [
@@ -93,11 +95,13 @@ const FORMS: FormCase[] = [
   { form: "invite", element: <InviteMemberForm />, fields: { email: EMAIL } },
   {
     form: "new metric",
+    isLong: true,
     element: <MetricForm initialMetric={null} onClose={jest.fn()} />,
     fields: { defaultUnit: "h", name: "Sleep" },
   },
   {
     form: "metric",
+    isLong: true,
     element: (
       <MetricForm
         initialMetric={{
@@ -115,11 +119,13 @@ const FORMS: FormCase[] = [
   },
   {
     form: "new category",
+    isLong: true,
     element: <MetricCategoryForm initialCategory={null} onClose={jest.fn()} />,
     fields: { name: "Sport" },
   },
   {
     form: "category",
+    isLong: true,
     element: (
       <MetricCategoryForm
         initialCategory={{
@@ -138,6 +144,7 @@ const FORMS: FormCase[] = [
   },
   {
     form: "log",
+    isLong: true,
     element: (
       <MetricLogForm
         metricId={METRIC_ID}
@@ -168,6 +175,14 @@ const submitButton = () => {
   const button = document.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (!button) throw new Error("There is no submit button.");
   return button;
+};
+
+/** Between the last field and the button that was pressed, so that a phone shows it. */
+const expectAboveSave = (message: HTMLElement) => {
+  const lastField = [...document.querySelectorAll("form input, form textarea")].at(-1);
+  const { DOCUMENT_POSITION_FOLLOWING: AFTER } = Node;
+  expect(lastField?.compareDocumentPosition(message)).toBe(AFTER);
+  expect(message.compareDocumentPosition(submitButton())).toBe(AFTER);
 };
 
 /** Refuses every change, but not before `answer` is called. */
@@ -205,7 +220,7 @@ const expectBusy = (button: HTMLElement) => {
 describe("A form while it saves", () => {
   it.each(FORMS)(
     "sends one request, and keeps what is typed meanwhile: $form",
-    async ({ element, fields, choice }) => {
+    async ({ element, fields, choice, isLong }) => {
       const user = userEvent.setup();
       const { sent, answer } = refuseWhenAsked();
       renderWithProviders(element);
@@ -222,7 +237,8 @@ describe("A form while it saves", () => {
       await user.click(submitButton());
 
       await answer();
-      expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+      const refusal = await screen.findByText(REFUSAL);
+      if (isLong) expectAboveSave(refusal);
       expect(submitButton()).not.toHaveAttribute("aria-busy", "true");
       expect(last).toHaveValue(
         last.type === "number" ? Number(`${before}${TYPED_LATER}`) : `${before}${TYPED_LATER}`,
@@ -248,7 +264,7 @@ describe("A form while it saves", () => {
     await user.click(submitButton());
 
     await answer();
-    expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+    expectAboveSave(await screen.findByText(REFUSAL));
     expect(onDashboard).toBeChecked();
     expect(sent).toHaveBeenCalledTimes(1);
   });

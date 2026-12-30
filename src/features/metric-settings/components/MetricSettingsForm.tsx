@@ -19,8 +19,8 @@ import { refusalMessage } from "@/services/api/refusalMessage";
 import { Button } from "@/ui/Button";
 import { ColorField } from "@/ui/ColorField";
 import { DateTimePicker } from "@/ui/DateTimePicker";
-import { ErrorMessage } from "@/ui/ErrorMessage";
 import { FormField } from "@/ui/FormField";
+import { FormRefusal } from "@/ui/FormRefusal";
 import { Modal } from "@/ui/Modal";
 import type { SegmentOption } from "@/ui/SegmentedControl";
 import { SegmentedControl } from "@/ui/SegmentedControl";
@@ -516,8 +516,6 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
         onSubmit={handleFormSubmit}
         autoComplete="off"
       >
-        <ErrorMessage message={errorMsg} className="mb-2" />
-
         {/* Fields */}
         <div className={cn(hideScrollbar)}>
           <input type="hidden" {...register("metricId")} value={metricId} />
@@ -525,8 +523,10 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
           {displayOptionsSection}
         </div>
 
+        <FormRefusal message={errorMsg} />
+
         {/* Buttons */}
-        <div className="mt-8 space-y-4">
+        <div className="mt-3 space-y-4">
           <Button
             type="submit"
             variant="primary"
