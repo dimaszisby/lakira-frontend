@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { delay, http, HttpResponse } from "msw";
 import type { FormEvent } from "react";
+import { useState } from "react";
 
 import CategorySelect from "@/features/metric-categories/components/CategorySelect";
 import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
@@ -442,5 +443,94 @@ describe("CategorySelect when the typed category is new", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("c-2"));
     expect(save).toHaveFocus();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+});
+
+// The field looked the chosen category up in the rows it had loaded, and choosing one empties the
+// text, which brings back the most used ones (#403).
+describe("CategorySelect when the chosen category is not among the first rows", () => {
+  const FIRST = "Sleep";
+  const RARE = "Stretching";
+  const NEW = "Growth";
+  const PREVIEW = ".category-select-preview";
+  const CLEAR = { name: "Clear selected category" };
+
+  const row = (name: string) => ({
+    ...CATEGORY_DEFAULTS,
+    id: `id of ${name}`,
+    name,
+    metricCount: 0,
+    createdAt: AT,
+    updatedAt: AT,
+  });
+
+  /** Without a search only the first rows come back, as with more categories than fit on a page. */
+  const manyCategories = () => {
+    const state = { unsearched: 0 };
+    server.use(
+      http.get(CATEGORIES, ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        if (!q) state.unsearched += 1;
+        const items = q ? [RARE].filter((name) => name.toLowerCase().includes(q)) : [FIRST];
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { items: items.map(row), nextCursor: null, sort: SORT, limit: 15, q },
+        });
+      }),
+      http.post(CATEGORIES, () =>
+        HttpResponse.json(
+          { status: "success", message: "created", data: row(NEW) },
+          { status: 201 },
+        ),
+      ),
+    );
+    return state;
+  };
+
+  /** Keeps the choice, as the form does. */
+  const Picker = () => {
+    const [catId, setCatId] = useState<string>();
+    return (
+      <>
+        <label htmlFor="category">Category</label>
+        <CategorySelect id="category" catId={catId ?? null} onChange={setCatId} />
+      </>
+    );
+  };
+
+  /** Opens the list again, to see that the first rows are back: that is when the name went. */
+  const expectFirstRowsBack = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("combobox"));
+    await screen.findByRole("option", { name: new RegExp(FIRST) });
+    await user.keyboard("{Escape}");
+  };
+
+  it("keeps one that was found by searching, until it is cleared", async () => {
+    const user = userEvent.setup();
+    manyCategories();
+    const { container } = renderWithProviders(<Picker />);
+    await user.type(screen.getByRole("combobox"), "stretch");
+    await user.click(await screen.findByRole("option", { name: new RegExp(RARE) }));
+
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).toHaveTextContent(RARE);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.click(screen.getByRole("button", CLEAR));
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", CLEAR)).not.toBeInTheDocument();
+  });
+
+  it("keeps one that was just created", async () => {
+    const user = userEvent.setup();
+    manyCategories();
+    const { container } = renderWithProviders(<Picker />);
+    await user.type(screen.getByRole("combobox"), NEW);
+    await user.click(await screen.findByRole("option", { name: `Create "${NEW}"` }));
+
+    await expectFirstRowsBack(user);
+    expect(container.querySelector(PREVIEW)).toHaveTextContent(NEW);
   });
 });
