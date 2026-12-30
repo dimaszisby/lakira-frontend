@@ -99,6 +99,10 @@ describe("ResetPasswordForm integration", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: UPDATED_TITLE }),
     ).toBeInTheDocument();
+    // The reset ends them too, and nobody who forgot a password expects it (#397).
+    expect(
+      screen.getByText(/Invites you sent that nobody has accepted yet have stopped working\./),
+    ).toBeInTheDocument();
     expect(body).toHaveBeenCalledWith({
       token: TOKEN,
       password: PASSWORD,
