@@ -116,6 +116,7 @@ const CategorySelect = ({
     items: found,
     isPending,
     isFetching,
+    isFetchingNextPage,
     isError,
     hasNextPage,
     fetchNextPage,
@@ -150,6 +151,14 @@ const CategorySelect = ({
     trimmedQuery
       ? rows.find((row) => row.value?.toLowerCase() === trimmedQuery.toLowerCase())?.id
       : null;
+  const statusText =
+    status === "loading"
+      ? "Loading…"
+      : status === "empty" && !canCreate
+        ? "No categories found"
+        : isFetchingNextPage && status === "filled"
+          ? "Loading more…"
+          : null;
   const refusalText = refusal?.name === trimmedQuery ? refusal.message : null;
   const showSelectedPreview = selected !== null && !query && !open;
 
@@ -297,7 +306,7 @@ const CategorySelect = ({
         aria-label={LIST_LABEL}
         className="popover p-0"
       >
-        {/* Outside the list, which may hold only options. */}
+        {/* What is said stands outside the list, before or after it: the list may hold only options. */}
         {status === "error" ? (
           <div role="alert" className="listbox-empty">
             Categories couldn&apos;t be loaded.
@@ -309,9 +318,12 @@ const CategorySelect = ({
           </div>
         ) : null}
 
-        <ComboboxList ref={listRef} aria-label={LIST_LABEL} className="listbox">
-          {status === "loading" ? <div className="listbox-empty">Loading…</div> : null}
-
+        <ComboboxList
+          ref={listRef}
+          aria-label={LIST_LABEL}
+          aria-busy={status === "loading" || undefined}
+          className="listbox"
+        >
           {/* An option rather than a button, so that the arrow keys reach it from the field. */}
           {status === "error" ? (
             <ComboboxItem
@@ -340,10 +352,6 @@ const CategorySelect = ({
             </ComboboxItem>
           ))}
 
-          {status === "empty" && !canCreate ? (
-            <div className="listbox-empty">No categories found</div>
-          ) : null}
-
           {canCreate ? (
             <ComboboxItem
               className="listbox-item category-select-create"
@@ -357,11 +365,12 @@ const CategorySelect = ({
               {isCreating ? "Creating…" : `Create "${trimmedQuery}"`}
             </ComboboxItem>
           ) : null}
-
-          {isFetching && status === "filled" ? (
-            <div className="listbox-empty">Loading more…</div>
-          ) : null}
         </ComboboxList>
+
+        {/* Always there, so that a screen reader is told when the text in it changes. */}
+        <div role="status">
+          {statusText ? <div className="listbox-empty">{statusText}</div> : null}
+        </div>
       </ComboboxPopover>
     </div>
   );

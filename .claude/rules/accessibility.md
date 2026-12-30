@@ -22,7 +22,7 @@ What is built on it today: Modal (`Dialog`), Select, DateTimePicker (`Popover` p
 
 - **Render Ariakit radios as native inputs.** Ariakit only selects a radio on arrow-key focus when it is a real `<input type="radio">`. Rendered as a `<button>`, arrow keys move focus without changing the value. Wrap the input in a `<label>` and style the label.
 - **An error outside a page goes through `showError`** (`src/lib/show-error.ts`), never `toast.error`. It is an alert, stays until it is closed, and `Modal` keeps it from being `inert`, so a screen reader gets it over an open dialog too ([ADR-0087](../../docs/explanation/decisions/adr-0087-a-refusal-is-told-wherever-the-user-is.md)).
-- **A list box holds only options.** An action in it, such as "Try again" or "Create", is a `ComboboxItem`: the arrow keys miss a plain `<button>`, and axe refuses it. A message with a role goes outside the list. See `CategorySelect` (#382).
+- **A list box holds only options.** An action in it, such as "Try again" or "Create", is a `ComboboxItem`: the arrow keys miss a plain `<button>`, and axe refuses it. Any text goes outside the list, with a role or without: "Loading…" and "No categories found" too, since a list box with text and no option fails axe. See `CategorySelect` (#382, #429).
 
 ## Structure
 
