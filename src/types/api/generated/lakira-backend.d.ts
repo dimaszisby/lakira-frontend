@@ -1699,7 +1699,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Delete a metric category by ID */
+        /**
+         * Delete a metric category by ID
+         * @description The metrics in the category stay, with a null `categoryId`.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -2286,7 +2289,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Toggle goal achievement for metric settings */
+        /**
+         * Mark the goal of metric settings as achieved
+         * @description Sets `isAchieved`. Refused with 400 while `goalEnabled` is false, since there is no goal to have reached. The mark belongs to that goal: an update that changes its type, value or time frame, or turns goals off, sets `isAchieved` back to false.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -2299,7 +2305,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Goal achievement updated successfully */
+                /** @description Goal marked as achieved */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3855,7 +3861,7 @@ export interface components {
             originalMetricId?: string | null;
         };
         /**
-         * @description Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null. With `goalEnabled` or `alertEnabled` false, the values it governs are cleared, whatever is sent. When that flag is not sent, the stored one decides: while it is false, a `goalType`, `goalValue` or `alertThresholds` that is not null is refused with 400, and while it is true, a null one is.
+         * @description Send at least one field. With `timeFrameEnabled` true, or with either date and no `timeFrameEnabled`, `startDate` and `deadlineDate` are both required and not null, and `deadlineDate` must fall on a later UTC day than `startDate` (otherwise 400); each date is stored as its UTC day. With `timeFrameEnabled` false, both dates are cleared, whatever is sent. With `alertEnabled` true, `alertThresholds` is required and not null. With `goalEnabled` or `alertEnabled` false, the values it governs are cleared, whatever is sent. When that flag is not sent, the stored one decides: while it is false, a `goalType`, `goalValue` or `alertThresholds` that is not null is refused with 400, and while it is true, a null one is. A change of the goal's type, value or time frame sets `isAchieved` to false.
          * @example {
          *       "deadlineDate": "2024-02-01T00:00:00Z",
          *       "goalEnabled": true,
