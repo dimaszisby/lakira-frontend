@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ import type { MetricHeaderVM } from "@/features/metrics/view-models";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 const mockPush = jest.fn();
-let mockPathname = "/metrics/metric-1";
+let mockSegment: string | null = null;
 
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -39,7 +39,7 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
-  usePathname: () => mockPathname,
+  useSelectedLayoutSegment: () => mockSegment,
 }));
 
 const metricId = "metric-1";
@@ -88,8 +88,9 @@ const settings: MetricSettingsExtendedVM = {
   updatedAt: "2026-02-05T00:00:00.000Z",
 };
 
-function renderMetricDetailComposite(initialPath: string) {
-  mockPathname = initialPath;
+/** `segment` is the page under the metric's layout, as the router gives it: `null` for Overview. */
+function renderMetricDetailComposite(segment: string | null = null) {
+  mockSegment = segment;
 
   return renderWithProviders(
     <MetricDetailProvider value={{ metricId, header, settings }}>
@@ -104,11 +105,10 @@ function renderMetricDetailComposite(initialPath: string) {
 describe("Metric detail composite integration", () => {
   beforeEach(() => {
     mockPush.mockReset();
-    mockPathname = `/metrics/${metricId}`;
   });
 
   it("renders metric detail sections and marks the current tab active", async () => {
-    renderMetricDetailComposite(`/metrics/${metricId}/logs`);
+    renderMetricDetailComposite("logs");
 
     expect(screen.getByRole("link", { name: /metric library/i })).toHaveAttribute(
       "href",
@@ -131,8 +131,22 @@ describe("Metric detail composite integration", () => {
     expect(logsTab).toHaveAttribute("href", `/metrics/${metricId}/logs`);
   });
 
+  // That the router still gives the tab's segment under a dialog is checked in
+  // `cypress/e2e/stack/metric-tabs-behind-a-dialog.cy.ts`.
+  it.each([
+    { shown: "the metric's own page", segment: null, tab: "Overview" },
+    { shown: "its logs", segment: "logs", tab: "Logs" },
+    { shown: "its settings", segment: "settings", tab: "Settings" },
+    { shown: '"Edit Metric" with no page behind it', segment: "edit", tab: "Overview" },
+  ])("marks only $tab when the page is $shown", ({ segment, tab }) => {
+    renderMetricDetailComposite(segment);
+
+    const nav = screen.getByRole("navigation", { name: "Metric tabs" });
+    expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent(tab);
+  });
+
   it("names the page by the metric, in its one h1", () => {
-    renderMetricDetailComposite(`/metrics/${metricId}`);
+    renderMetricDetailComposite();
 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: METRIC_NAME })).toBeInTheDocument();
@@ -141,7 +155,7 @@ describe("Metric detail composite integration", () => {
   it("routes to edit screens from metric header and settings actions", async () => {
     const user = userEvent.setup();
 
-    renderMetricDetailComposite(`/metrics/${metricId}`);
+    renderMetricDetailComposite();
 
     await user.click(screen.getByRole("button", { name: /edit metric$/i }));
     expect(mockPush).toHaveBeenCalledWith(`/metrics/${metricId}/edit`);
@@ -151,7 +165,7 @@ describe("Metric detail composite integration", () => {
   });
 
   it("has no critical accessibility violations on metric detail composite", async () => {
-    const { container } = renderMetricDetailComposite(`/metrics/${metricId}`);
+    const { container } = renderMetricDetailComposite();
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   });
