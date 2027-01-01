@@ -122,6 +122,8 @@ export const authRoutes = {
   resetPassword: (token?: string | null) =>
     buildPath("/reset-password", token ? { token } : undefined),
   verifyEmail: (token?: string | null) => buildPath("/verify-email", token ? { token } : undefined),
+  confirmEmailChange: (token?: string | null) =>
+    buildPath("/confirm-email-change", token ? { token } : undefined),
 };
 
 /**

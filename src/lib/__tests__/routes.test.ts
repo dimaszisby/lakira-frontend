@@ -96,6 +96,8 @@ describe("authRoutes", () => {
     expect(authRoutes.resetPassword(null)).toBe("/reset-password");
     expect(authRoutes.verifyEmail("xyz")).toBe("/verify-email?token=xyz");
     expect(authRoutes.verifyEmail()).toBe("/verify-email");
+    expect(authRoutes.confirmEmailChange("xyz")).toBe("/confirm-email-change?token=xyz");
+    expect(authRoutes.confirmEmailChange()).toBe("/confirm-email-change");
   });
 
   it("returns the static account paths", () => {

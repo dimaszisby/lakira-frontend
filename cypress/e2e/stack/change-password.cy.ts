@@ -6,7 +6,8 @@ import { newUser, preflightStack, registerUser, signIn } from "../../support/sta
 // Needs the local stack: `npm run test:e2e:stack`.
 const NEW_PASSWORD = "e2e-stack-password-changed";
 
-const field = (name: string) => `input[name="${name}"]`;
+// The form above it asks for the current password too (#418).
+const field = (name: string) => `form[aria-label="Change password"] input[name="${name}"]`;
 
 const changePassword = (current: string, next: string) => {
   cy.get(field("currentPassword")).clear().type(current);

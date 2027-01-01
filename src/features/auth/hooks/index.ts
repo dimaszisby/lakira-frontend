@@ -1,4 +1,6 @@
+export { useChangeEmailMutation } from "./change-email.mutation";
 export { useChangePasswordMutation } from "./change-password.mutation";
+export { useConfirmEmailChangeMutation } from "./confirm-email-change.mutation";
 export { useEndSessionMutation } from "./end-session.mutation";
 export { useForgotPasswordMutation } from "./forgot-password.mutation";
 export { useLoginUserMutation } from "./login.mutation";

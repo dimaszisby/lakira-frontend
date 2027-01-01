@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import SignOutControl from "@/components/layout/SignOutControl";
 import { APP_NAME } from "@/constants/app";
+import ChangeEmailForm from "@/features/auth/components/ChangeEmailForm";
 import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import EmailVerificationNotice from "@/features/auth/components/EmailVerificationNotice";
 import SessionsCard from "@/features/auth/components/SessionsCard";
@@ -115,6 +116,8 @@ const AccountPage = () => {
           <ThemeSwitcher />
         </CardContent>
       </Card>
+
+      <ChangeEmailForm currentEmail={data.email} />
 
       <ChangePasswordForm />
 

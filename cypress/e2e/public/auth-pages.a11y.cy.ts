@@ -10,6 +10,7 @@ const PUBLIC_PAGES: readonly { path: string; label: string; status?: number }[] 
   { path: "/forgot-password", label: "forgot password" },
   { path: "/reset-password", label: "reset password, no token" },
   { path: "/verify-email", label: "verify email, no token" },
+  { path: "/confirm-email-change", label: "confirm new email, no token" },
   { path: "/invites/accept", label: "accept invite, no token" },
   { path: "/this-page-does-not-exist", label: "not found", status: 404 },
 ];

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactElement } from "react";
 
+import ChangeEmailForm from "@/features/auth/components/ChangeEmailForm";
 import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import EndSessionDialog from "@/features/auth/components/EndSessionDialog";
 import ForgotPasswordForm from "@/features/auth/components/ForgotPasswordForm";
@@ -61,6 +62,11 @@ const FORMS: FormCase[] = [
     form: "change password",
     element: <ChangePasswordForm />,
     fields: { ...PASSWORD_PAIR, currentPassword: PASSWORD },
+  },
+  {
+    form: "change email",
+    element: <ChangeEmailForm currentEmail="old@example.com" />,
+    fields: { currentPassword: PASSWORD, email: EMAIL },
   },
   {
     form: "end session",

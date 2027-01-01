@@ -20,11 +20,20 @@ export type ChangePasswordError = {
   onForm: string;
 };
 
+export type ChangeEmailError = {
+  /** For the current-password field. */
+  onCurrentPassword: string;
+  /** For the field with the new address. */
+  onEmail: string;
+  /** For the form as a whole. */
+  onForm: string;
+};
+
 const responseOf = (error: unknown) =>
   axios.isAxiosError<unknown>(error) ? error.response : undefined;
 
 /** What a 400 says about one field, or an empty string. */
-const fieldMessage = (error: unknown, name: "currentPassword" | "password"): string => {
+const fieldMessage = (error: unknown, name: "currentPassword" | "password" | "email"): string => {
   const response = responseOf(error);
   const data = response?.status === 400 ? response.data : undefined;
   const errors = isRecord(data) && Array.isArray(data.errors) ? (data.errors as unknown[]) : [];
@@ -68,4 +77,15 @@ export const changePasswordError = (error: unknown): ChangePasswordError => {
   const onNewPassword = fieldMessage(error, "password");
   const { onField, onForm } = passwordPromptError(error);
   return { onCurrentPassword: onField, onNewPassword, onForm: onNewPassword ? "" : onForm };
+};
+
+/**
+ * The same for the form that changes the email address. A 409 names no field, and it is about the
+ * address: another account uses it (#418).
+ */
+export const changeEmailError = (error: unknown): ChangeEmailError => {
+  const { onField, onForm } = passwordPromptError(error);
+  const isConflict = responseOf(error)?.status === 409;
+  const onEmail = fieldMessage(error, "email") || (isConflict ? onForm : "");
+  return { onCurrentPassword: onField, onEmail, onForm: onEmail ? "" : onForm };
 };
