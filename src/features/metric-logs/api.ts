@@ -5,6 +5,7 @@ import { withApiErrorHandling } from "@/services/api/withApiErrorHandling";
 import type {
   CreateMetricLogRequestDTO,
   GenerateDummyMetricLogsRequestDTO,
+  GenerateDummyMetricLogsResponseDTO,
   MetricLogResponseDTO,
   PaginatedMetricLogListResponseDTO,
   UpdateMetricLogRequestDTO,
@@ -168,11 +169,12 @@ export const deleteMetricLog = async (
  * * ===== API Endopoints for Testing Purposes =====
  */
 
+/** Answers before the logs are written when the backend has its queue on (#436). */
 export const createMetricLogDummy = async (
   metric: GenerateDummyMetricLogsRequestDTO,
-): Promise<{ logs: MetricLogResponseDTO[] }> => {
+): Promise<GenerateDummyMetricLogsResponseDTO> => {
   return withApiErrorHandling(async () => {
-    const response = await api.post<ApiResponse<{ logs: MetricLogResponseDTO[] }>>(
+    const response = await api.post<ApiResponse<GenerateDummyMetricLogsResponseDTO>>(
       `${BASE_URL}/${metric.metricId}/dummy`,
       metric,
     );

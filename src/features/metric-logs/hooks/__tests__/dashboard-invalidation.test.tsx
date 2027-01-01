@@ -21,7 +21,12 @@ import { useUpdateMetricLog } from "../update.mutation";
  */
 jest.mock("../../api", () => ({
   createMetricLog: jest.fn().mockResolvedValue({ id: "log-1" }),
-  createMetricLogDummy: jest.fn().mockResolvedValue([]),
+  createMetricLogDummy: jest.fn().mockResolvedValue({ jobId: "job-1" }),
+  // The metric's logs before the request, and after it.
+  getMetricLogsListViaCursor: jest
+    .fn()
+    .mockResolvedValueOnce({ totalCount: 0 })
+    .mockResolvedValue({ totalCount: 5 }),
   updateMetricLog: jest.fn().mockResolvedValue({ id: "log-1" }),
   deleteMetricLog: jest.fn().mockResolvedValue(undefined),
 }));
