@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { delay, http, HttpResponse } from "msw";
@@ -533,12 +533,65 @@ describe("CategorySelect when the chosen category is not among the first rows", 
     await expectFirstRowsBack(user);
     expect(container.querySelector(PREVIEW)).toHaveTextContent(NEW);
   });
+
+  // The preview is hidden from screen readers, and the input under it is empty (#440).
+  describe("for a screen reader", () => {
+    const NONE = "No category chosen";
+
+    it("says which one is chosen, created or cleared, in the same status each time", async () => {
+      const user = userEvent.setup();
+      manyCategories();
+      const { container } = renderWithProviders(<Picker />);
+      const field = screen.getByRole("combobox");
+      expect(field).toHaveAccessibleDescription(NONE);
+      // Only a change inside an element that was there before is read out.
+      const status = screen.getByText(NONE);
+      expect(status).toHaveAttribute("role", "status");
+
+      await user.type(field, "stretch");
+      await user.click(await screen.findByRole("option", { name: new RegExp(RARE) }));
+      expect(field).toHaveAccessibleDescription(`Chosen category: ${RARE}`);
+      expect(status).toHaveTextContent(RARE);
+      expect(await axe(container)).toHaveNoViolations();
+
+      // Still the truth while another one is typed.
+      await user.type(field, NEW);
+      expect(status).toHaveTextContent(RARE);
+      await user.click(await screen.findByRole("option", { name: `Create "${NEW}"` }));
+      await waitFor(() => expect(status).toHaveTextContent(`Chosen category: ${NEW}`));
+
+      await user.click(screen.getByRole("button", CLEAR));
+      expect(status).toHaveTextContent(NONE);
+      expect(field).toHaveAccessibleDescription(NONE);
+      expect(status).toBeInTheDocument();
+    });
+
+    it("does not say that none is chosen when it does not know the name", () => {
+      manyCategories();
+      renderWithProviders(
+        <>
+          <p id="hint">Optional</p>
+          <label htmlFor="category">Category</label>
+          <CategorySelect
+            id="category"
+            catId="unknown"
+            onChange={jest.fn()}
+            aria-describedby="hint"
+          />
+        </>,
+      );
+
+      expect(screen.getByRole("combobox")).toHaveAccessibleDescription(/^Optional\s*$/);
+    });
+  });
 });
 
 // The texts stood in the list box, which axe refuses when it holds no option (#429).
 describe("CategorySelect when its list has something to say", () => {
   const LOADING = "Loading…";
   const LOADING_MORE = "Loading more…";
+  /** The field has a status of its own, for the chosen category. */
+  const popupStatus = () => within(screen.getByRole("dialog")).getByRole("status");
 
   /** A first page, or nothing for a search. What is `held` never answers. */
   const answering = ({ held }: { held?: "search" | "next page" } = {}) =>
@@ -574,7 +627,7 @@ describe("CategorySelect when its list has something to say", () => {
 
     await user.type(screen.getByRole("combobox"), typed);
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(text));
+    await waitFor(() => expect(popupStatus()).toHaveTextContent(text));
     const list = screen.getByRole("listbox");
     expect(list).toBeEmptyDOMElement();
     expect(list.getAttribute("aria-busy")).toBe(text === LOADING ? "true" : null);
@@ -587,11 +640,11 @@ describe("CategorySelect when its list has something to say", () => {
     const { container } = renderPicker();
     await user.click(screen.getByRole("combobox"));
     await screen.findByRole("option", { name: /health/i });
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(popupStatus()).toBeEmptyDOMElement();
 
     fireEvent.scroll(screen.getByRole("listbox"));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(LOADING_MORE));
+    await waitFor(() => expect(popupStatus()).toHaveTextContent(LOADING_MORE));
     expect(screen.getByRole("listbox")).not.toHaveTextContent(LOADING_MORE);
     expect(await axe(container)).toHaveNoViolations();
   });

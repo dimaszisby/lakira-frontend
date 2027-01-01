@@ -86,6 +86,23 @@ describe("The metrics of a category", () => {
     });
   };
 
+  /** The text the browser hands a screen reader with the Category field, after its name (#440). */
+  const expectDescription = (text: string) => {
+    const field = `document.querySelector("iframe.aut-iframe").contentDocument
+      .querySelector('${DIALOG} input[role="combobox"]')`;
+    const ask = (command: string, params: object) =>
+      Cypress.automation("remote:debugger:protocol", { command, params });
+    cy.get(`${DIALOG} .sr-only[role="status"]`).should("have.text", text);
+    cy.then(async () => {
+      const { result } = await ask("Runtime.evaluate", { expression: field });
+      const { nodes } = await ask("Accessibility.getPartialAXTree", {
+        objectId: result.objectId,
+        fetchRelatives: false,
+      });
+      return nodes[0].description?.value as string;
+    }).should("equal", text);
+  };
+
   before(() => {
     preflightStack();
     registerUser(user);
@@ -274,10 +291,13 @@ describe("The metrics of a category", () => {
     cy.contains("tr", "Stretch").should(VISIBLE);
     cy.viewport(390, 844);
     pressOnCard("Stretch", "Edit");
+    expectDescription(`Chosen category: ${from}`);
     cy.get(DIALOG).find('button[aria-label="Clear selected category"]').click();
+    expectDescription("No category chosen");
     cy.get(DIALOG).find('input[role="combobox"]').type(to);
     cy.contains(OPTION, to).click();
     cy.get(DIALOG).find(PICKER).should(CONTAINS, to);
+    expectDescription(`Chosen category: ${to}`);
     cy.get(SAVE).click();
     cy.get(DIALOG).should(GONE);
 
