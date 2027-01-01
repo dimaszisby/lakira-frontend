@@ -13,6 +13,7 @@ import type {
 import { metricSettingsFormSchema } from "@/features/metric-settings/form";
 import { useCreateMetricSettings, useUpdateMetricSettings } from "@/features/metric-settings/hooks";
 import type { MetricSettingsExtendedVM } from "@/features/metric-settings/view-models";
+import { useFreshDefaults } from "@/hooks/useFreshDefaults";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
@@ -72,6 +73,12 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
     [initialSettings, metricId],
   );
 
+  const form = useForm<MetricSettingsFormFields, unknown, MetricSettingsFormInputs>({
+    resolver: zodResolver(metricSettingsFormSchema),
+    mode: "onChange",
+    defaultValues: defaults,
+    shouldUnregister: true,
+  });
   const {
     register,
     handleSubmit,
@@ -80,16 +87,9 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
     setValue,
     formState: { errors, isSubmitting, isValid },
     control,
-  } = useForm<MetricSettingsFormFields, unknown, MetricSettingsFormInputs>({
-    resolver: zodResolver(metricSettingsFormSchema),
-    mode: "onChange",
-    defaultValues: defaults,
-    shouldUnregister: true,
-  });
+  } = form;
 
-  useEffect(() => {
-    reset(defaults);
-  }, [defaults, reset]);
+  useFreshDefaults(form, defaults);
 
   const goalEnabled = useWatch({ control, name: "goalEnabled" });
   const goalType = useWatch({ control, name: "goalType" });

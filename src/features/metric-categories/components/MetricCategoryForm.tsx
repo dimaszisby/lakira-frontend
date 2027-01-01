@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FloppyDisk, Folder, Trash } from "@phosphor-icons/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { CATEGORY_DEFAULTS } from "@/features/metric-categories/constants";
@@ -17,6 +17,7 @@ import type {
 } from "@/features/metric-categories/types";
 import { metricCategoryFormSchema } from "@/features/metric-categories/types";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
+import { useFreshDefaults } from "@/hooks/useFreshDefaults";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
@@ -55,21 +56,20 @@ const MetricCategoryForm = ({ onClose, onDeleted, onRefused, initialCategory, ti
 
   const defaults = useMemo(() => makeDefaults(initialCategory), [initialCategory, makeDefaults]);
 
+  const form = useForm<MetricCategoryFormFields, unknown, MetricCategoryFormInput>({
+    resolver: zodResolver(metricCategoryFormSchema),
+    mode: "onChange",
+    defaultValues: defaults,
+  });
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting, isValid },
     control,
-  } = useForm<MetricCategoryFormFields, unknown, MetricCategoryFormInput>({
-    resolver: zodResolver(metricCategoryFormSchema),
-    mode: "onChange",
-    defaultValues: defaults,
-  });
+  } = form;
 
-  useEffect(() => {
-    reset(defaults);
-  }, [defaults, reset]);
+  useFreshDefaults(form, defaults);
 
   const { createMetricCategory, isPending: isCreating } = useCreateMetricCategory();
 

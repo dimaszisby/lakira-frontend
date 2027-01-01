@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FloppyDisk, Lightning, Trash } from "@phosphor-icons/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { DefaultValues } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
 
@@ -14,6 +14,7 @@ import {
 import type { LogFormFields, LogFormInputs } from "@/features/metric-logs/types";
 import { logFormSchema } from "@/features/metric-logs/types";
 import type { MetricLogVM } from "@/features/metric-logs/view-models";
+import { useFreshDefaults } from "@/hooks/useFreshDefaults";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
@@ -56,21 +57,20 @@ const MetricLogForm = ({ onClose, onRefused, metricId, unit, initialLog }: Props
 
   const defaults = useMemo(() => makeDefaults(initialLog), [initialLog, makeDefaults]);
 
+  const form = useForm<LogFormFields, unknown, LogFormInputs>({
+    resolver: zodResolver(logFormSchema),
+    mode: "onChange",
+    defaultValues: defaults,
+  });
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting, isValid },
     control,
-  } = useForm<LogFormFields, unknown, LogFormInputs>({
-    resolver: zodResolver(logFormSchema),
-    mode: "onChange",
-    defaultValues: defaults,
-  });
+  } = form;
 
-  useEffect(() => {
-    reset(defaults);
-  }, [defaults, reset]);
+  useFreshDefaults(form, defaults);
 
   const { createMetricLog, isPending: isCreating } = useCreateMetricLog();
 
