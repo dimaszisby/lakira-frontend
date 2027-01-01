@@ -21,6 +21,15 @@ const TRY_AGAIN = { name: "Try again" };
 const CATEGORIES = "/api/proxy/metric-categories";
 const ACTIVE = "data-active-item";
 
+const row = (name: string) => ({
+  ...CATEGORY_DEFAULTS,
+  id: `id of ${name}`,
+  name,
+  metricCount: 0,
+  createdAt: AT,
+  updatedAt: AT,
+});
+
 /** The picker's backend, with one category. The test decides whether its requests fail. */
 const backend = () => {
   const state = { fails: true };
@@ -67,6 +76,17 @@ const renderPicker = (onChange = jest.fn()) => {
       </form>,
     ),
   };
+};
+
+/** Keeps the choice, as the form does. */
+const Picker = ({ initial }: { initial?: string }) => {
+  const [catId, setCatId] = useState(initial);
+  return (
+    <>
+      <label htmlFor="category">Category</label>
+      <CategorySelect id="category" catId={catId ?? null} onChange={setCatId} />
+    </>
+  );
 };
 
 /**
@@ -455,15 +475,6 @@ describe("CategorySelect when the chosen category is not among the first rows", 
   const PREVIEW = ".category-select-preview";
   const CLEAR = { name: "Clear selected category" };
 
-  const row = (name: string) => ({
-    ...CATEGORY_DEFAULTS,
-    id: `id of ${name}`,
-    name,
-    metricCount: 0,
-    createdAt: AT,
-    updatedAt: AT,
-  });
-
   /** Without a search only the first rows come back, as with more categories than fit on a page. */
   const manyCategories = () => {
     const state = { unsearched: 0 };
@@ -486,17 +497,6 @@ describe("CategorySelect when the chosen category is not among the first rows", 
       ),
     );
     return state;
-  };
-
-  /** Keeps the choice, as the form does. */
-  const Picker = () => {
-    const [catId, setCatId] = useState<string>();
-    return (
-      <>
-        <label htmlFor="category">Category</label>
-        <CategorySelect id="category" catId={catId ?? null} onChange={setCatId} />
-      </>
-    );
   };
 
   /** Opens the list again, to see that the first rows are back: that is when the name went. */
@@ -647,5 +647,67 @@ describe("CategorySelect when its list has something to say", () => {
     await waitFor(() => expect(popupStatus()).toHaveTextContent(LOADING_MORE));
     expect(screen.getByRole("listbox")).not.toHaveTextContent(LOADING_MORE);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+// The chosen row had only a tint, so a screen reader read it like every other one (#455).
+describe("CategorySelect when its list holds the chosen category", () => {
+  const SLEEP = /Sleep/;
+  const WALKING = /Walking/;
+  const SELECTED = "aria-selected";
+
+  const option = (name: RegExp) => screen.findByRole("option", { name });
+  const selectedRows = () => screen.queryAllByRole("option", { selected: true });
+
+  /** Opens a picker that starts with "Walking", the second of its two categories. */
+  const openList = async () => {
+    server.use(
+      http.get(CATEGORIES, ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        const names = ["Sleep", "Walking"].filter((name) => name.toLowerCase().includes(q));
+        return HttpResponse.json({
+          status: "success",
+          message: "ok",
+          data: { items: names.map(row), nextCursor: null, sort: SORT, limit: 15, q },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Picker initial={row("Walking").id} />);
+    await user.click(screen.getByRole("combobox"));
+    await option(WALKING);
+    return user;
+  };
+
+  it("says which row is the chosen one, and marks it with more than a colour", async () => {
+    const user = await openList();
+    expect(selectedRows()).toEqual([await option(WALKING)]);
+    expect(await option(SLEEP)).toHaveAttribute(SELECTED, "false");
+    expect((await option(WALKING)).querySelector("svg")).toBeInTheDocument();
+    expect((await option(SLEEP)).querySelector("svg")).not.toBeInTheDocument();
+    expect(await axe(screen.getByRole("dialog"))).toHaveNoViolations();
+
+    await user.click(await option(SLEEP));
+    await user.click(screen.getByRole("combobox"));
+    expect(await option(SLEEP)).toHaveAttribute(SELECTED, "true");
+    expect(selectedRows()).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Clear selected category" }));
+    await user.click(screen.getByRole("combobox"));
+    expect(await option(SLEEP)).toHaveAttribute(SELECTED, "false");
+    expect(selectedRows()).toHaveLength(0);
+  });
+
+  it("does not select a row that the arrow keys only pass", async () => {
+    const user = await openList();
+    await arrowDownTo(user, await option(SLEEP));
+    expect(selectedRows()).toEqual([await option(WALKING)]);
+  });
+
+  it("does not present the offer to create one as a choice", async () => {
+    const user = await openList();
+    await user.type(screen.getByRole("combobox"), "walk");
+    expect(await option(/^Create/)).not.toHaveAttribute(SELECTED);
+    expect(await option(WALKING)).toHaveAttribute(SELECTED, "true");
   });
 });

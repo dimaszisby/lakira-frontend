@@ -36,6 +36,7 @@ jest.mock("@ariakit/react", () => {
   type MockComboboxPopoverProps = React.HTMLAttributes<HTMLDivElement> & {
     children?: React.ReactNode;
     sameWidth?: boolean;
+    getAnchorRect?: unknown;
     autoFocusOnHide?: boolean;
     gutter?: number;
     store?: unknown;
@@ -86,6 +87,7 @@ jest.mock("@ariakit/react", () => {
     ComboboxPopover: ({ children, ...props }: MockComboboxPopoverProps) => {
       const {
         sameWidth: _sameWidth,
+        getAnchorRect: _getAnchorRect,
         autoFocusOnHide: _autoFocusOnHide,
         gutter: _gutter,
         store: _store,
@@ -106,6 +108,7 @@ jest.mock("@ariakit/react", () => {
         </button>
       );
     },
+    ComboboxItemCheck: () => null,
   };
 });
 

@@ -86,21 +86,42 @@ describe("The metrics of a category", () => {
     });
   };
 
-  /** The text the browser hands a screen reader with the Category field, after its name (#440). */
-  const expectDescription = (text: string) => {
-    const field = `document.querySelector("iframe.aut-iframe").contentDocument
-      .querySelector('${DIALOG} input[role="combobox"]')`;
+  /** What the browser hands a screen reader about an element, which `find` names in its page. */
+  const accessibilityOf = (find: string) => {
     const ask = (command: string, params: object) =>
       Cypress.automation("remote:debugger:protocol", { command, params });
-    cy.get(`${DIALOG} .sr-only[role="status"]`).should("have.text", text);
-    cy.then(async () => {
-      const { result } = await ask("Runtime.evaluate", { expression: field });
+    return cy.then(async () => {
+      const { result } = await ask("Runtime.evaluate", {
+        expression: `document.querySelector("iframe.aut-iframe").contentDocument${find}`,
+      });
       const { nodes } = await ask("Accessibility.getPartialAXTree", {
         objectId: result.objectId,
         fetchRelatives: false,
       });
-      return nodes[0].description?.value as string;
-    }).should("equal", text);
+      return nodes[0] as {
+        description?: { value: string };
+        properties?: { name: string; value: { value: unknown } }[];
+      };
+    });
+  };
+
+  /** What is said with the Category field, after its name (#440). */
+  const expectDescription = (text: string) => {
+    cy.get(`${DIALOG} .sr-only[role="status"]`).should("have.text", text);
+    accessibilityOf(`.querySelector('${DIALOG} input[role="combobox"]')`).should((node) => {
+      expect(node.description?.value).to.equal(text);
+    });
+  };
+
+  /** Whether the category's row in the open list is said to be the chosen one (#455). */
+  const expectSelected = (category: string, isSelected: boolean) => {
+    accessibilityOf(
+      `.evaluate('//*[@role="option"][contains(., "${category}")]',
+        document.querySelector("iframe.aut-iframe").contentDocument, null, 9).singleNodeValue`,
+    ).should((node) => {
+      const selected = node.properties?.find(({ name }) => name === "selected");
+      expect(selected?.value.value, `${category} is selected`).to.equal(isSelected);
+    });
   };
 
   before(() => {
@@ -292,6 +313,15 @@ describe("The metrics of a category", () => {
     cy.viewport(390, 844);
     pressOnCard("Stretch", "Edit");
     expectDescription(`Chosen category: ${from}`);
+    cy.get(DIALOG).find('input[role="combobox"]').click();
+    cy.contains(OPTION, to).should(VISIBLE);
+    expectSelected(from, true);
+    expectSelected(to, false);
+    // A browser takes the active row for the selected one when the page does not say.
+    arrowDownTo(() => cy.contains(OPTION, to), 15);
+    cy.contains(OPTION, to).should(HAS_ATTR, ACTIVE);
+    expectSelected(to, false);
+    expectSelected(from, true);
     cy.get(DIALOG).find('button[aria-label="Clear selected category"]').click();
     expectDescription("No category chosen");
     cy.get(DIALOG).find('input[role="combobox"]').type(to);

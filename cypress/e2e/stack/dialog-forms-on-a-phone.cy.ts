@@ -160,6 +160,15 @@ describe("The forms in a dialog on a phone", () => {
     shouldHoldItsText(`${DIALOG} .picker-value span`);
   });
 
+  // The list was only as wide as the text input in the field, so it read "Sl…" (#455).
+  it("shows the names in the category list on the narrowest phone", () => {
+    cy.viewport(320, 800);
+    cy.visitInTheme("/metrics/new", THEME);
+    cy.get(`${DIALOG} input[role="combobox"]`).click();
+    cy.get("[role=option] .truncate").should(VISIBLE);
+    shouldHoldItsText("[role=option] .truncate");
+  });
+
   for (const width of WIDTHS) {
     it(`keeps the width of the metric form when a message appears, at ${width} px`, () => {
       cy.viewport(width, TALL);

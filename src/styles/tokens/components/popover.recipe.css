@@ -48,14 +48,12 @@
     background-color: hsl(var(--listbox-item-active-bg));
   }
 
-  .listbox-item[aria-selected="true"],
-  .listbox-item[data-selected] {
+  .listbox-item[aria-selected="true"] {
     background-color: hsl(var(--listbox-item-selected) / var(--selected-tint-alpha));
     color: hsl(var(--listbox-item-selected-fg));
   }
 
-  .listbox-item[aria-selected="true"][data-active-item],
-  .listbox-item[data-selected][data-active-item] {
+  .listbox-item[aria-selected="true"][data-active-item] {
     background-color: hsl(var(--listbox-item-selected) / calc(var(--selected-tint-alpha) * 1.6));
   }
 
