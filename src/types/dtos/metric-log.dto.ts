@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import type { components } from "@/types/api/generated/lakira-backend";
 import type { generateDummyMetricLogsSchema } from "@/types/api/zod-metric-log.schema";
 
 import type { ISODateTimeString } from "../../generics/date/aliases";
@@ -80,3 +81,7 @@ export type UpdateMetricLogRequestDTO = {
 export type GenerateDummyMetricLogsRequestDTO = z.infer<
   typeof generateDummyMetricLogsSchema.shape.body
 >;
+
+/** A job's id, and no logs: the backend may write them after it has answered. */
+export type GenerateDummyMetricLogsResponseDTO =
+  components["schemas"]["GenerateDummyMetricLogsResponse"];

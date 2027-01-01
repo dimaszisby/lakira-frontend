@@ -146,19 +146,29 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
     [deleteLogAsync],
   );
 
-  const { createMetricLogDummy } = useCreateMetricLogDummy();
+  const {
+    createMetricLogDummy,
+    isPending: isCreatingDummy,
+    isLate: isDummyLate,
+    error: createDummyError,
+  } = useCreateMetricLogDummy();
   const dummyLogAsync = useCallback(async () => {
     if (!isDummyActionsEnabled) return;
     try {
       await createMetricLogDummy({ count: 5, metricId });
-    } catch (error) {
-      console.error("Form submission error:", error);
+    } catch {
+      // Shown through `createDummyError`.
     }
   }, [createMetricLogDummy, metricId]);
 
   const handleDummyCreateClick = useCallback(() => {
     void dummyLogAsync();
   }, [dummyLogAsync]);
+
+  const dummyErrorMsg = useMemo(
+    () => (createDummyError ? handleApiError(createDummyError).join(", ") : ""),
+    [createDummyError],
+  );
 
   const status = listStatus(pages);
 
@@ -172,9 +182,9 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
               variant="secondary"
               size="sm"
               onClick={handleDummyCreateClick}
-              aria-label="Generate Dummy"
+              loading={isCreatingDummy}
             >
-              Generate Dummy
+              {isCreatingDummy ? "Saving..." : "Generate Dummy"}
             </Button>
           ) : null}
         </section>
@@ -199,6 +209,17 @@ const MetricLogsClient = ({ initialParams }: MetricLogsClientProps) => {
           </Button>
         </section>
       </CardHeader>
+
+      {dummyErrorMsg ? (
+        <p role="alert" className="text-sm text-status-error">
+          {dummyErrorMsg}
+        </p>
+      ) : null}
+      {isDummyLate ? (
+        <p role="status" className="text-sm text-ink-secondary">
+          The logs aren&apos;t there yet. Load the page again in a moment.
+        </p>
+      ) : null}
 
       <KeepHeight isLoading={status === "loading"} className="gap-5">
         {status === "loading" ? (
