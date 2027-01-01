@@ -16,6 +16,7 @@ import {
   useMetricNameLookup,
   useUpdateMetric,
 } from "@/features/metrics/hooks";
+import { useFreshDefaults } from "@/hooks/useFreshDefaults";
 import { cn } from "@/lib/cn";
 import { handleApiError } from "@/services/api/handleApiError";
 import { refusalMessage } from "@/services/api/refusalMessage";
@@ -54,8 +55,6 @@ export const MetricForm = ({
   const formTitle = isEditMode ? "Edit Metric" : "Add Metric";
 
   const startCategory = initialMetric ? initialMetric.category : initialCategory;
-  // Its id and not the object, which is a new one whenever the page behind refreshes: the reset
-  // below would then wipe what the user has typed.
   const startCategoryId = startCategory?.id;
 
   const makeDefaults = useCallback(
@@ -75,6 +74,11 @@ export const MetricForm = ({
     [initialMetric, startCategoryId, makeDefaults],
   );
 
+  const form = useForm<MetricFormFields, unknown, MetricFormInputs>({
+    resolver: zodResolver(metricFormSchema),
+    mode: "onChange",
+    defaultValues: defaults,
+  });
   const {
     register,
     handleSubmit,
@@ -83,15 +87,9 @@ export const MetricForm = ({
     setError,
     clearErrors,
     control,
-  } = useForm<MetricFormFields, unknown, MetricFormInputs>({
-    resolver: zodResolver(metricFormSchema),
-    mode: "onChange",
-    defaultValues: defaults,
-  });
+  } = form;
 
-  useEffect(() => {
-    reset(defaults);
-  }, [defaults, reset]);
+  useFreshDefaults(form, defaults);
 
   const nameValue = useWatch({ control, name: "name" }) ?? "";
   const [debouncedName, setDebouncedName] = useState(nameValue);
