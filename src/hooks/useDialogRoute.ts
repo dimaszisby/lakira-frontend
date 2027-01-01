@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useTransition } from "react";
 import { isProtectedAppPath } from "@/lib/auth-paths";
 import { isOpenedFromApp } from "@/lib/dialog-origin";
 import { isNavigationOnItsWay } from "@/lib/navigation-on-its-way";
-import { dialogPage } from "@/lib/routes";
+import { dialogPage, isWithin } from "@/lib/routes";
 import { showError } from "@/lib/show-error";
 
 type Deleted = {
@@ -13,9 +13,6 @@ type Deleted = {
   /** The list to show in its place, given the query of that page. */
   listHref: (query: URLSearchParams) => string;
 };
-
-const isWithin = (pathname: string, page: string): boolean =>
-  pathname === page || pathname.startsWith(`${page}/`);
 
 /**
  * The ways out of a dialog that has an address of its own.

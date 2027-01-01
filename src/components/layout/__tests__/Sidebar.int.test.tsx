@@ -5,6 +5,7 @@ import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import type { SidebarProps } from "@/components/layout/type";
 import { navItems } from "@/components/layout/type";
+import { ADDRESSES_BY_ENTRY, markedEntries } from "@/src/test-utils/navigation-marks";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 jest.mock("next/link", () => {
@@ -47,6 +48,19 @@ describe("Sidebar integration", () => {
     expect(metricLinks.some((link) => link.getAttribute("aria-current") === "page")).toBe(true);
   });
 
+  // It marked an entry only on that entry's own address, so nothing behind a dialog (#444).
+  it.each(ADDRESSES_BY_ENTRY)("marks only %s on %s", (entry, pathname) => {
+    renderSidebar({ pathname });
+
+    expect(markedEntries()).toEqual([entry]);
+  });
+
+  it("marks nothing on an address that only starts with the same letters", () => {
+    renderSidebar({ pathname: "/metrics-archive" });
+
+    expect(markedEntries()).toEqual([]);
+  });
+
   // The confirmation and its cases moved to `SignOutControl.test.tsx` (kit `mobile-sign-out`).
   // The drawer that held a second, off-screen copy of every control is gone (D-01, register F-49).
   it("renders one sign-out control and no mobile drawer", () => {
@@ -59,7 +73,7 @@ describe("Sidebar integration", () => {
   });
 
   it("has no critical accessibility violations", async () => {
-    const { container } = renderSidebar();
+    const { container } = renderSidebar({ pathname: "/metrics/m-1/edit" });
 
     const results = await axe(container);
     expect(results).toHaveNoViolations();

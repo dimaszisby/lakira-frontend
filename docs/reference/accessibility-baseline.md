@@ -243,7 +243,8 @@ The components, all in `src/components/layout/`: `Sidebar.tsx` renders
 `SideBarNavigationItems.tsx` for the desktop sidebar, from the `lg` breakpoint up, and
 `BottomNavigationBar.tsx` is the only navigation below it. There is no mobile drawer
 ([ADR-0033](../explanation/decisions/adr-0033-sign-out-lives-on-the-account-page-below-lg.md)). There is no helper hook: each
-compares the current pathname with the item's link and sets `aria-current="page"` on the match.
+sets `aria-current="page"` on the item whose link is the current pathname or lies above it (`isWithin` in
+`src/lib/routes.ts`), so a page below a list, or a dialog over it, keeps the list's item marked (#444).
 
 ### 7.2 Tables & Data Grids
 

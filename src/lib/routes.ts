@@ -173,6 +173,10 @@ export const dialogPage = (pathname: string): string =>
     // A category's metrics are listed on its own page and have none of their own.
     .replace(/^(\/metric-categories\/[^/]+)\/metrics$/, "$1");
 
+/** Whether an address is that of a page, or lies below it: a page under it, or its dialog. */
+export const isWithin = (pathname: string, page: string): boolean =>
+  pathname === page || pathname.startsWith(`${page}/`);
+
 export const dashboardRoute = (params?: QueryParams) => buildPath("/dashboard", params);
 
 export type AuthRoutes = typeof authRoutes;

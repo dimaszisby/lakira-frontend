@@ -3,6 +3,7 @@ import {
   buildPath,
   dashboardRoute,
   dialogPage,
+  isWithin,
   metricCategoryRoutes,
   metricRoutes,
 } from "@/lib/routes";
@@ -147,6 +148,18 @@ describe("dialogPage", () => {
     ],
   ])("finds the page of the dialog for %s", (_dialog, address, page) => {
     expect(dialogPage(address)).toBe(page);
+  });
+});
+
+describe("isWithin", () => {
+  it.each([
+    ["the page itself", "/metrics", true],
+    ["a dialog over it", "/metrics/new", true],
+    ["a page below it", "/metrics/m-1/logs", true],
+    ["a page that starts with the same letters", "/metrics-archive", false],
+    ["the page above it", "/", false],
+  ])("tells whether an address is within a page: %s", (_case, pathname, expected) => {
+    expect(isWithin(pathname, metricRoutes.list())).toBe(expected);
   });
 });
 

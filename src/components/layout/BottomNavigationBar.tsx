@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cn } from "@/lib/cn";
+import { isWithin } from "@/lib/routes";
 
 import type { NavigationListProps } from "./type";
 
@@ -27,8 +28,7 @@ const BottomNavigationBar: React.FC<NavigationListProps> = ({
           what is left: with equal tabs, padding and gaps, a 360 px screen cut Account off (#337). */}
       <ul className="flex w-full items-center justify-between sm:gap-1">
         {navItems.map((item) => {
-          const isActive =
-            pathname === item.href || (pathname.startsWith(item.href) && item.href !== "/");
+          const isActive = isWithin(pathname, item.href);
 
           return (
             <li key={item.href} className="flex-auto sm:flex-1">
