@@ -32,7 +32,7 @@ export const createMetricSettingsSchema = z.object({
     .refine(
       (data) => {
         if (data.goalEnabled) {
-          return data.goalType !== null && data.goalValue !== null;
+          return data.goalType != null && data.goalValue != null;
         }
         return true;
       },

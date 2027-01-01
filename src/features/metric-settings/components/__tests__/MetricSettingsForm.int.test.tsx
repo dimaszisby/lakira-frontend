@@ -275,111 +275,150 @@ describe("MetricSettingsForm integration", () => {
     }
   });
 
-  it("defaults goal type to incremental when goal is enabled and submitted", async () => {
-    const user = userEvent.setup();
-    const onClose = jest.fn();
-    const createPayloadSpy = jest.fn();
+  // Strict Mode, as in `next dev`, mounts a new field twice, and the form library drops the field's
+  // value in between. The form showed "Incremental" then, and did not send it (#447).
+  describe.each([{ reactStrictMode: false }, { reactStrictMode: true }])(
+    "the goal type, with Strict Mode $reactStrictMode",
+    ({ reactStrictMode }) => {
+      it("defaults goal type to incremental when goal is enabled and submitted", async () => {
+        const user = userEvent.setup();
+        const onClose = jest.fn();
+        const createPayloadSpy = jest.fn();
 
-    server.use(
-      http.post(METRIC_SETTINGS_API, async ({ request }) => {
-        const body = await request.json();
-        createPayloadSpy(body);
+        server.use(
+          http.post(METRIC_SETTINGS_API, async ({ request }) => {
+            const body = await request.json();
+            createPayloadSpy(body);
 
-        return HttpResponse.json({
-          status: "success",
-          message: METRIC_SETTINGS_CREATED_MESSAGE,
-          data: {
-            ...existingSettings,
-            id: "33333333-3333-4333-8333-333333333334",
-            goalEnabled: true,
-            goalType: "incremental",
-            goalValue: 42,
-          },
+            return HttpResponse.json({
+              status: "success",
+              message: METRIC_SETTINGS_CREATED_MESSAGE,
+              data: {
+                ...existingSettings,
+                id: "33333333-3333-4333-8333-333333333334",
+                goalEnabled: true,
+                goalType: "incremental",
+                goalValue: 42,
+              },
+            });
+          }),
+        );
+
+        renderWithProviders(
+          <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={onClose} />,
+          { reactStrictMode },
+        );
+
+        const switches = screen.getAllByRole("switch");
+        await user.click(switches[0]!);
+
+        await user.type(screen.getByLabelText(/goal value/i), "42");
+        expect(screen.getByRole("radio", { name: "Incremental" })).toBeChecked();
+        const submitButton = screen.getByRole("button", { name: /^add$/i });
+
+        await waitFor(() => {
+          expect(submitButton).toBeEnabled();
         });
-      }),
-    );
+        await user.click(submitButton);
 
+        await waitFor(() => {
+          expect(createPayloadSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+              metricId,
+              goalEnabled: true,
+              goalType: "incremental",
+              goalValue: 42,
+            }),
+          );
+        });
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
+
+      it("preserves selected goal type when goal is toggled off and on again", async () => {
+        const user = userEvent.setup();
+        const onClose = jest.fn();
+        const createPayloadSpy = jest.fn();
+
+        server.use(
+          http.post(METRIC_SETTINGS_API, async ({ request }) => {
+            const body = await request.json();
+            createPayloadSpy(body);
+
+            return HttpResponse.json({
+              status: "success",
+              message: METRIC_SETTINGS_CREATED_MESSAGE,
+              data: {
+                ...existingSettings,
+                id: "33333333-3333-4333-8333-333333333336",
+                goalEnabled: true,
+                goalType: "cumulative",
+                goalValue: 42,
+              },
+            });
+          }),
+        );
+
+        renderWithProviders(
+          <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={onClose} />,
+          { reactStrictMode },
+        );
+
+        const switches = screen.getAllByRole("switch");
+        await user.click(switches[0]!);
+        await user.click(screen.getByRole("radio", { name: /cumulative/i }));
+
+        await user.type(screen.getByLabelText(/goal value/i), "42");
+        await user.click(switches[0]!);
+        await user.click(switches[0]!);
+        await user.type(screen.getByLabelText(/goal value/i), "42");
+
+        expect(screen.getByRole("radio", { name: "Cumulative" })).toBeChecked();
+        const submitButton = screen.getByRole("button", { name: /^add$/i });
+        await waitFor(() => {
+          expect(submitButton).toBeEnabled();
+        });
+        await user.click(submitButton);
+
+        await waitFor(() => {
+          expect(createPayloadSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+              goalEnabled: true,
+              goalType: "cumulative",
+              goalValue: 42,
+            }),
+          );
+        });
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
+    },
+  );
+
+  it("does not save a goal without a value", async () => {
+    const user = userEvent.setup();
     renderWithProviders(
-      <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={onClose} />,
+      <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={jest.fn()} />,
     );
 
-    const switches = screen.getAllByRole("switch");
-    await user.click(switches[0]!);
+    await user.click(screen.getByRole("switch", { name: "Goal Enabled" }));
+    const goalValue = screen.getByLabelText("Goal Value");
+    await settleAsyncUpdates();
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
 
-    await user.type(screen.getByLabelText(/goal value/i), "42");
-    const submitButton = screen.getByRole("button", { name: /^add$/i });
+    await user.type(goalValue, "42");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add" })).toBeEnabled());
 
-    await waitFor(() => {
-      expect(submitButton).toBeEnabled();
-    });
-    await user.click(submitButton);
-
-    await waitFor(() => {
-      expect(createPayloadSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          metricId,
-          goalEnabled: true,
-          goalType: "incremental",
-          goalValue: 42,
-        }),
-      );
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.clear(goalValue);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add" })).toBeDisabled());
   });
 
-  it("preserves selected goal type when goal is toggled off and on again", async () => {
-    const user = userEvent.setup();
-    const onClose = jest.fn();
-    const createPayloadSpy = jest.fn();
-
-    server.use(
-      http.post(METRIC_SETTINGS_API, async ({ request }) => {
-        const body = await request.json();
-        createPayloadSpy(body);
-
-        return HttpResponse.json({
-          status: "success",
-          message: METRIC_SETTINGS_CREATED_MESSAGE,
-          data: {
-            ...existingSettings,
-            id: "33333333-3333-4333-8333-333333333336",
-            goalEnabled: true,
-            goalType: "cumulative",
-            goalValue: 42,
-          },
-        });
-      }),
-    );
-
+  it("shows no shortcut in the chart type, because there is none", () => {
     renderWithProviders(
-      <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={onClose} />,
+      <MetricSettingsForm metricId={metricId} initialSettings={null} onClose={jest.fn()} />,
     );
 
-    const switches = screen.getAllByRole("switch");
-    await user.click(switches[0]!);
-    await user.click(screen.getByRole("radio", { name: /cumulative/i }));
-
-    await user.type(screen.getByLabelText(/goal value/i), "42");
-    await user.click(switches[0]!);
-    await user.click(switches[0]!);
-    await user.type(screen.getByLabelText(/goal value/i), "42");
-
-    const submitButton = screen.getByRole("button", { name: /^add$/i });
-    await waitFor(() => {
-      expect(submitButton).toBeEnabled();
-    });
-    await user.click(submitButton);
-
-    await waitFor(() => {
-      expect(createPayloadSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          goalEnabled: true,
-          goalType: "cumulative",
-          goalValue: 42,
-        }),
-      );
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("combobox", { name: "Chart type" })).toHaveTextContent(
+      /^Select Chart Type$/,
+    );
   });
 
   it("shows the saved priority as selected when the form opens", async () => {
