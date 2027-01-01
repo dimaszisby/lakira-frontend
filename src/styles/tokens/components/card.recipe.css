@@ -91,6 +91,17 @@
     box-shadow: var(--card-shadow-md);
   }
 
+  /* ===== No box below `lg`, where the page itself is the box ===== */
+  @media (width < 1024px) {
+    .card.card-from-lg {
+      padding: 0;
+      border-width: 0;
+      border-radius: 0;
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+
   /* ===== Card sub-parts ===== */
   .card-header {
     display: flex;

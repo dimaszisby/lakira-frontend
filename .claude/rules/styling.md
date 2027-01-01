@@ -90,7 +90,7 @@ These are enforced by review:
   itself, so it inherits neither from the box: two notices were light on light in the dark theme
   (#331, #348). jsdom cannot see it, so show the box to axe in the stack suite, in both themes.
 - **Theme switching** is `data-theme` on `<html>` (`darkMode: ["class", '[data-theme="dark"]']`, driven by `next-themes`, whose inline script applies it before paint). A bare `.dark` class does nothing.
-- **A list picks its table or its cards in CSS, at `sm`.** Render both, with `hidden sm:block` on the table and `sm:hidden` on the cards and their sort chips; never choose the variant with `useMediaQuery`. `lg` is the shell's breakpoint, not a list's ([ADR-0035](../../docs/explanation/decisions/adr-0035-a-list-picks-table-or-cards-in-css-at-sm.md)).
+- **A list picks its table or its cards in CSS, at `sm`.** Render both, with `hidden sm:block` on the table and `sm:hidden` on the cards and their sort chips; never choose the variant in JavaScript. `lg` is the shell's breakpoint, not a list's ([ADR-0035](../../docs/explanation/decisions/adr-0035-a-list-picks-table-or-cards-in-css-at-sm.md)). The same goes for what wraps a list: a different wrapper per width makes React build the list again, which closes an open card and takes the cursor out of the search field (#434).
 - **A styling sweep ships with the rule that stops it recurring.** Replacing strays one by one is
   a snapshot that drifts back; pair it with the theme restriction or lint rule above that makes the
   next stray fail (2026-09-11).

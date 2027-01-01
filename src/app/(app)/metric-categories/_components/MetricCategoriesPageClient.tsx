@@ -22,9 +22,7 @@ import {
   parseSort,
 } from "@/features/metric-categories/sort";
 import type { MetricCategoryVM } from "@/features/metric-categories/view-models";
-import { LIST_MODE_DESKTOP_MQ } from "@/hooks/useListMode";
 import { useListSearch } from "@/hooks/useListSearch";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDummyActionsEnabled } from "@/lib/env";
 import { metricCategoryRoutes } from "@/lib/routes";
 import { closeError, showError } from "@/lib/show-error";
@@ -53,7 +51,6 @@ type MetricCategoriesPageClientProps = {
 
 const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClientProps) => {
   const router = useRouter();
-  const isDesktopViewport = useMediaQuery(LIST_MODE_DESKTOP_MQ);
   const { params, replaceParams, mode } = useMetricCategorySearchState(initialParams);
   const isPages = mode === "pages";
 
@@ -345,13 +342,11 @@ const MetricCategoriesPageClient = ({ initialParams }: MetricCategoriesPageClien
 
   return (
     <div className="mx-auto w-full">
-      {isDesktopViewport ? (
-        <Card size="sm" variant="primary" className="flex flex-col gap-6">
-          {content}
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-6">{content}</div>
-      )}
+      {/* One box at every width: with another one below `lg`, React would build the list again when
+          the window crosses it, and an open card would close (#434). */}
+      <Card size="sm" variant="primary" className="card-from-lg">
+        {content}
+      </Card>
     </div>
   );
 };
