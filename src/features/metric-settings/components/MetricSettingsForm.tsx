@@ -33,7 +33,8 @@ import { Toggle } from "@/ui/Toggle";
 import { parseDate, toISODateOnly } from "@/utils/date-io";
 
 import type { ChartType, GoalType } from "../constants";
-import { CHART_OPT, GOAL_TYPE_OPT, PRIORITY_OPT } from "../constants";
+import { CHART_OPT, PRIORITY_OPT } from "../constants";
+import { GoalTypeField } from "./GoalTypeField";
 
 interface Props {
   onClose: () => void;
@@ -83,8 +84,6 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
     register,
     handleSubmit,
     reset,
-    getValues,
-    setValue,
     formState: { errors, isSubmitting, isValid },
     control,
   } = form;
@@ -97,21 +96,15 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
   const alertEnabled = useWatch({ control, name: "alertEnabled" });
   const showOnDashboard = useWatch({ control, name: "displayOptions.showOnDashboard" });
   const lastGoalTypeRef = useRef<GoalType>(initialSettings?.goalType ?? "incremental");
+  const getLastGoalType = useCallback(() => lastGoalTypeRef.current, []);
 
   useEffect(() => {
     if (!goalType) return;
     lastGoalTypeRef.current = goalType;
   }, [goalType]);
 
-  useEffect(() => {
-    if (!goalEnabled) return;
-    if (getValues("goalType") != null) return;
-    setValue("goalType", lastGoalTypeRef.current, { shouldValidate: true });
-  }, [goalEnabled, getValues, setValue]);
-
   // Options
   const chartOptions: SelectOption<ChartType>[] = CHART_OPT;
-  const goalTypeOptions: SegmentOption<GoalType>[] = GOAL_TYPE_OPT;
   const priorityOptions: SegmentOption<number>[] = PRIORITY_OPT;
 
   const { createMetricSettings, isPending: isCreating } = useCreateMetricSettings();
@@ -347,28 +340,7 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
 
       {goalEnabled ? (
         <>
-          <Controller
-            name="goalType"
-            control={control}
-            render={({ field }) => (
-              <FormField invalid={!!errors.goalType} error={errors.goalType?.message}>
-                <FormField.Label>Goal Type</FormField.Label>
-                <FormField.Control>
-                  <SegmentedControl
-                    options={goalTypeOptions}
-                    // value={field.value ?? null}
-                    value={
-                      goalEnabled && field.value !== null && field.value
-                        ? field.value
-                        : "incremental"
-                    }
-                    onChange={(v) => field.onChange(v)}
-                    size="md"
-                  />
-                </FormField.Control>
-              </FormField>
-            )}
-          />
+          <GoalTypeField form={form} getLastType={getLastGoalType} />
 
           <FormField invalid={!!errors.goalValue} error={errors.goalValue?.message}>
             <FormField.Label>Goal Value</FormField.Label>
@@ -465,8 +437,6 @@ export const MetricSettingsForm = ({ onClose, onRefused, metricId, initialSettin
                 options={chartOptions}
                 placeholder="Select Chart Type"
                 leftAddon={<TrendUp size={22} weight="duotone" />}
-                // Example of "optional children on the most right"
-                rightAddon={<span className="text-xs text-ink-tertiary">⌘K</span>}
                 aria-label="Chart type"
               />
             </FormField.Control>

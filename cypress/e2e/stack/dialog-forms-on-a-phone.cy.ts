@@ -152,6 +152,14 @@ describe("The forms in a dialog on a phone", () => {
     });
   }
 
+  // A hint for a shortcut that never existed took its room, so it read "Line C…" (#461).
+  it("shows the whole name of the chart type on the narrowest phone", () => {
+    cy.viewport(320, 800);
+    cy.visitInTheme(`${metric}/settings/edit`, THEME);
+    cy.contains(`${DIALOG} .picker-value span`, "Line Chart").should(VISIBLE);
+    shouldHoldItsText(`${DIALOG} .picker-value span`);
+  });
+
   for (const width of WIDTHS) {
     it(`keeps the width of the metric form when a message appears, at ${width} px`, () => {
       cy.viewport(width, TALL);
