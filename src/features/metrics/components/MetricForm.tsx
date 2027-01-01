@@ -273,7 +273,8 @@ export const MetricForm = ({
                 <FormField.Control>
                   <CategorySelect
                     catId={field.value ?? null}
-                    onChange={field.onChange}
+                    // `undefined` would show the category the form started with again (#440).
+                    onChange={(id) => field.onChange(id ?? null)}
                     onUnchosenText={handleUnchosenText}
                     onBlur={() => setIsCategoryDone(true)}
                     selectedOptionHint={startCategory ?? null}

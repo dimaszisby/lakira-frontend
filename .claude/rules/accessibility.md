@@ -49,6 +49,7 @@ What is built on it today: Modal (`Dialog`), Select, DateTimePicker (`Popover` p
 
 - Every `<img>` has `alt`. Decorative images get `alt=""`. Lint enforces this, along with the rest of the recommended `jsx-a11y` set — all as **errors**, so they fail CI rather than adding to a warning backlog.
 - Form inputs have associated `<label>`s. A placeholder is not a label.
+- A value drawn over an empty input is told in text as well: an `sr-only` `role="status"` that the input names in `aria-describedby`. See `CategorySelect` (#440).
 - Error messages are associated with their field via `aria-describedby` and announced, not only coloured red.
 - Colour is never the sole carrier of meaning. Status needs an icon or text alongside the token colour.
 - Contrast meets AA against the **semantic** tokens in both themes. Check dark mode explicitly — `semantic.css` overrides surfaces and text independently, so a pairing that passes in light can fail in dark.

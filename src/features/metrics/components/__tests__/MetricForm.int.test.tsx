@@ -250,7 +250,13 @@ describe("MetricForm integration", () => {
       const { user, fillAndSave, saved } = await openForm();
 
       await user.click(screen.getByRole("button", { name: "Clear selected category" }));
+      // Also once its list is closed: the open list hides the chosen one (#440).
+      await user.keyboard("{Escape}");
       expect(screen.queryByText(category.name)).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox")).toHaveAccessibleDescription("No category chosen");
+      expect(
+        screen.queryByRole("button", { name: "Clear selected category" }),
+      ).not.toBeInTheDocument();
       await fillAndSave();
 
       expect(saved[0]).toMatchObject({ categoryId: null });
@@ -357,7 +363,7 @@ describe("MetricForm integration", () => {
 
       expect(await screen.findByText(LEFTOVER)).toBeInTheDocument();
       expect(field).toBeInvalid();
-      expect(field).toHaveAccessibleDescription(LEFTOVER);
+      expect(field).toHaveAccessibleDescription(`${LEFTOVER} No category chosen`);
       expect(field).toHaveValue("stre");
       expect(save).toBeDisabled();
       expect(await axe(container)).toHaveNoViolations();
@@ -389,10 +395,12 @@ describe("MetricForm integration", () => {
       const { user, saved, field, save } = await openWithLeftover({ ...existingMetric, category });
       await screen.findByText(LEFTOVER);
       expect(save).toBeDisabled();
+      expect(field).toHaveAccessibleDescription(`${LEFTOVER} Chosen category: Health`);
 
       await user.clear(field);
       await user.click(screen.getByLabelText(/description/i));
       expect(screen.getByText("Health")).toBeInTheDocument();
+      expect(field).toHaveAccessibleDescription("Chosen category: Health");
       await user.click(save);
       await waitFor(() => expect(saved).toHaveLength(1));
       expect(saved[0]).toMatchObject({ categoryId: category.id });

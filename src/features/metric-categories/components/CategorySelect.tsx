@@ -107,6 +107,7 @@ const CategorySelect = ({
   const [chosen, setChosen] = useState<MetricCategoryVM | null>(null);
   const [refusal, setRefusal] = useState<{ name: string; message: string } | null>(null);
   const fallbackId = useId();
+  const chosenTextId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -160,6 +161,12 @@ const CategorySelect = ({
           ? "Loading more…"
           : null;
   const refusalText = refusal?.name === trimmedQuery ? refusal.message : null;
+  // Nothing while the chosen one is not known by name: "No category" would be wrong.
+  const chosenText = selected
+    ? `Chosen category: ${selected.name}`
+    : catId
+      ? ""
+      : "No category chosen";
   const showSelectedPreview = selected !== null && !query && !open;
 
   // Load the next page when the list is scrolled near its end.
@@ -257,7 +264,7 @@ const CategorySelect = ({
             autoFocus={autoFocus}
             aria-autocomplete="list"
             aria-invalid={ariaInvalid}
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={[ariaDescribedBy, chosenTextId].filter(Boolean).join(" ")}
             aria-errormessage={ariaErrorMessage}
             aria-busy={status === "loading" || isFetching || isCreating || undefined}
             className="input-control category-select-input"
@@ -278,6 +285,12 @@ const CategorySelect = ({
               onBlur?.(event);
             }}
           />
+
+          {/* The preview is drawn over an empty input, so this tells a screen reader what it shows. It
+              is a status too: the focus stays in the field when a category is chosen (#440). */}
+          <span id={chosenTextId} role="status" className="sr-only">
+            {chosenText}
+          </span>
         </div>
 
         {clearable && selected ? (
