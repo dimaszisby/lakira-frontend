@@ -1,15 +1,18 @@
 import { CATEGORY_DEFAULTS } from "../../../src/features/metric-categories/constants";
 import { pressEnter, REFUSAL, REFUSED } from "../../support/focus";
+import { shouldHoldItsText } from "../../support/margin";
 import { newUser, preflightStack, registerUser, signInSession } from "../../support/stack";
 
 // The forms in a dialog, where they don't fit on the screen. Until 2026-12-30 a refused save showed
 // its message at the top of the form, above the part that a phone shows (#406), and the metric form
-// changed width with every message under a field (#404).
+// changed width with every message under a field (#404). Until 2027-01-01 the choices in the settings
+// form ran out of their row, so "5" was off the screen (#446).
 // jsdom does no layout, so the unit tests cannot measure any of it.
 // Needs the local stack: `npm run test:e2e:stack`.
 type Created = { data: { id: string } };
 
 const THEME = "light";
+const VISIBLE = "be.visible";
 const DIALOG = '[role="dialog"]';
 const FORM = `${DIALOG} form`;
 const SUBMIT = `${DIALOG} button[type="submit"]`;
@@ -24,6 +27,9 @@ const WIDTHS = [1280, 390] as const;
 // Tall enough for the form with its message. On Linux, so in CI, a dialog that starts to scroll gets
 // a scrollbar, which takes 15 px of the form.
 const TALL = 1000;
+// Down to the narrowest screen WCAG 2.1 asks a page to fit (1.4.10, Reflow).
+const PHONES = [390, 360, 320] as const;
+const SEGMENT = `${DIALOG} .segmented-item`;
 const TOO_LONG = "a".repeat(129);
 
 /** On the screen, and inside the part of the dialog that shows. */
@@ -33,6 +39,33 @@ const shouldBeOnScreen = (text: string) =>
     const dialog = $message.closest(DIALOG)[0].getBoundingClientRect();
     expect(message.top, "its top").to.be.at.least(dialog.top);
     expect(message.bottom, "its bottom").to.be.at.most(dialog.bottom);
+  });
+
+/** Each choice is inside its row, and its text inside the choice. */
+const shouldHoldItsChoices = (count: number) => {
+  cy.get(SEGMENT)
+    .should("have.length", count)
+    .and(($segments) => {
+      $segments.each((_index, segment) => {
+        const row = segment.parentElement!.getBoundingClientRect();
+        const { left, right } = segment.getBoundingClientRect();
+        expect(left, `left of "${segment.textContent}"`).to.be.at.least(row.left);
+        expect(right, `right of "${segment.textContent}"`).to.be.at.most(row.right);
+      });
+    });
+  shouldHoldItsText(SEGMENT);
+};
+
+/** The fields scroll in a box inside the dialog. Nothing shows that it can go sideways. */
+const shouldNotScrollSideways = () =>
+  cy.get(`${DIALOG} form, ${DIALOG} form *`).should(($all) => {
+    const boxes = $all.filter((_index, element) =>
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowX),
+    );
+    expect(boxes, "the box that scrolls").to.have.length.at.least(1);
+    boxes.each((_index, { scrollWidth, clientWidth }) => {
+      expect(scrollWidth, "its width inside").to.be.at.most(clientWidth);
+    });
   });
 
 const widthOf = ($element: JQuery) => $element[0].getBoundingClientRect().width;
@@ -105,16 +138,30 @@ describe("The forms in a dialog on a phone", () => {
     }
   }
 
+  for (const width of PHONES) {
+    it(`shows every goal type and priority of the settings, at ${width} px`, () => {
+      cy.viewport(width, 800);
+      cy.visitInTheme(`${metric}/settings/edit`, THEME);
+      cy.contains(`${DIALOG} label`, "Goal Enabled").click();
+      cy.contains(SEGMENT, "Cumulative").should(VISIBLE);
+      // Two goal types and five priorities.
+      shouldHoldItsChoices(7);
+      shouldNotScrollSideways();
+
+      cy.contains(SEGMENT, "5").click().find("input").should("be.checked");
+    });
+  }
+
   for (const width of WIDTHS) {
     it(`keeps the width of the metric form when a message appears, at ${width} px`, () => {
       cy.viewport(width, TALL);
       cy.visitInTheme("/metrics/new", THEME);
-      cy.get(NAME).should("be.visible");
+      cy.get(NAME).should(VISIBLE);
 
       cy.get(FORM).then(($form) => {
         const before = widthOf($form);
         cy.get(NAME).type(TOO_LONG, { delay: 0 });
-        cy.contains(FORM, "must be at most").should("be.visible");
+        cy.contains(FORM, "must be at most").should(VISIBLE);
         cy.get(DIALOG).should(($dialog) => {
           expect($dialog[0].scrollHeight, "no scrolling").to.equal($dialog[0].clientHeight);
         });
