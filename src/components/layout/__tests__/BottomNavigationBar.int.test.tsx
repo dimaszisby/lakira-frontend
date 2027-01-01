@@ -5,6 +5,7 @@ import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 
 import BottomNavigationBar from "@/components/layout/BottomNavigationBar";
 import { navItems } from "@/components/layout/type";
+import { ADDRESSES_BY_ENTRY, markedEntries } from "@/src/test-utils/navigation-marks";
 import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 
 jest.mock("next/link", () => {
@@ -35,6 +36,18 @@ describe("BottomNavigationBar integration", () => {
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     expect(nav).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /metrics/i })).toHaveAttribute("aria-current", "page");
+  });
+
+  it.each(ADDRESSES_BY_ENTRY)("marks only %s on %s", (entry, pathname) => {
+    renderWithProviders(<BottomNavigationBar navItems={navItems} pathname={pathname} />);
+
+    expect(markedEntries()).toEqual([entry]);
+  });
+
+  it("marks nothing on an address that only starts with the same letters", () => {
+    renderWithProviders(<BottomNavigationBar navItems={navItems} pathname="/metrics-archive" />);
+
+    expect(markedEntries()).toEqual([]);
   });
 
   it("calls onLinkClick when a navigation link is clicked", async () => {
