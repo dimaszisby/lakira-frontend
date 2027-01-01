@@ -99,6 +99,25 @@
     --segmented-font-size: theme("fontSize.h6");
   }
 
+  /* ===== On a phone: five segments of 4rem ran out of their row (#446) ===== */
+
+  @media (width < 640px) {
+    .segmented[data-full-width] {
+      --segmented-item-min-width: 0;
+      --segmented-item-px: var(--space-2);
+
+      grid-auto-columns: 1fr;
+      gap: var(--space-1);
+    }
+  }
+
+  /* "Incremental" and "Cumulative" side by side on the narrowest screens. */
+  @media (width < 360px) {
+    .segmented[data-full-width] {
+      --segmented-font-size: theme("fontSize.body2");
+    }
+  }
+
   /* ===== Pill variant (ListModeToggle): overrides flow through custom properties ===== */
 
   .segmented[data-variant="pill"] {
