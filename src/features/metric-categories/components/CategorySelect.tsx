@@ -3,6 +3,7 @@
 import {
   Combobox,
   ComboboxItem,
+  ComboboxItemCheck,
   ComboboxList,
   ComboboxPopover,
   useComboboxStore,
@@ -108,6 +109,7 @@ const CategorySelect = ({
   const [refusal, setRefusal] = useState<{ name: string; message: string } | null>(null);
   const fallbackId = useId();
   const chosenTextId = useId();
+  const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -222,6 +224,7 @@ const CategorySelect = ({
   return (
     <div className={cn("w-full", className)}>
       <div
+        ref={fieldRef}
         className="input-shell"
         data-size="md"
         data-invalid={ariaInvalid ? "" : undefined}
@@ -312,6 +315,9 @@ const CategorySelect = ({
         ref={popoverRef}
         store={store}
         gutter={8}
+        // As wide as the whole field. The input alone is narrower, and on a narrow phone it leaves no
+        // room for the names (#455).
+        getAnchorRect={() => fieldRef.current?.getBoundingClientRect() ?? null}
         sameWidth
         // The focus never leaves the field, so there is none to return. Returning it on a blur kept
         // the user in the field: neither Tab nor a click could leave it (#400).
@@ -355,13 +361,15 @@ const CategorySelect = ({
               setValueOnClick={false}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => finishSelection(option)}
-              data-selected={option.id === selected?.id ? "" : undefined}
+              // "false" is said too: without it a browser takes the active row for the selected one.
+              aria-selected={option.id === catId}
               className="listbox-item"
             >
               <span>{option.icon}</span>
               <span className="color-swatch" data-size="xs" style={swatchStyle(option.color)} />
               <span className="min-w-0 flex-1 truncate">{option.name}</span>
               <span className="category-select-count">{option.metricCount}</span>
+              <ComboboxItemCheck checked={option.id === catId} className="listbox-item-check" />
             </ComboboxItem>
           ))}
 
