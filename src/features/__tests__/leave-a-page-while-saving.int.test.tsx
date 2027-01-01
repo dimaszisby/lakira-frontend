@@ -10,6 +10,7 @@ import MetricListSection from "@/app/(app)/metric-categories/[categoryId]/_compo
 import MetricsPageClient from "@/app/(app)/metrics/_components/MetricsPageClient";
 import { MetricDetailProvider } from "@/app/(app)/metrics/[metricId]/_components/MetricDetailContext";
 import MetricLogsClient from "@/app/(app)/metrics/[metricId]/logs/_components/MetricLogsClient";
+import ChangeEmailForm from "@/features/auth/components/ChangeEmailForm";
 import ChangePasswordForm from "@/features/auth/components/ChangePasswordForm";
 import EmailVerificationNotice from "@/features/auth/components/EmailVerificationNotice";
 import SessionsCard from "@/features/auth/components/SessionsCard";
@@ -214,6 +215,17 @@ const IN_A_FORM: Change[] = [
     element: <SessionsCard signOut={null} />,
     start: endSessions(/^End session: Chrome on Mac/, "End session"),
     told: "The session in Chrome on Mac was not ended.",
+  },
+  {
+    change: "asks to change the email address",
+    address: "/account",
+    element: <ChangeEmailForm currentEmail="old@example.com" />,
+    start: async (user) => {
+      await user.type(screen.getByLabelText("New email address"), "new@example.com");
+      await user.type(screen.getByLabelText(PASSWORD_LABEL), PASSWORD);
+      await press(user, "Change email address");
+    },
+    told: "The email address was not changed.",
   },
   {
     change: "ends all other sessions",

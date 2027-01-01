@@ -4,13 +4,17 @@
 // contract check does not cover email templates, so when the backend changes one, this file is the
 // only edit, and the error below names the email it could not read.
 
-export type MailKind = "verify" | "invite" | "reset";
+export type MailKind = "verify" | "invite" | "reset" | "change";
 
 const MAIL: Record<MailKind, { subject: RegExp; link: RegExp }> = {
   // Matched on wording, not the brand name, so a renamed fork still matches.
   verify: { subject: /verify your .* email/i, link: /\/verify-email\?token=([^\s&"<]+)/ },
   invite: { subject: /invited to join/i, link: /\/invites\/accept\?token=([^\s&"<]+)/ },
   reset: { subject: /reset your .* password/i, link: /\/reset-password\?token=([^\s&"<]+)/ },
+  change: {
+    subject: /confirm your new .* email/i,
+    link: /\/confirm-email-change\?token=([^\s&"<]+)/,
+  },
 };
 
 type MessageSummary = { ID: string; Subject: string };

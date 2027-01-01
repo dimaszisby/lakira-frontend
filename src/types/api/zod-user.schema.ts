@@ -89,6 +89,10 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
+/** Asking to change the email address: it changes once the new one confirms it (#418). */
+export const changeEmailSchema = z.object({ email: zEmail, currentPassword: zCurrentPassword });
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
+
 /** Ending one session or all the others (#334). */
 export const endSessionSchema = z.object({ currentPassword: zCurrentPassword });
 export type EndSessionFormInput = z.infer<typeof endSessionSchema>;

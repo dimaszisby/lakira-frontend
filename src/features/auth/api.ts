@@ -1,7 +1,7 @@
 import api from "@/services/api/api";
 import { withApiErrorHandling } from "@/services/api/withApiErrorHandling";
 import type { components } from "@/types/api/generated/lakira-backend";
-import type { ChangePasswordInput } from "@/types/api/zod-user.schema";
+import type { ChangeEmailInput, ChangePasswordInput } from "@/types/api/zod-user.schema";
 import type ApiResponse from "@/types/generics/ApiResponse";
 import { unwrap } from "@/types/generics/ApiResponse";
 import type { RequestOpts } from "@/types/generics/RequestOpts";
@@ -84,6 +84,10 @@ type SameShape<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : fals
 const formMatchesContract: SameShape<ChangePasswordInput, ChangePasswordRequest> = true;
 void formMatchesContract;
 
+type ChangeEmailRequest = components["schemas"]["ChangeEmailRequest"];
+const emailFormMatchesContract: SameShape<ChangeEmailInput, ChangeEmailRequest> = true;
+void emailFormMatchesContract;
+
 /**
  * Change the signed-in user's password.
  *
@@ -99,6 +103,35 @@ export const changePassword = (input: ChangePasswordInput, opts?: RequestOpts) =
         >("/auth/change-password", input satisfies ChangePasswordRequest, opts)
         .then(unwrap),
     "changePassword",
+  );
+
+/**
+ * Ask to change the signed-in user's email address. It stays the same until the link that the
+ * backend sends to the new one is opened (lakira-backend ADR-0099).
+ */
+export const changeEmail = (input: ChangeEmailInput, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<
+          ApiResponse<Acknowledgement>
+        >("/auth/change-email", input satisfies ChangeEmailRequest, opts)
+        .then(unwrap),
+    "changeEmail",
+  );
+
+/**
+ * Complete that change with the token from the emailed link.
+ *
+ * Needs no session: the link may be opened on another device (ADR-0053).
+ */
+export const confirmEmailChange = (token: string, opts?: RequestOpts) =>
+  withApiErrorHandling(
+    () =>
+      api
+        .post<ApiResponse<Acknowledgement>>("/auth/confirm-email-change", { token }, opts)
+        .then(unwrap),
+    "confirmEmailChange",
   );
 
 /** One place the user is signed in. `userAgent` is text the client chose: show it as text. */

@@ -48,8 +48,9 @@ describe("A change on a page that is refused", () => {
 
   const changePassword = () => {
     cy.visit(ACCOUNT);
-    waitForForm("currentPassword");
-    cy.get('input[name="currentPassword"]').type(user.password);
+    // The form above it asks for the current password too, so its own first field says it is ready.
+    waitForForm("password");
+    cy.get('form[aria-label="Change password"] input[name="currentPassword"]').type(user.password);
     cy.get('input[name="password"]').type(NEW_PASSWORD);
     cy.get('input[name="passwordConfirmation"]').type(NEW_PASSWORD);
     pressAndHold(() => button("Change password"));

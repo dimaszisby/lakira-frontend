@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 
 import { useVerifyEmailMutation } from "@/features/auth/hooks/verify-email.mutation";
+import { useSpendTokenOnce } from "@/features/auth/useSpendTokenOnce";
 import { authRoutes, dashboardRoute } from "@/lib/routes";
 import { handleApiError } from "@/services/api/handleApiError";
 import { Button } from "@/ui/Button";
@@ -22,16 +23,7 @@ const VerifyEmailPanel = ({ token, hasSession }: Props) => {
     ? { href: dashboardRoute(), label: "Go to dashboard" }
     : { href: authRoutes.login(), label: "Go to login" };
   const { mutate, isPending, isSuccess, error } = useVerifyEmailMutation();
-  const attempted = useRef(false);
-
-  useEffect(() => {
-    // The token is single-use. React 18 mounts effects twice in development
-    // Strict Mode, and a second call would spend a token that already worked
-    // and render a spurious failure — so guard the attempt.
-    if (!token || attempted.current) return;
-    attempted.current = true;
-    mutate(token);
-  }, [token, mutate]);
+  useSpendTokenOnce(token, mutate);
 
   const serverErrorMsg = useMemo(() => (error ? handleApiError(error).join(", ") : ""), [error]);
 
