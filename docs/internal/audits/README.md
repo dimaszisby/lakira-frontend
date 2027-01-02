@@ -6,7 +6,7 @@ immutable once written.
 | Program        | Folder                                 | What it grades                                                                        | Latest run                                                                   |
 | -------------- | -------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | SaaS readiness | [`saas-readiness/`](./saas-readiness/) | How close the repo is to being forkable as a generic SaaS frontend base               | [2026-11-14](./saas-readiness/audit-2026-11-14.md) — not reconfirmed; criterion 3 fails on Auth and Forkability |
-| Security       | [`security/`](./security/)             | Threat model, control matrix, probes and findings against OWASP ASVS 5.0.0 Level 2, ranked by the Top 10:2025, with NIST CSF 2.0 and SLSA v1.0 appendices ([D-01](./security/decisions.md)) | [2026-11-28](./security/audit-2026-11-28/) — complete: 71 of 107 requirements met, 36 findings ([findings log](./security/audit-2026-11-28/findings-log.md)) |
+| Security       | [`security/`](./security/)             | Threat model, control matrix, probes and findings against OWASP ASVS 5.0.0 Level 2, ranked by the Top 10:2025, with NIST CSF 2.0 and SLSA v1.0 appendices ([D-01](./security/decisions.md)) | [2027-01-02](./security/audit-2027-01-02/) — complete: every earlier fix confirmed, 91 of 120 requirements met, 18 new findings ([findings log](./security/audit-2027-01-02/findings-log.md)) |
 
 ## Conventions
 
