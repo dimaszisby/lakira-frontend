@@ -42,7 +42,7 @@ export function useDashboardVisualizations(
     gcTime,
     // Every visit revalidates, fresh or not. A back navigation restores the page with whatever
     // this query holds, and in CI a deleted value was still counted with nothing refetching it
-    // (register row F-67). The cached figures show at once; the request is usually a 304.
+    // (register row F-67). The cached figures show at once.
     refetchOnMount: "always",
     placeholderData: keepPreviousData,
   });

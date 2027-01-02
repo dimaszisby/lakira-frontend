@@ -118,6 +118,7 @@ Format: [Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-architect
 | [ADR-0090](./adr-0090-a-page-offers-what-the-users-role-allows.md)                                       | A page offers what the user's role allows, and the backend decides                             | Accepted       | 2026-12-28 | #424 (no kit)                       |
 | [ADR-0091](./adr-0091-a-removed-person-is-told-why-their-session-ended.md)                               | Someone who was removed is told why their session ended                                        | Accepted       | 2026-12-29 | #426 (no kit)                       |
 | [ADR-0092](./adr-0092-typed-text-outlives-a-refresh.md)                                                  | Typed text outlives a refresh of the page                                                      | Accepted       | 2027-01-01 | #421 (no kit)                       |
+| [ADR-0093](./adr-0093-a-response-is-kept-only-in-tanstack-query.md)                                      | A response is kept only in TanStack Query                                                      | Accepted       | 2027-01-02 | #472 (no kit)                       |
 
 ## Where the other decisions went
 

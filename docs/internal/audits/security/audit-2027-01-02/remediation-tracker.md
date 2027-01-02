@@ -3,8 +3,8 @@
 - **Findings:** the [findings log](findings-log.md) describes each `S-NN`; this file tracks who fixes it
   and where.
 - **Ranking:** the issue's labels rank it ([D-04](../decisions.md)); this file does not.
-- **Disclosure:** S-37 to S-44 get a public placeholder issue and a private advisory each, once the owner
-  agrees. Nothing here describes them beyond their class.
+- **Disclosure:** S-37 to S-44 have a public placeholder issue and a private advisory each.
+  Nothing here describes them beyond their class.
 - **The earlier findings** keep their rows in the [2026-11-28 tracker](../audit-2026-11-28/remediation-tracker.md),
   which also records the expiry of `security.txt`. This run confirmed every one marked Fixed there.
 
@@ -21,22 +21,22 @@
 
 | S | Severity | Title | Owner | Status | Issue | Advisory |
 | --- | --- | --- | --- | --- | --- | --- |
-| S-37 | Medium | Separation of users' data on the server | frontend | Draft | to be filed | private draft |
-| S-38 | Low | Resource use on the app server | frontend | Draft | to be filed | private draft |
-| S-39 | Low | Unusual requests at the API proxy | frontend | Draft | to be filed | private draft |
-| S-40 | Low | The end of a session | frontend | Draft | to be filed | private draft |
-| S-41 | Low | Data left in the browser | frontend | Draft | to be filed | private draft |
-| S-42 | Low | Links in emails | frontend | Draft | to be filed | private draft |
-| S-43 | Info | Server-side requests | frontend | Draft | to be filed | private draft |
-| S-44 | Low | Logging of authentication events | frontend | Draft | to be filed | private draft |
+| S-37 | Medium | Separation of users' data on the server | frontend | Fixed | #472 (ADR-0093) | private draft |
+| S-38 | Low | Resource use on the app server | frontend | Filed | #473 | private draft |
+| S-39 | Low | Unusual requests at the API proxy | frontend | Filed | #474 | private draft |
+| S-40 | Low | The end of a session | frontend | Filed | #475 | private draft |
+| S-41 | Low | Data left in the browser | frontend | Filed | #476 | private draft |
+| S-42 | Low | Links in emails | frontend | Filed | #477 | private draft |
+| S-43 | Info | Server-side requests | frontend | Filed | #478 | private draft |
+| S-44 | Low | Logging of authentication events | frontend | Filed | #479 | private draft |
 | S-45 | Medium | A read gets no answer while the backend cannot renew the session | frontend | Filed | #467 | — |
 | S-46 | Low | A page writes into an organization it does not show | frontend | Filed | #468 | — |
 | S-47 | Low | One wrong password counts twice | frontend | Filed | #469 | — |
 | S-48 | Info | The log form has no upper limit | frontend | Filed | #470 | — |
-| S-49 | Info | `base-uri` is `'self'`, not `'none'` | frontend | Draft | to be filed | — |
-| S-50 | Info | Two of Next's own content types have no charset | frontend | Draft | to be filed | — |
-| S-51 | Info | A password of 64 characters may be too long in bytes | backend | Draft | to be filed | — |
-| S-52 | Info | Documents leave out what the standard asks for | repo owner | Draft | to be filed | — |
+| S-49 | Info | `base-uri` is `'self'`, not `'none'` | frontend | Filed | #480 | — |
+| S-50 | Info | Two of Next's own content types have no charset | frontend | Filed | #481 | — |
+| S-51 | Info | A password of 64 characters may be too long in bytes | backend | Filed | #482 | — |
+| S-52 | Info | Documents leave out what the standard asks for | repo owner | Filed | #483 | — |
 | S-53 | Low | An install script runs unless it is listed, and Alpine packages float | — | Accepted | ADR-0019, ADR-0071 | — |
 | S-54 | Info | Revival changes state on a `GET` | — | Accepted | none: see the log | — |
 
