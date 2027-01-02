@@ -4,7 +4,6 @@ import type ApiResponse from "@/types/generics/ApiResponse";
 import { unwrap } from "@/types/generics/ApiResponse";
 
 import type { DashboardVizResponse, VizQuery, VizResponse } from "./types";
-import { etagCache } from "./utils/etag-cache";
 
 const BASE = "/analytics";
 
@@ -42,30 +41,14 @@ export async function getMetricVisualization(
   return withApiErrorHandling(async () => {
     const params = normalizeParams(query);
     const url = `${BASE}/metrics/${metricId}`;
-    const key = etagCache.keyFrom(url, params);
-
-    const headers: Record<string, string> = {};
-    const prevEtag = etagCache.getEtag(key);
-    if (prevEtag) headers["If-None-Match"] = prevEtag;
 
     const res = await api.get<ApiResponse<VizResponse>>(url, {
       params,
       signal: opts.signal,
-      headers: { ...headers, ...(opts.headers ?? {}) },
-      validateStatus: (s) => (s >= 200 && s < 300) || s === 304,
+      headers: opts.headers,
     });
 
-    // 304 -> return cached payload
-    if (res.status === 304) {
-      const cached = etagCache.getPayload<VizResponse>(key);
-      if (cached) return cached;
-      // fallthrough if no cache (rare): treat as error
-      throw new Error("304 received but no cached payload");
-    }
-
-    const data = unwrap(res);
-    etagCache.set(key, res.headers?.etag as string | undefined, data);
-    return data;
+    return unwrap(res);
   }, "fetchedSingularMetricAnalytics");
 }
 
@@ -76,27 +59,13 @@ export async function getDashboardVisualizations(
   return withApiErrorHandling(async () => {
     const params = normalizeParams(q);
     const url = `${BASE}/dashboard`;
-    const key = etagCache.keyFrom(url, params);
-
-    const headers: Record<string, string> = {};
-    const prevEtag = etagCache.getEtag(key);
-    if (prevEtag) headers["If-None-Match"] = prevEtag;
 
     const res = await api.get<ApiResponse<DashboardVizResponse>>(url, {
       params,
       signal: opts.signal,
-      headers: { ...headers, ...(opts.headers ?? {}) },
-      validateStatus: (s) => (s >= 200 && s < 300) || s === 304,
+      headers: opts.headers,
     });
 
-    if (res.status === 304) {
-      const cached = etagCache.getPayload<DashboardVizResponse>(key);
-      if (cached) return cached;
-      throw new Error("304 received but no cached payload");
-    }
-
-    const data = unwrap(res);
-    etagCache.set(key, res.headers?.etag as string | undefined, data);
-    return data;
+    return unwrap(res);
   }, "fetchedDashbordAnalytics");
 }

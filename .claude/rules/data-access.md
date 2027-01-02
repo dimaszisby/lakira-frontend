@@ -27,6 +27,8 @@ component → TanStack Query hook → feature api.ts → axios (src/services/api
 
 A query never has a `retry` of its own; lint refuses one. TanStack Query's retries are off in `src/app/providers.tsx`, because two layers multiply: a failing list was asked for 16 times (#359).
 
+**TanStack Query is the only place that keeps a response** ([ADR-0093](../../docs/explanation/decisions/adr-0093-a-response-is-kept-only-in-tanstack-query.md)). Never keep one in a module-level variable, map or class: on the server every user of the process shares it. A server component makes its own `QueryClient` for each request, as `src/app/(app)/dashboard/page.tsx` does.
+
 ### The proxy
 
 `src/app/api/proxy/[...path]/route.ts` reads the httpOnly session cookie and sets `Authorization: Bearer <token>`. It does not forward the browser's `Cookie` header; an operation in `REFRESH_COOKIE_API_PATHS` (`auth/switch-org`, `auth/leave-org`, `auth/sessions` and `auth/sessions/end-others`) is sent the refresh token as `lakira_refresh`, and a retry after a refresh sends the rotated one ([ADR-0066](../../docs/explanation/decisions/adr-0066-the-proxy-sends-the-backend-only-the-refresh-cookie-an-operation-takes.md), [ADR-0073](../../docs/explanation/decisions/adr-0073-the-session-operations-get-the-refresh-cookie.md)).

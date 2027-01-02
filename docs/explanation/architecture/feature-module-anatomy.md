@@ -57,8 +57,7 @@ Documented so nobody treats them as the pattern:
 - **`auth/`** has no `api.ts` — it uses `src/services/api/auth.api.ts`. Legacy.
 - **`metrics/`** uses `metric.api.ts` and `metric.dto.ts` rather than the bare names.
 - **`data-visualizations/`** is flat: `hooks.ts`, `state.ts`, `viz-helpers.ts` instead of the
-  directory layout. It also carries its own ETag response cache and calls `/analytics/*`, which the
-  proxy does not auth-check.
+  directory layout.
 
 When adding a feature, follow `metric-categories/`, not the nearest neighbour.
 
